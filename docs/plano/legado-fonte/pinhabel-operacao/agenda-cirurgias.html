@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Agenda Cirúrgica · Clínica Pinhabel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/form-style.css?v=3">
+<script src="shared/operacao.js?v=31"></script>
+<script src="shared/date-picker.js?v=3"></script>
+<style>
+  :root, html, body { color-scheme: light !important; }
+  .container{max-width:900px}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+  .toolbar .spacer{flex:1}
+  .btn-o{background:transparent;border:1px solid var(--card-border);color:var(--text);border-radius:8px;padding:9px 14px;font-family:inherit;font-size:13px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+  .btn-o:hover{border-color:var(--gold);color:var(--gold)}
+  .btn-mini{background:transparent;border:1px solid var(--card-border);color:var(--muted);border-radius:6px;padding:6px 11px;font-family:inherit;font-size:12px;cursor:pointer}
+  .btn-mini:hover{border-color:var(--gold);color:var(--gold)}
+  .btn-acao{background:transparent;border:1px solid var(--card-border);color:var(--muted);border-radius:7px;padding:6px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;line-height:0}
+  .btn-acao:hover{border-color:var(--gold);color:var(--gold)}
+  .btn-acao svg{width:16px;height:16px;stroke:currentColor}
+  .btn-acao.perigo:hover{border-color:var(--danger);color:var(--danger)}
+  .acoes{display:flex;gap:6px;align-items:center;justify-content:flex-end}
+  /* Excluída = soft-delete: a linha fica riscada em vez de sumir, pra manter o histórico */
+  tr.cancelada td{color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(231,76,60,.55)}
+  tr.cancelada td strong{font-weight:500}
+  .busca-inp{padding:9px 12px;border-radius:8px;border:1px solid var(--card-border);background:#fff;color:#1e293b;font-family:inherit;font-size:13px;min-width:200px}
+  .empty{padding:36px;text-align:center;color:var(--muted);font-style:italic}
+  .modal-overlay{position:fixed;inset:0;background:rgba(30,58,138,.5);display:none;align-items:center;justify-content:center;z-index:200;padding:20px}
+  .modal-overlay.show{display:flex}
+  .modal{background:#fff;border:1px solid var(--gold-dark);border-radius:14px;padding:24px;max-width:440px;width:100%}
+  .modal h3{font-size:18px;color:#1e293b;font-weight:600;margin-bottom:6px}
+  .modal-sub{color:var(--muted);font-size:13px;margin-bottom:16px}
+  .field{margin-bottom:12px;display:flex;flex-direction:column;gap:4px}
+  .field label{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--gold);font-weight:600}
+  .field input{padding:10px 12px;border-radius:8px;border:1px solid var(--card-border);background:#fff;font-family:inherit;font-size:14px;color:#1e293b}
+  .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
+  .btn-p{background:var(--gold);color:#fff;border:none;border-radius:8px;padding:9px 16px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}
+  .code-gate{max-width:390px;margin:64px auto;text-align:center;background:#fff;border:1px solid var(--card-border);border-radius:14px;padding:36px 28px}
+  .code-gate h2{font-size:20px;color:#1e293b;margin-bottom:6px}
+  .code-gate p{color:var(--muted);font-size:13px;margin-bottom:22px}
+  .code-gate input{width:100%;padding:14px 16px;background:rgba(37,99,235,.05);border:1px solid var(--card-border);border-radius:10px;color:#1e293b;font-family:inherit;font-size:15px;text-align:center;letter-spacing:.06em;outline:none;margin-bottom:12px}
+  .code-gate .err{color:var(--danger);font-size:12px;margin-bottom:10px;display:none}
+  .code-gate button{width:100%;padding:13px;background:var(--gold);color:#fff;border:0;border-radius:10px;font-family:inherit;font-size:14px;font-weight:700;text-transform:uppercase;cursor:pointer}
+</style>
+  <!-- App icons / PWA (logo Clínica Pinhabel) -->
+  <link rel="icon" href="/icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pinhabel">
+</head>
+<body>
+<header class="topbar">
+  <a href="painel-consultora.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title"><strong>Agenda Cirúrgica</strong><small>Cirurgias agendadas · Alterações</small></div>
+  <div class="topbar-op"><span>Logado: <strong id="opNome">—</strong></span></div>
+</header>
+
+<div class="page">
+  <div class="container">
+    <div class="code-gate" id="codeGate" style="display:none">
+      <h2>Agenda Cirúrgica</h2>
+      <p>Digite o código de acesso.</p>
+      <input type="password" id="gateCode" placeholder="Código de acesso" autocomplete="off">
+      <div class="err" id="gateErr">Código não reconhecido.</div>
+      <button type="button" id="gateBtn">Entrar</button>
+    </div>
+
+    <div id="conteudo" style="display:none">
+      <p class="lead" style="margin-top:0;color:var(--muted)">Todas as cirurgias agendadas. Ao mudar a data, atualiza no Painel Central e move o evento no Calendar. As excluídas ficam riscadas na lista, pra manter o histórico.</p>
+      <div class="toolbar">
+        <input type="text" id="busca" class="busca-inp" placeholder="Buscar por paciente…" autocomplete="off">
+        <div class="spacer"></div>
+        <a class="btn-o" id="btnCalendario" href="https://agendacirurgica.clinicapinhabel.com.br/?c=<removido>" target="_blank" rel="noopener">Calendário</a>
+      </div>
+      <div class="card" style="padding:0">
+        <div class="tabela-wrap">
+          <table>
+            <thead><tr>
+              <th class="col-data">Data cirurgia</th><th>Paciente</th><th>Procedimento</th><th></th>
+            </tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: editar cirurgia (todos os dados) -->
+<div class="modal-overlay" id="mData">
+  <div class="modal" style="max-width:520px">
+    <h3>Editar cirurgia</h3>
+    <p class="modal-sub" id="mDataSub">—</p>
+    <div class="field"><label>Paciente</label><input type="text" id="mEdPaciente" data-titlecase></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <div class="field" style="flex:1;min-width:150px"><label>Data</label><input type="date" id="mDataNova"></div>
+      <div class="field" style="flex:1;min-width:120px"><label>Horário</label><input type="time" id="mDataHora"></div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <div class="field" style="flex:1;min-width:150px"><label>Convênio</label><input type="text" id="mEdConvenio"></div>
+      <div class="field" style="flex:1;min-width:150px"><label>Hospital</label><input type="text" id="mEdHospital"></div>
+    </div>
+    <div class="field"><label>Procedimento</label><input type="text" id="mEdProcedimento" data-titlecase></div>
+    <div class="field"><label>Observações</label><textarea id="mEdObs" rows="2" style="padding:10px 12px;border-radius:8px;border:1px solid var(--card-border);background:#fff;color:#1e293b;font-family:inherit;font-size:14px;resize:vertical"></textarea></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-o" data-fechar="mData">Cancelar</button>
+      <button type="button" class="btn-p" id="mDataSalvar">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+function el(tag, props, kids) {
+  var e = document.createElement(tag);
+  if (props) Object.keys(props).forEach(function (k) {
+    if (k === 'class') e.className = props[k];
+    else if (k === 'text') e.textContent = props[k];
+    else if (k.slice(0,2) === 'on') e.addEventListener(k.slice(2).toLowerCase(), props[k]);
+    else e.setAttribute(k, props[k]);
+  });
+  (kids || []).forEach(function (c) { if (c) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+  return e;
+}
+function limpar(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+function fmtData(iso) { if (!iso) return '—'; var p = String(iso).slice(0,10).split('-'); return p.length === 3 ? p[2]+'/'+p[1]+'/'+p[0] : iso; }
+
+// Mock offline
+window.__MOCK_HANDLERS__ = window.__MOCK_HANDLERS__ || {};
+window.__MOCK_HANDLERS__.listarAgendaConsultora = async function () {
+  return { ok:true, itens:[{ id_agendamento:'CG0001', data:'2026-07-20', horario:'14:00', paciente:'João Almeida', procedimento:'Bariátrica' }], simulado:true };
+};
+window.__MOCK_HANDLERS__.reagendarPelaAgenda = async function (d) { console.log('[MOCK] reagendar', d); return { ok:true, simulado:true }; };
+window.__MOCK_HANDLERS__.atualizarPelaAgenda = async function (d) { console.log('[MOCK] atualizar', d); return { ok:true, simulado:true }; };
+window.__MOCK_HANDLERS__.cancelarPelaAgenda = async function (d) { console.log('[MOCK] cancelar', d); return { ok:true, simulado:true }; };
+
+var AGENDA = [];
+var CTX = null;
+
+async function carregar() {
+  var tb = document.getElementById('tbody');
+  limpar(tb); tb.appendChild(el('tr', {}, [el('td', { colspan:'4', class:'empty', text:'Carregando…' })]));
+  try {
+    var r = await Op.callApi('listarAgendaConsultora', {});
+    AGENDA = (r && r.itens) || [];
+    render();
+  } catch (e) {
+    limpar(tb); tb.appendChild(el('tr', {}, [el('td', { colspan:'4', class:'empty', text:'Erro: ' + (e.message || e) })]));
+  }
+}
+function render() {
+  var tb = document.getElementById('tbody');
+  var q = Op.normalizar(document.getElementById('busca').value || '');  // ignora acento/caixa
+  var lista = AGENDA.filter(function (a) { return !q || Op.normalizar(a.paciente).indexOf(q) >= 0; });
+  limpar(tb);
+  if (!lista.length) { tb.appendChild(el('tr', {}, [el('td', { colspan:'4', class:'empty', text:'Nenhuma cirurgia agendada.' })])); return; }
+  lista.forEach(function (a) {
+    // Cancelada = já excluída: fica riscada e sem ações (nada a editar/excluir).
+    var acoes = a.cancelada ? [] : [el('div', { class:'acoes' }, [
+      (function () { var b = el('button', { class:'btn-acao', title:'Editar cirurgia', onclick: function () { abrirData(a); } }); b.appendChild(Op.iconEditar()); return b; })(),
+      (function () { var b = el('button', { class:'btn-acao perigo', title:'Excluir cirurgia', onclick: function () { excluir(a); } }); b.appendChild(Op.iconLixo()); return b; })(),
+    ])];
+    tb.appendChild(el('tr', a.cancelada ? { class:'cancelada' } : {}, [
+      el('td', { class:'col-data', text: fmtData(a.data) + (a.horario ? ' · ' + a.horario : '') }),
+      el('td', {}, [el('strong', { text: a.paciente || '—' })]),
+      el('td', { text: a.procedimento || '—' }),
+      el('td', {}, acoes),
+    ]));
+  });
+}
+document.getElementById('busca').addEventListener('input', render);
+
+// Excluir = soft-delete. A linha NÃO some: volta riscada, preservando o histórico.
+async function excluir(a) {
+  var ok = await Op.confirmar({
+    titulo: 'Excluir cirurgia',
+    mensagem: 'Excluir a cirurgia de ' + (a.paciente || '—') + ' em ' + fmtData(a.data) + '?\n\n'
+      + 'Ela continua na lista, riscada, pra ficar o histórico. O evento sai do Calendar '
+      + 'e a cirurgia é marcada como Cancelada no Painel Central.',
+    textoConfirmar: 'Excluir',
+    textoCancelar: 'Voltar',
+  });
+  if (!ok) return;
+  try {
+    var r = await Op.callApi('cancelarPelaAgenda', { id_agendamento: a.id_agendamento });
+    // Aviso de valor pago: a cirurgia tem pagamento lançado. Confirma de novo.
+    if (r && r.precisa_confirmar) {
+      var ok2 = await Op.confirmar({
+        mensagem: r.aviso,
+        textoConfirmar: 'Cancelar mesmo assim',
+        textoCancelar: 'Voltar',
+      });
+      if (!ok2) return;
+      r = await Op.callApi('cancelarPelaAgenda', { id_agendamento: a.id_agendamento, confirmar_pagamento: true });
+    }
+    if (r && r.erro) throw new Error(r.erro);
+    Op.toast('Cirurgia excluída · fica riscada no histórico', 'sucesso');
+    carregar();
+  } catch (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); }
+}
+
+function abrirData(a) {
+  CTX = a;
+  document.getElementById('mDataSub').textContent = (a.paciente || '') + ' · cirurgia ' + fmtData(a.data);
+  document.getElementById('mEdPaciente').value = a.paciente || '';
+  document.getElementById('mDataNova').value = (a.data || '').slice(0,10);
+  document.getElementById('mDataHora').value = a.horario || '';
+  document.getElementById('mEdConvenio').value = a.convenio || '';
+  document.getElementById('mEdHospital').value = a.hospital || '';
+  document.getElementById('mEdProcedimento').value = a.procedimento || '';
+  document.getElementById('mEdObs').value = a.observacoes || '';
+  document.getElementById('mData').classList.add('show');
+  if (Op.aplicarTitleCaseNaPagina) Op.aplicarTitleCaseNaPagina();
+}
+document.querySelectorAll('[data-fechar]').forEach(function (b) {
+  b.addEventListener('click', function () { document.getElementById(b.dataset.fechar).classList.remove('show'); });
+});
+document.getElementById('mDataSalvar').addEventListener('click', async function () {
+  if (!CTX) return;
+  var nova = document.getElementById('mDataNova').value;
+  if (!nova) { Op.toast('Escolha a data', 'erro'); return; }
+  var pac = document.getElementById('mEdPaciente').value.trim();
+  if (!pac) { Op.toast('Informe o paciente', 'erro'); return; }
+  var btn = this; btn.disabled = true; var _t = btn.textContent; btn.textContent = 'Salvando…';
+  try {
+    // envia só o que mudou (não sobrescreve à toa)
+    var payload = { id_agendamento: CTX.id_agendamento };
+    if (nova !== (CTX.data || '').slice(0,10)) payload.data = nova;
+    if (document.getElementById('mDataHora').value !== (CTX.horario || '')) payload.horario = document.getElementById('mDataHora').value;
+    if (pac !== (CTX.paciente || '')) payload.paciente = pac;
+    if (document.getElementById('mEdConvenio').value.trim() !== (CTX.convenio || '')) payload.convenio = document.getElementById('mEdConvenio').value.trim();
+    if (document.getElementById('mEdHospital').value.trim() !== (CTX.hospital || '')) payload.hospital = document.getElementById('mEdHospital').value.trim();
+    if (document.getElementById('mEdProcedimento').value.trim() !== (CTX.procedimento || '')) payload.procedimento = document.getElementById('mEdProcedimento').value.trim();
+    if (document.getElementById('mEdObs').value.trim() !== (CTX.observacoes || '')) payload.observacoes = document.getElementById('mEdObs').value.trim();
+    if (Object.keys(payload).length === 1) { Op.toast('Nada mudou', 'erro'); btn.disabled = false; btn.textContent = _t; return; }
+    var r = await Op.callApi('atualizarPelaAgenda', payload);
+    if (r && r.erro) throw new Error(r.erro);
+    Op.toast('Cirurgia atualizada · sincronizado no Painel Central e Calendar', 'sucesso');
+    document.getElementById('mData').classList.remove('show');
+    carregar();
+  } catch (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); }
+  finally { btn.disabled = false; btn.textContent = _t; }
+});
+
+// ── Acesso (quiosque OU operador) ───────────────────────────────────────────
+var KIOSK_HASH = '<removido>';
+var KIOSK_KEY = 'pinhabel_kiosk_agcir';
+var KIOSK_VER = '2';
+var KIOSK_TTL = 30 * 24 * 60 * 60 * 1000;
+async function sha256hex(t) { var b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(t))); return Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join(''); }
+function kioskAtivo() { var e = parseInt(localStorage.getItem(KIOSK_KEY) || '0', 10); return !!e && Date.now() < e && localStorage.getItem(KIOSK_KEY + '_v') === KIOSK_VER; }
+function ativarKiosk() { var exp = String(Date.now() + KIOSK_TTL); localStorage.setItem(KIOSK_KEY, exp); localStorage.setItem(KIOSK_KEY + '_v', KIOSK_VER); localStorage.setItem('pinhabel_op_nome', 'Agendamento'); localStorage.setItem('pinhabel_op_exp', exp); }
+async function codigoOk(code) { code = String(code || '').trim(); return code ? (await sha256hex(code)) === KIOSK_HASH : false; }
+function entrar() { document.getElementById('codeGate').style.display = 'none'; document.getElementById('conteudo').style.display = 'block'; carregar(); }
+function pedirCodigo() { document.getElementById('conteudo').style.display = 'none'; document.getElementById('codeGate').style.display = 'block'; var i = document.getElementById('gateCode'); if (i) i.focus(); }
+async function gateSubmit() { if (await codigoOk(document.getElementById('gateCode').value)) { ativarKiosk(); document.getElementById('opNome').textContent = 'Agendamento'; entrar(); } else { document.getElementById('gateErr').style.display = 'block'; document.getElementById('gateCode').value = ''; } }
+document.getElementById('gateBtn').addEventListener('click', gateSubmit);
+document.getElementById('gateCode').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); gateSubmit(); } });
+
+var op = Op.getOperadorAtual();
+if (op.hash && op.nome) { document.getElementById('opNome').textContent = op.nome; entrar(); }
+else {
+  (async function () {
+    var params = new URLSearchParams(location.search);
+    var codeUrl = params.get('acesso') || params.get('k') || '';
+    if (codeUrl && await codigoOk(codeUrl)) ativarKiosk();
+    if (kioskAtivo()) { document.getElementById('opNome').textContent = 'Agendamento'; entrar(); }
+    else pedirCodigo();
+  })();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Estoque de Produtos · Clínica Pinhabel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/form-style.css?v=3">
+<script src="shared/operacao.js?v=31"></script>
+<script src="shared/date-picker.js?v=3"></script>
+<style>
+  .container{max-width:1100px}
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--card-border);margin-bottom:18px}
+  .tab-btn{padding:10px 18px;border:none;background:transparent;color:var(--muted);font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .12s}
+  .tab-btn:hover{color:#1e293b}
+  .tab-btn.active{color:#1e293b;border-bottom-color:var(--gold);font-weight:600}
+  .aba{display:none}
+  .aba.active{display:block}
+  .filtros{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:18px}
+  .filtros .filtro{display:flex;flex-direction:column;gap:4px}
+  .filtros .filtro label{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--gold);font-weight:600}
+  .filtros .filtro input,.filtros .filtro select{padding:9px 12px;border-radius:8px;border:1px solid var(--card-border);background:#fff;color:#1e293b;font-family:inherit;font-size:13px;min-width:140px}
+  .filtros .btn-limpar{background:transparent;border:1px solid var(--card-border);color:var(--text);border-radius:8px;padding:9px 14px;font-family:inherit;font-size:12px;cursor:pointer;height:38px}
+  .filtros .btn-limpar:hover{border-color:var(--gold);color:var(--gold)}
+  .filtro-multi{position:relative}
+  .filtro-multi-btn{padding:9px 12px;border-radius:8px;border:1px solid var(--card-border);background:#fff;color:#1e293b;font-family:inherit;font-size:13px;min-width:180px;cursor:pointer;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px;height:38px;transition:border-color .12s}
+  .filtro-multi-btn:hover,.filtro-multi-btn[aria-expanded="true"]{border-color:var(--gold)}
+  .filtro-multi-btn .seta{color:var(--muted);font-size:9px;flex-shrink:0;transition:transform .15s}
+  .filtro-multi-btn[aria-expanded="true"] .seta{transform:rotate(180deg)}
+  .filtro-multi-drop{display:none;position:absolute;top:calc(100% + 4px);left:0;background:#fff;border:1px solid var(--card-border);border-radius:10px;box-shadow:0 8px 24px rgba(30,41,59,.10);min-width:220px;max-height:320px;overflow-y:auto;z-index:50;padding:6px 0}
+  .filtro-multi-drop.open{display:block}
+  .filtros .filtro .filtro-multi-item{display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;font-size:13px;color:#1e293b;user-select:none;transition:background .1s;text-transform:none;letter-spacing:normal;font-weight:400;margin:0;white-space:nowrap}
+  .filtros .filtro .filtro-multi-item span{flex:1;text-align:left}
+  .filtros .filtro .filtro-multi-item:hover{background:rgba(37,99,235,.06)}
+  .filtros .filtro .filtro-multi-item input[type="checkbox"]{cursor:pointer;width:14px;height:14px;accent-color:var(--gold);margin:0;flex-shrink:0;padding:0;min-width:0;border-radius:3px}
+  .filtros .filtro .filtro-multi-item.especial{border-bottom:1px solid var(--card-border);font-weight:600;color:var(--gold-dark);font-size:13px}
+  .badge-entrada{display:inline-block;padding:3px 9px;border-radius:5px;font-size:11px;font-weight:600;background:rgba(34,197,94,.13);color:#16a34a}
+  .badge-saida{display:inline-block;padding:3px 9px;border-radius:5px;font-size:11px;font-weight:600;background:rgba(231,76,60,.13);color:var(--danger)}
+  .badge-zero{display:inline-block;padding:3px 9px;border-radius:5px;font-size:11px;font-weight:700;background:rgba(231,76,60,.15);color:var(--danger)}
+  .badge-baixo{display:inline-block;padding:3px 9px;border-radius:5px;font-size:11px;font-weight:600;background:rgba(245,158,11,.15);color:#d97706}
+  .qtd-cell{text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+  .modal-overlay{position:fixed;inset:0;background:rgba(30,58,138,.5);display:none;align-items:center;justify-content:center;z-index:200;padding:20px}
+  .modal-overlay.show{display:flex}
+  .modal{background:#fff;border:1px solid var(--gold-dark);border-radius:14px;padding:24px;max-width:520px;width:100%}
+  .modal h3{font-size:18px;color:#1e293b;font-weight:600;margin-bottom:6px}
+  .modal-sub{color:var(--muted);font-size:13px;margin-bottom:18px}
+  .modal-row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+  .field{margin-bottom:12px;display:flex;flex-direction:column;gap:4px}
+  .field label{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--gold);font-weight:600}
+  .field input,.field select,.field textarea{padding:9px 12px;border-radius:8px;border:1px solid var(--card-border);background:#fff;font-family:inherit;font-size:13px}
+  .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+  .btn-primary{background:var(--gold);color:#fff;border:none;border-radius:8px;padding:10px 18px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}
+  .btn-primary:hover{background:var(--gold-dark)}
+  .btn-cancel{background:transparent;border:1px solid var(--card-border);color:var(--text);border-radius:8px;padding:10px 18px;font-family:inherit;font-size:13px;cursor:pointer}
+  .btn-add{background:var(--gold);color:#fff;border:none;border-radius:8px;padding:9px 16px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .btn-add:hover{background:var(--gold-dark)}
+  /* Combobox produto: input com busca + dropdown filtrado + "+ Cadastrar" */
+  .combo{position:relative;width:100%}
+  .combo-dropdown{display:none;position:absolute;top:calc(100% + 4px);left:0;right:0;background:#fff;border:1px solid var(--card-border);border-radius:10px;box-shadow:0 8px 24px rgba(30,41,59,.10);max-height:240px;overflow-y:auto;z-index:60;padding:4px 0}
+  .combo.open .combo-dropdown{display:block}
+  .combo-item{padding:9px 14px;cursor:pointer;font-size:13px;color:#1e293b;display:flex;align-items:center;gap:8px;transition:background .1s}
+  .combo-item:hover,.combo-item.focused{background:rgba(37,99,235,.08)}
+  .combo-item.empty{color:var(--muted);cursor:default;font-style:italic;padding:12px 14px}
+  .combo-item.empty:hover{background:transparent}
+  .combo-add{padding:11px 14px;cursor:pointer;font-size:13px;color:var(--gold);font-weight:600;border-bottom:1px solid var(--card-border);display:flex;align-items:center;gap:8px;transition:background .1s}
+  .combo-add:hover{background:rgba(37,99,235,.06)}
+  .combo-add .plus{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:var(--gold);color:#fff;font-weight:700;font-size:12px;line-height:1}
+</style>
+  <!-- App icons / PWA (logo Clínica Pinhabel) -->
+  <link rel="icon" href="/icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pinhabel">
+</head>
+<body>
+<header class="topbar">
+  <a href="form-venda-produto.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title"><strong>Estoque de Produtos</strong></div>
+  <div></div>
+</header>
+
+<div class="page">
+  <div class="container">
+    <p class="lead" style="margin-top:0;color:var(--muted)">Controle de estoque: histórico de movimentos (entradas e saídas) e estoque atual por produto. Cada venda dá baixa automática.</p>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-aba="aba-estoque">Estoque atual</button>
+      <button type="button" class="tab-btn" data-aba="aba-compras">Compras</button>
+      <button type="button" class="tab-btn" data-aba="aba-movs">Histórico de movimentos</button>
+    </div>
+
+    <div class="aba active" id="aba-estoque">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px">
+        <div style="font-size:12px;color:var(--muted)" id="eContador">0 itens</div>
+        <button type="button" class="btn-add" id="btnNovaCompra">+ Nova compra</button>
+      </div>
+      <div class="card" style="padding:0">
+        <div class="tabela-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Produto</th>
+                <th>Numeração</th>
+                <th class="qtd-cell">Qtd. Atual</th>
+                <th class="col-data">Última movimentação</th>
+              </tr>
+            </thead>
+            <tbody id="eTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="aba" id="aba-compras">
+      <p class="lead" style="margin-top:-4px;color:var(--muted);font-size:13px">Compras registradas (entradas de estoque). Use o lápis pra editar. Toda alteração fica registrada com data, hora e operadora — pra auditoria.</p>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px" id="cContador">0 compras</div>
+      <div class="card" style="padding:0">
+        <div class="tabela-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="col-data">Data</th>
+                <th>Produto</th>
+                <th>Numeração</th>
+                <th class="qtd-cell">Qtd</th>
+                <th>Operador</th>
+                <th class="acoes-cell">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="cTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="aba" id="aba-movs">
+      <div class="filtros">
+        <div class="filtro filtro-multi">
+          <label>Mês</label>
+          <button type="button" id="mMesBotao" class="filtro-multi-btn" aria-expanded="false"><span id="mMesLabel">— selecionar —</span><span class="seta">▼</span></button>
+          <div id="mMesDropdown" class="filtro-multi-drop"><div id="mMesOpcoes"></div></div>
+          <select id="mMes" multiple style="display:none"><option value="ALL">— Todos os meses —</option></select>
+        </div>
+        <div class="filtro"><label for="mTipo">Tipo</label><select id="mTipo"><option value="">Todos</option><option value="Entrada">Entrada</option><option value="Saida">Saída</option></select></div>
+        <div class="filtro" style="flex:1;min-width:200px"><label for="mProduto">Produto</label><input type="text" id="mProduto" placeholder="Buscar produto…" autocomplete="off"></div>
+        <button type="button" class="btn-limpar" id="mLimpar">Limpar</button>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px" id="mContador">0 movimentos</div>
+      <div class="card" style="padding:0">
+        <div class="tabela-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="col-data">Data</th>
+                <th>Tipo</th>
+                <th>Produto</th>
+                <th>Numeração</th>
+                <th class="qtd-cell">Quantidade</th>
+              </tr>
+            </thead>
+            <tbody id="mTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR COMPRA — também mostra histórico de alterações abaixo -->
+<div class="modal-overlay" id="modalEditarCompra">
+  <div class="modal" style="max-width:560px">
+    <h3>Editar compra</h3>
+    <p class="modal-sub" id="eCompraSub">—</p>
+    <input type="hidden" id="eCompraId">
+    <div class="modal-row-2">
+      <div class="field"><label>Numeração</label><select id="eCompraNumeracao"><option value="">— tamanho —</option></select></div>
+      <div class="field"><label>Quantidade</label><input type="number" id="eCompraQuantidade" min="1" step="1"></div>
+    </div>
+    <div class="modal-row-2">
+      <div class="field"><label>Data da compra</label><input type="date" id="eCompraData"></div>
+      <div class="field"><label>Observação</label><input type="text" id="eCompraObs"></div>
+    </div>
+    <!-- Histórico de alterações -->
+    <div style="margin-top:14px;border-top:1px solid var(--card-border);padding-top:12px">
+      <div style="font-size:11px;text-transform:uppercase;letter-spacing:.12em;font-weight:700;color:var(--muted);margin-bottom:8px">Histórico de alterações</div>
+      <div id="eCompraLog" style="max-height:180px;overflow-y:auto;font-size:12px;color:#475569"></div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-cancel" data-fechar="modalEditarCompra">Cancelar</button>
+      <button type="button" class="btn-primary" id="btnSalvarEdicaoCompra">Salvar alterações</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalCompra">
+  <div class="modal">
+    <h3>Registrar nova compra</h3>
+    <p class="modal-sub">Selecione o produto e adicione quantas numerações precisar — cada linha gera uma entrada de estoque separada.</p>
+    <div class="field">
+      <label>Produto</label>
+      <div class="combo" id="cProdutoCombo">
+        <input type="text" id="cProdutoBusca" autocomplete="off" placeholder="Digite pra buscar ou cadastrar…" style="padding:9px 12px;border-radius:8px;border:1px solid var(--card-border);background:#fff;font-family:inherit;font-size:13px;width:100%">
+        <input type="hidden" id="cProduto" value="">
+        <div id="cProdutoDropdown" class="combo-dropdown"></div>
+      </div>
+    </div>
+    <div class="field" style="margin-bottom:6px">
+      <label>Numerações e quantidades</label>
+    </div>
+    <div id="cLinhas"></div>
+    <button type="button" id="btnAddLinha" style="background:transparent;border:1px dashed var(--card-border);color:var(--gold);border-radius:8px;padding:9px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;width:100%;margin-top:4px;margin-bottom:14px;transition:all .12s">+ Adicionar outra numeração</button>
+    <div class="modal-row-2">
+      <div class="field"><label>Data da compra</label><input type="date" id="cData"></div>
+      <div class="field"><label>Observação (opcional)</label><input type="text" id="cObs" placeholder="Ex: Nota nº 123 — Fornecedor X"></div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn-cancel" data-fechar="modalCompra">Cancelar</button>
+      <button type="button" class="btn-primary" id="btnSalvarCompra">Salvar compra</button>
+    </div>
+  </div>
+</div>
+
+
+<script>
+'use strict';
+
+// Usa o toast global do projeto (overlay fixed bottom, estilizado).
+// 'ok' → verde (padrão sucesso do Op.toast = sem tipo)
+function toast(msg, kind) {
+  var t = (kind === 'erro' || kind === 'aviso') ? kind : '';
+  Op.toast(msg, t);
+}
+function fmtDataBR(iso) {
+  if (!iso) return '';
+  var p = String(iso).slice(0,10).split('-');
+  if (p.length !== 3) return iso;
+  return p[2] + '/' + p[1] + '/' + p[0];
+}
+function hojeYmd() {
+  var d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+// Helpers DOM-safe (evitam innerHTML — política de segurança do projeto)
+function limparTbody(tbody) {
+  while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+}
+function emptyRow(tbody, colspan, msg) {
+  limparTbody(tbody);
+  var tr = document.createElement('tr');
+  var td = document.createElement('td');
+  td.colSpan = colspan; td.className = 'empty-state'; td.textContent = msg;
+  tr.appendChild(td); tbody.appendChild(tr);
+}
+function badge(texto, classe) {
+  var sp = document.createElement('span');
+  sp.className = classe; sp.textContent = texto;
+  return sp;
+}
+
+document.querySelectorAll('.tab-btn').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.remove('active'); });
+    document.querySelectorAll('.aba').forEach(function (a) { a.classList.remove('active'); });
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.aba).classList.add('active');
+  });
+});
+
+// ─── ESTOQUE ATUAL ──────────────────────────────────────────────────────────
+async function carregarEstoque() {
+  var tbody = document.getElementById('eTbody');
+  emptyRow(tbody, 4, 'Carregando…');
+  try {
+    var res = await Op.callApi('listarEstoque', {});
+    var itens = (res && res.itens) || [];
+    document.getElementById('eContador').textContent = itens.length + ' itens';
+    limparTbody(tbody);
+    if (!itens.length) { emptyRow(tbody, 4, 'Estoque vazio. Use "+ Nova compra" pra adicionar peças.'); return; }
+    itens.forEach(function (it) {
+      var tr = document.createElement('tr');
+      var td1 = document.createElement('td'); td1.textContent = it.produto || '—'; tr.appendChild(td1);
+      var td2 = document.createElement('td'); td2.textContent = it.numeracao || '—'; tr.appendChild(td2);
+      var td3 = document.createElement('td'); td3.className = 'qtd-cell';
+      if (it.qtd_atual <= 0) td3.appendChild(badge('Zerado', 'badge-zero'));
+      else if (it.qtd_atual <= 3) td3.appendChild(badge(String(it.qtd_atual), 'badge-baixo'));
+      else { var st = document.createElement('strong'); st.textContent = String(it.qtd_atual); td3.appendChild(st); }
+      tr.appendChild(td3);
+      var td4 = document.createElement('td'); td4.textContent = fmtDataBR(it.ultima_movimentacao); tr.appendChild(td4);
+      tbody.appendChild(tr);
+    });
+  } catch (e) {
+    emptyRow(tbody, 4, 'Erro: ' + (e.message || e));
+  }
+}
+
+// ─── MOVIMENTOS ─────────────────────────────────────────────────────────────
+var MOVS_CACHE = [];
+async function carregarMovimentos() {
+  var tbody = document.getElementById('mTbody');
+  emptyRow(tbody, 4, 'Carregando…');
+  try {
+    var res = await Op.callApi('listarMovimentosEstoque', {});
+    MOVS_CACHE = (res && res.itens) || [];
+    renderMovs();
+  } catch (e) {
+    emptyRow(tbody, 4, 'Erro: ' + (e.message || e));
+  }
+}
+function renderMovs() {
+  var tbody = document.getElementById('mTbody');
+  var tipoF = document.getElementById('mTipo').value;
+  var produtoF = Op.normalizar(document.getElementById('mProduto').value || '');  // ignora acento/caixa
+  var mesesMarcados = Array.from(document.getElementById('mMes').selectedOptions).map(function(o){return o.value;}).filter(function(v){return v && v !== 'ALL';});
+  var filtroAll = Array.from(document.getElementById('mMes').selectedOptions).some(function(o){return o.value==='ALL';});
+
+  var lista = MOVS_CACHE.filter(function (it) {
+    if (tipoF && it.tipo !== tipoF) return false;
+    if (produtoF && Op.normalizar(it.produto).indexOf(produtoF) < 0) return false;
+    if (!filtroAll && mesesMarcados.length > 0) {
+      var ym = (it.data || '').slice(0,7);
+      if (mesesMarcados.indexOf(ym) < 0) return false;
+    }
+    return true;
+  });
+
+  // Lista linha por linha (cada entrada/saída separada), mais recente primeiro.
+  lista.sort(function (a, b) { return (b.data || '').localeCompare(a.data || ''); });
+
+  var totalSaidas = lista.filter(function (m) { return m.tipo === 'Saida'; }).reduce(function (s, m) { return s + (Number(m.quantidade) || 0); }, 0);
+  var totalEntradas = lista.filter(function (m) { return m.tipo === 'Entrada'; }).reduce(function (s, m) { return s + (Number(m.quantidade) || 0); }, 0);
+  document.getElementById('mContador').textContent =
+    lista.length + ' movimento' + (lista.length === 1 ? '' : 's') + ' · ' + totalSaidas + ' saídas · ' + totalEntradas + ' entradas (no período filtrado)';
+
+  limparTbody(tbody);
+  if (!lista.length) { emptyRow(tbody, 5, 'Sem movimentos pra esse filtro.'); return; }
+  lista.forEach(function (m) {
+    var tr = document.createElement('tr');
+    var td0 = document.createElement('td'); td0.className = 'col-data'; td0.textContent = fmtDataBR(m.data); tr.appendChild(td0);
+    var td1 = document.createElement('td');
+    td1.appendChild(m.tipo === 'Entrada' ? badge('Entrada', 'badge-entrada') : badge('Saída', 'badge-saida'));
+    tr.appendChild(td1);
+    var td2 = document.createElement('td'); td2.textContent = m.produto || '—'; tr.appendChild(td2);
+    var td3 = document.createElement('td'); td3.textContent = m.numeracao || '—'; tr.appendChild(td3);
+    var td4 = document.createElement('td'); td4.className = 'qtd-cell';
+    var st = document.createElement('strong'); st.textContent = String(Number(m.quantidade) || 0); td4.appendChild(st);
+    tr.appendChild(td4);
+    tbody.appendChild(tr);
+  });
+}
+['mTipo','mProduto'].forEach(function (id) {
+  document.getElementById(id).addEventListener('input', renderMovs);
+  document.getElementById(id).addEventListener('change', renderMovs);
+});
+document.getElementById('mLimpar').addEventListener('click', function () {
+  document.getElementById('mTipo').value = '';
+  document.getElementById('mProduto').value = '';
+  var sel = document.getElementById('mMes');
+  Array.from(sel.options).forEach(function (o) { o.selected = false; });
+  sincronizarMesCheckboxes(); atualizarMesLabel(); renderMovs();
+});
+
+// Dropdown Mês (DOM-safe, mesmo padrão do listar-entradas)
+(function inicializarMesDropdown(){
+  var nomes = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  var sel = document.getElementById('mMes');
+  var hoje = new Date();
+  var mesVig = hoje.getFullYear() + '-' + String(hoje.getMonth()+1).padStart(2,'0');
+  for (var i = 0; i < 18; i++) {
+    var d = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1);
+    var ym = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+    var opt = document.createElement('option');
+    opt.value = ym; opt.textContent = nomes[d.getMonth()] + ' / ' + d.getFullYear();
+    if (ym === mesVig) opt.selected = true;
+    sel.appendChild(opt);
+  }
+  var opcDiv = document.getElementById('mMesOpcoes');
+  function criarLinha(value, txt, especial) {
+    var lin = document.createElement('label');
+    lin.className = 'filtro-multi-item' + (especial ? ' especial' : '');
+    var chk = document.createElement('input');
+    chk.type = 'checkbox'; chk.value = value;
+    chk.addEventListener('change', function () {
+      if (value === 'ALL' && chk.checked) {
+        Array.from(sel.options).forEach(function (o) { o.selected = (o.value === 'ALL'); });
+      } else if (value !== 'ALL' && chk.checked) {
+        var optAll = sel.querySelector('option[value="ALL"]'); if (optAll) optAll.selected = false;
+        var opt = sel.querySelector('option[value="' + value + '"]'); if (opt) opt.selected = true;
+      } else {
+        var opt2 = sel.querySelector('option[value="' + value + '"]'); if (opt2) opt2.selected = false;
+      }
+      sincronizarMesCheckboxes(); atualizarMesLabel(); renderMovs();
+    });
+    lin.appendChild(chk);
+    var sp = document.createElement('span'); sp.textContent = txt; lin.appendChild(sp);
+    opcDiv.appendChild(lin);
+  }
+  criarLinha('ALL', '— Todos os meses —', true);
+  Array.from(sel.options).forEach(function (o) {
+    if (o.value && o.value !== 'ALL') criarLinha(o.value, o.textContent, false);
+  });
+  var btn = document.getElementById('mMesBotao');
+  var drop = document.getElementById('mMesDropdown');
+  btn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var abrindo = !drop.classList.contains('open');
+    drop.classList.toggle('open', abrindo);
+    btn.setAttribute('aria-expanded', abrindo ? 'true' : 'false');
+  });
+  document.addEventListener('click', function (e) {
+    if (!drop.contains(e.target) && !btn.contains(e.target)) {
+      drop.classList.remove('open'); btn.setAttribute('aria-expanded', 'false');
+    }
+  });
+  sincronizarMesCheckboxes(); atualizarMesLabel();
+})();
+function sincronizarMesCheckboxes() {
+  var sel = document.getElementById('mMes');
+  var marcados = {};
+  Array.from(sel.selectedOptions).forEach(function (o) { marcados[o.value] = true; });
+  document.getElementById('mMesOpcoes').querySelectorAll('input[type=checkbox]').forEach(function (chk) {
+    chk.checked = !!marcados[chk.value];
+  });
+}
+function atualizarMesLabel() {
+  var sel = document.getElementById('mMes');
+  var marcados = Array.from(sel.selectedOptions).map(function (o) { return o.value; }).filter(Boolean);
+  var label = document.getElementById('mMesLabel');
+  if (marcados.indexOf('ALL') >= 0) label.textContent = 'Todos os meses';
+  else if (marcados.length === 0) label.textContent = '— selecionar —';
+  else if (marcados.length === 1) { var o = sel.querySelector('option[value="' + marcados[0] + '"]'); label.textContent = o ? o.textContent : marcados[0]; }
+  else label.textContent = marcados.length + ' meses selecionados';
+}
+
+// ─── MODAL NOVA COMPRA ──────────────────────────────────────────────────────
+// Cache de numerações por produto (datalist dinâmico) — recarrega quando troca produto
+var NUMERACOES_CACHE = {};
+
+function criarLinhaCompra(numeracoesSugeridas) {
+  var div = document.createElement('div');
+  div.className = 'linha-compra';
+  div.style.cssText = 'display:grid;grid-template-columns:1fr 100px 36px;gap:8px;margin-bottom:8px;align-items:center';
+  // Numeração: dropdown estrito (só os tamanhos do produto) — nada de digitar,
+  // pra não criar "g" e "G" como se fossem tamanhos diferentes.
+  var inpN = document.createElement('select');
+  inpN.style.cssText = 'padding:9px 12px;border-radius:8px;border:1px solid var(--card-border);background:#fff;font-family:inherit;font-size:13px';
+  inpN.className = 'linha-num';
+  function preencheNum(sel, lista) {
+    while (sel.options.length) sel.remove(0);
+    lista = lista || [];
+    sel.appendChild(new Option(lista.length ? '— tamanho —' : '— selecione o produto —', ''));
+    lista.forEach(function (n) { sel.appendChild(new Option(n, n)); });
+  }
+  preencheNum(inpN, numeracoesSugeridas);
+  var inpQ = document.createElement('input');
+  inpQ.type = 'number'; inpQ.min = '1'; inpQ.step = '1'; inpQ.value = '1';
+  inpQ.placeholder = 'Qtd';
+  inpQ.style.cssText = 'padding:9px 12px;border-radius:8px;border:1px solid var(--card-border);background:#fff;font-family:inherit;font-size:13px;text-align:center';
+  inpQ.className = 'linha-qtd';
+  var btnX = document.createElement('button');
+  btnX.type = 'button'; btnX.title = 'Remover linha';
+  btnX.style.cssText = 'background:transparent;border:1px solid var(--card-border);color:var(--muted);border-radius:8px;padding:8px;font-family:inherit;font-size:14px;cursor:pointer;line-height:1;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center';
+  btnX.textContent = '×';
+  btnX.addEventListener('click', function () {
+    var container = document.getElementById('cLinhas');
+    if (container.children.length > 1) container.removeChild(div);
+    else toast('Mantenha ao menos 1 linha', 'erro');
+  });
+  div.appendChild(inpN); div.appendChild(inpQ); div.appendChild(btnX);
+  return div;
+}
+
+async function carregarNumeracoesProduto(produto) {
+  if (!produto) return [];
+  if (NUMERACOES_CACHE[produto]) return NUMERACOES_CACHE[produto];
+  try {
+    var res = await Op.callApi('listarNumeracoesProduto', { produto: produto });
+    var lista = (res && res.numeracoes) || [];
+    NUMERACOES_CACHE[produto] = lista;
+    return lista;
+  } catch (e) { return []; }
+}
+
+async function repopularDatalists() {
+  var produto = document.getElementById('cProduto').value;
+  var sugeridas = await carregarNumeracoesProduto(produto);
+  // Repopula os selects de numeração das linhas de compra com os tamanhos do produto.
+  document.querySelectorAll('#cLinhas .linha-num').forEach(function (sel) {
+    var atual = sel.value;
+    while (sel.options.length) sel.remove(0);
+    sel.appendChild(new Option(sugeridas.length ? '— tamanho —' : '— selecione o produto —', ''));
+    sugeridas.forEach(function (n) { sel.appendChild(new Option(n, n)); });
+    if (atual && sugeridas.indexOf(atual) >= 0) sel.value = atual;  // preserva se ainda existir
+  });
+}
+
+// Combobox de produto: lista local + busca + opção de cadastrar novo
+var PRODUTOS_CACHE = [];
+
+async function carregarCatalogoProdutos() {
+  try {
+    var res = await Op.callApi('listarCatalogo', { tipo: 'produtos' });
+    PRODUTOS_CACHE = ((res && res.itens) || []).filter(Boolean);
+  } catch (e) { console.warn('produtos:', e); PRODUTOS_CACHE = []; }
+}
+
+function renderProdutoDropdown(filtro) {
+  var drop = document.getElementById('cProdutoDropdown');
+  while (drop.firstChild) drop.removeChild(drop.firstChild);
+  var f = Op.normalizar(filtro || '');  // ignora acento/caixa
+  var matches = PRODUTOS_CACHE.filter(function (n) { return !f || Op.normalizar(n).indexOf(f) >= 0; });
+  var exatoExiste = PRODUTOS_CACHE.some(function (n) { return Op.normalizar(n) === f; });
+
+  // "+ Cadastrar" só quando há texto digitado e não bate exato com nada
+  if (f && !exatoExiste) {
+    var addItem = document.createElement('div');
+    addItem.className = 'combo-add'; addItem.dataset.acao = 'add';
+    var plus = document.createElement('span'); plus.className = 'plus'; plus.textContent = '+';
+    addItem.appendChild(plus);
+    var txt = document.createElement('span'); txt.textContent = 'Cadastrar novo produto: "' + filtro + '"';
+    addItem.appendChild(txt);
+    addItem.addEventListener('click', function (e) { e.stopPropagation(); cadastrarProduto(filtro); });
+    drop.appendChild(addItem);
+  }
+
+  if (matches.length === 0 && !f) {
+    var emp = document.createElement('div'); emp.className = 'combo-item empty';
+    emp.textContent = 'Nenhum produto cadastrado ainda.';
+    drop.appendChild(emp);
+    return;
+  }
+  matches.forEach(function (nome) {
+    var it = document.createElement('div');
+    it.className = 'combo-item'; it.textContent = nome;
+    it.addEventListener('click', function () { selecionarProduto(nome); });
+    drop.appendChild(it);
+  });
+}
+
+function selecionarProduto(nome) {
+  document.getElementById('cProduto').value = nome;
+  document.getElementById('cProdutoBusca').value = nome;
+  document.getElementById('cProdutoCombo').classList.remove('open');
+  repopularDatalists();
+}
+
+async function cadastrarProduto(nome) {
+  nome = (nome || '').trim();
+  if (!nome) return;
+  var addItem = document.querySelector('.combo-add');
+  if (addItem) { var txt = addItem.querySelector('span:last-child'); if (txt) txt.textContent = 'Cadastrando "' + nome + '"…'; }
+  try {
+    var res = await Op.callApi('catalogoAdicionarItem', { tipo: 'produtos', nome: nome });
+    if (res && res.erro) throw new Error(res.erro);
+    if (PRODUTOS_CACHE.indexOf(nome) < 0) { PRODUTOS_CACHE.push(nome); PRODUTOS_CACHE.sort(); }
+    toast('Produto "' + nome + '" cadastrado · disponível em todo o sistema', 'ok');
+    selecionarProduto(nome);
+  } catch (e) {
+    toast('Erro ao cadastrar: ' + (e.message || e), 'erro');
+  }
+}
+
+// Bind do combobox (uma vez só)
+(function bindComboProduto() {
+  var inp = document.getElementById('cProdutoBusca');
+  var combo = document.getElementById('cProdutoCombo');
+  inp.addEventListener('focus', function () { combo.classList.add('open'); renderProdutoDropdown(inp.value); });
+  inp.addEventListener('input', function () {
+    // Limpa seleção ao digitar — só vira efetivo quando clica num item ou cadastra
+    document.getElementById('cProduto').value = '';
+    combo.classList.add('open');
+    renderProdutoDropdown(inp.value);
+  });
+  inp.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      var f = inp.value.trim();
+      if (!f) return;
+      var exato = PRODUTOS_CACHE.find(function (n) { return Op.normalizar(n) === Op.normalizar(f); });  // "acucar" acha "Açúcar" (não duplica)
+      if (exato) selecionarProduto(exato);
+      else cadastrarProduto(f);
+    } else if (e.key === 'Escape') {
+      combo.classList.remove('open');
+    }
+  });
+  document.addEventListener('click', function (e) {
+    if (!combo.contains(e.target)) combo.classList.remove('open');
+  });
+})();
+
+async function abrirModalCompra() {
+  document.getElementById('cObs').value = '';
+  document.getElementById('cData').value = hojeYmd();
+  document.getElementById('cProduto').value = '';
+  document.getElementById('cProdutoBusca').value = '';
+  if (PRODUTOS_CACHE.length === 0) await carregarCatalogoProdutos();
+  // Reset das linhas — começa com 1 linha vazia
+  var container = document.getElementById('cLinhas');
+  while (container.firstChild) container.removeChild(container.firstChild);
+  container.appendChild(criarLinhaCompra([]));
+  document.getElementById('modalCompra').classList.add('show');
+}
+
+document.getElementById('btnNovaCompra').addEventListener('click', abrirModalCompra);
+document.getElementById('btnAddLinha').addEventListener('click', async function () {
+  var produto = document.getElementById('cProduto').value;
+  var sugeridas = produto ? await carregarNumeracoesProduto(produto) : [];
+  document.getElementById('cLinhas').appendChild(criarLinhaCompra(sugeridas));
+});
+document.querySelectorAll('[data-fechar]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    document.getElementById(b.dataset.fechar).classList.remove('show');
+  });
+});
+document.getElementById('btnSalvarCompra').addEventListener('click', async function () {
+  var produto = document.getElementById('cProduto').value;
+  var data = document.getElementById('cData').value;
+  var obs = document.getElementById('cObs').value.trim();
+  if (!produto) { toast('Selecione o produto', 'erro'); return; }
+  // Coleta linhas
+  var linhas = [];
+  document.querySelectorAll('#cLinhas .linha-compra').forEach(function (l) {
+    var n = (l.querySelector('.linha-num').value || '').trim();
+    var q = Number(l.querySelector('.linha-qtd').value) || 0;
+    if (q > 0) linhas.push({ numeracao: n, quantidade: q });
+  });
+  if (linhas.length === 0) { toast('Informe ao menos 1 linha com quantidade', 'erro'); return; }
+  var btn = this; btn.disabled = true; btn.textContent = 'Salvando…';
+  try {
+    var res = await Op.callApi('registrarCompraEstoque', {
+      produto: produto, itens: linhas,
+      data: data || hojeYmd(), observacao: obs,
+    });
+    if (res && res.erro) throw new Error(res.erro);
+    var total = linhas.reduce(function (a, l) { return a + l.quantidade; }, 0);
+    toast('Compra registrada · ' + linhas.length + ' linha(s) · +' + total + ' peças', 'ok');
+    document.getElementById('modalCompra').classList.remove('show');
+    // Invalida cache pra próxima compra pegar as novas numerações
+    NUMERACOES_CACHE = {};
+    carregarEstoque(); carregarMovimentos();
+  } catch (e) {
+    toast('Erro: ' + (e.message || e), 'erro');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Salvar compra';
+  }
+});
+
+// ─── ABA: COMPRAS (entradas editáveis com auditoria) ────────────────────────
+var COMPRAS_CACHE = [];
+
+async function carregarCompras() {
+  var tbody = document.getElementById('cTbody');
+  emptyRow(tbody, 6, 'Carregando…');
+  try {
+    var res = await Op.callApi('listarCompras', {});
+    COMPRAS_CACHE = (res && res.itens) || [];
+    renderCompras();
+  } catch (e) {
+    emptyRow(tbody, 6, 'Erro: ' + (e.message || e));
+  }
+}
+function renderCompras() {
+  var tbody = document.getElementById('cTbody');
+  document.getElementById('cContador').textContent = COMPRAS_CACHE.length + ' compra' + (COMPRAS_CACHE.length === 1 ? '' : 's');
+  limparTbody(tbody);
+  if (COMPRAS_CACHE.length === 0) { emptyRow(tbody, 6, 'Nenhuma compra cadastrada ainda. Use "+ Nova compra" na aba Estoque atual.'); return; }
+  COMPRAS_CACHE.forEach(function (c) {
+    var tr = document.createElement('tr');
+    var td1 = document.createElement('td'); td1.textContent = fmtDataBR(c.data); tr.appendChild(td1);
+    var td2 = document.createElement('td'); td2.textContent = c.produto || '—'; tr.appendChild(td2);
+    var td3 = document.createElement('td'); td3.textContent = c.numeracao || '—'; tr.appendChild(td3);
+    var td4 = document.createElement('td'); td4.className = 'qtd-cell'; var st = document.createElement('strong'); st.textContent = String(c.quantidade); td4.appendChild(st); tr.appendChild(td4);
+    var td5 = document.createElement('td'); td5.style.fontSize = '12px'; td5.style.color = 'var(--muted)'; td5.textContent = c.operador || '—'; tr.appendChild(td5);
+    var td6 = document.createElement('td'); td6.className = 'acoes-cell';
+    var bEdit = document.createElement('button'); bEdit.type = 'button';
+    bEdit.style.cssText = 'background:transparent;border:1px solid var(--card-border);border-radius:6px;padding:6px 9px;cursor:pointer;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;transition:all .12s';
+    bEdit.title = 'Editar compra';
+    bEdit.appendChild(Op.iconEditar());
+    bEdit.addEventListener('mouseover', function () { bEdit.style.borderColor = 'var(--gold)'; bEdit.style.color = 'var(--gold)'; });
+    bEdit.addEventListener('mouseout', function () { bEdit.style.borderColor = 'var(--card-border)'; bEdit.style.color = 'var(--muted)'; });
+    bEdit.addEventListener('click', function () { abrirModalEditarCompra(c); });
+    td6.appendChild(bEdit);
+    // Botão excluir (só remove compras — vendas não aparecem aqui)
+    var bDel = document.createElement('button'); bDel.type = 'button';
+    bDel.style.cssText = 'background:transparent;border:1px solid var(--card-border);border-radius:6px;padding:6px 9px;cursor:pointer;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;transition:all .12s;margin-left:6px';
+    bDel.title = 'Excluir compra';
+    bDel.appendChild(Op.iconLixo());
+    bDel.addEventListener('mouseover', function () { bDel.style.borderColor = 'var(--danger)'; bDel.style.color = 'var(--danger)'; });
+    bDel.addEventListener('mouseout', function () { bDel.style.borderColor = 'var(--card-border)'; bDel.style.color = 'var(--muted)'; });
+    bDel.addEventListener('click', function () { excluirCompra(c); });
+    td6.appendChild(bDel);
+    tr.appendChild(td6);
+    tbody.appendChild(tr);
+  });
+}
+
+async function excluirCompra(c) {
+  var desc = (c.produto || '') + (c.numeracao ? ' · ' + c.numeracao : '') + ' · ' + c.quantidade + ' un';
+  if (!(await Op.confirmar({ titulo: 'Excluir compra', mensagem: 'Excluir esta compra?\n\n' + desc + '\n\nO estoque será recalculado. Essa ação não pode ser desfeita.', textoConfirmar: 'Excluir', perigo: true }))) return;
+  try {
+    var r = await Op.callApi('excluirCompraEstoque', { id: c.id });
+    if (r && r.erro) throw new Error(r.erro);
+    toast('Compra excluída', 'ok');
+    carregarCompras(); carregarEstoque(); carregarMovimentos();
+  } catch (e) {
+    toast('Erro: ' + (e.message || e), 'erro');
+  }
+}
+
+async function abrirModalEditarCompra(c) {
+  document.getElementById('eCompraId').value = c.id;
+  document.getElementById('eCompraSub').textContent = c.produto + (c.numeracao ? ' · ' + c.numeracao : '');
+  // Popula o dropdown de numeração com os tamanhos do produto desta compra.
+  var selN = document.getElementById('eCompraNumeracao');
+  var sugeridas = await carregarNumeracoesProduto(c.produto);
+  while (selN.options.length) selN.remove(0);
+  selN.appendChild(new Option('— tamanho —', ''));
+  sugeridas.forEach(function (n) { selN.appendChild(new Option(n, n)); });
+  // preserva o tamanho atual mesmo se não estiver na lista (compra antiga)
+  if (c.numeracao && sugeridas.indexOf(c.numeracao) < 0) selN.appendChild(new Option(c.numeracao + ' (antigo)', c.numeracao));
+  selN.value = c.numeracao || '';
+  document.getElementById('eCompraQuantidade').value = c.quantidade;
+  document.getElementById('eCompraData').value = (c.data || '').slice(0, 10);
+  document.getElementById('eCompraObs').value = c.observacao || '';
+  // Carrega histórico de alterações
+  var logEl = document.getElementById('eCompraLog');
+  while (logEl.firstChild) logEl.removeChild(logEl.firstChild);
+  var carregando = document.createElement('div'); carregando.style.color = 'var(--muted)'; carregando.style.fontStyle = 'italic'; carregando.textContent = 'Carregando…';
+  logEl.appendChild(carregando);
+  try {
+    var res = await Op.callApi('listarLogCompra', { id: c.id });
+    var itens = (res && res.itens) || [];
+    while (logEl.firstChild) logEl.removeChild(logEl.firstChild);
+    if (itens.length === 0) {
+      var sem = document.createElement('div'); sem.style.color = 'var(--muted)'; sem.style.fontStyle = 'italic';
+      sem.textContent = 'Sem alterações desde o cadastro original.';
+      logEl.appendChild(sem);
+    } else {
+      itens.forEach(function (l) {
+        var linha = document.createElement('div'); linha.style.cssText = 'padding:8px 0;border-bottom:1px dashed var(--card-border)';
+        var dt = '';
+        try { var d = new Date(l.alterado_em); dt = d.toLocaleDateString('pt-BR') + ' às ' + d.toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'}); } catch (e) { dt = l.alterado_em; }
+        var p1 = document.createElement('div');
+        var bold = document.createElement('strong'); bold.style.color = '#1e293b'; bold.textContent = l.campo.charAt(0).toUpperCase() + l.campo.slice(1);
+        p1.appendChild(bold);
+        p1.appendChild(document.createTextNode(': "' + (l.valor_antigo || '—') + '" → "' + (l.valor_novo || '—') + '"'));
+        var p2 = document.createElement('div'); p2.style.cssText = 'font-size:11px;color:var(--muted);margin-top:2px';
+        p2.textContent = dt + (l.operador ? ' · ' + l.operador : '');
+        linha.appendChild(p1); linha.appendChild(p2);
+        logEl.appendChild(linha);
+      });
+    }
+  } catch (e) {
+    while (logEl.firstChild) logEl.removeChild(logEl.firstChild);
+    var erro = document.createElement('div'); erro.style.color = 'var(--danger)'; erro.textContent = 'Não consegui carregar o histórico: ' + (e.message || e);
+    logEl.appendChild(erro);
+  }
+  document.getElementById('modalEditarCompra').classList.add('show');
+}
+
+document.getElementById('btnSalvarEdicaoCompra').addEventListener('click', async function () {
+  var id = document.getElementById('eCompraId').value;
+  var payload = {
+    id: id,
+    numeracao: document.getElementById('eCompraNumeracao').value.trim(),
+    quantidade: Number(document.getElementById('eCompraQuantidade').value) || 0,
+    data: document.getElementById('eCompraData').value,
+    observacao: document.getElementById('eCompraObs').value.trim(),
+  };
+  if (payload.quantidade <= 0) { toast('Quantidade deve ser > 0', 'erro'); return; }
+  var btn = this; btn.disabled = true; btn.textContent = 'Salvando…';
+  try {
+    var res = await Op.callApi('atualizarCompraEstoque', payload);
+    if (res && res.erro) throw new Error(res.erro);
+    var n = (res && res.alterou) || 0;
+    if (n === 0) toast('Nenhuma alteração feita', 'aviso');
+    else toast('Compra atualizada · ' + n + ' campo(s) alterado(s)', 'ok');
+    document.getElementById('modalEditarCompra').classList.remove('show');
+    carregarCompras(); carregarEstoque(); carregarMovimentos();
+  } catch (e) {
+    toast('Erro: ' + (e.message || e), 'erro');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Salvar alterações';
+  }
+});
+
+// ─── BOOT ───────────────────────────────────────────────────────────────────
+(async function () {
+  try { var op = await Op.exigirLogin('Estoque'); if (!op) return; } catch (e) { /* tolerante */ }
+  carregarEstoque(); carregarCompras(); carregarMovimentos();
+})();
+</script>
+</body>
+</html>

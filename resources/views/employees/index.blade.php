@@ -25,7 +25,13 @@
                         @else
                             {{ $name }}
                         @endif
-                        @if (! $member->employee) <span class="block text-xs text-stone-600">Cadastro incompleto</span> @endif
+                        @if ($member->support)
+                            {{-- ADR 0017: acesso da MedSales, não é funcionário da clínica. --}}
+                            <x-badge>Suporte MedSales</x-badge>
+                            <span class="block text-xs text-stone-600">Acesso de suporte da MedSales. Só a MedSales altera ou remove.</span>
+                        @elseif (! $member->employee)
+                            <span class="block text-xs text-stone-600">Cadastro incompleto</span>
+                        @endif
                     </td>
                     <td>{{ $member->login ?? $member->user?->email ?? '—' }}</td>
                     <td class="whitespace-nowrap">{{ \App\Shared\Support\Cpf::mask($member->employee?->cpf) }}</td>

@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property int $tenant_id
  * @property int $user_id
  * @property string $status
+ * @property bool $support acesso de suporte da MedSales (ADR 0017)
  * @property string|null $login
  * @property-read User|null $user
  * @property-read Employee|null $employee
@@ -92,6 +93,6 @@ class Membership extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['joined_at' => 'datetime'];
+        return ['joined_at' => 'datetime', 'support' => 'boolean'];
     }
 }

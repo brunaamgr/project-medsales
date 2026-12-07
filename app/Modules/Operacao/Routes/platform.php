@@ -1,13 +1,8 @@
 <?php
 
-use App\Modules\Operacao\Http\Controllers\FieldController;
+use App\Modules\Operacao\Http\Controllers\GoogleController;
 use Illuminate\Support\Facades\Route;
 
-// Só configuração de formulário; nenhuma rota da plataforma lê paciente ou agenda.
-Route::get('/campos', [FieldController::class, 'edit'])->name('settings');
-Route::put('/campos', [FieldController::class, 'update'])->name('update');
-Route::post('/campos', [FieldController::class, 'store'])->name('store');
-Route::post('/campos/modelo', [FieldController::class, 'preset'])->name('preset');
-Route::delete('/campos/{key}', [FieldController::class, 'destroy'])->name('destroy');
-Route::put('/campos/{key}/restaurar', [FieldController::class, 'restore'])->name('restore');
-Route::delete('/campos/{key}/definitivo', [FieldController::class, 'purge'])->name('purge');
+// Configuração do cliente na plataforma: agenda do Google da cópia do legado (MC11), endereço e chave do script.
+Route::get('/google', [GoogleController::class, 'edit'])->name('settings');
+Route::put('/google', [GoogleController::class, 'update'])->name('google.update');

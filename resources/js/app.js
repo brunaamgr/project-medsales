@@ -25,43 +25,36 @@ Alpine.data('subdomain', () => ({
     },
 }));
 
-// Autocompletar de paciente. O servidor devolve só quem a pessoa pode ver.
-Alpine.data('patientPicker', () => ({
-    id: '',
+// Grupo de funcionalidades na plataforma (OP11): marcar ou desmarcar todas e contar as marcadas.
+Alpine.data('grupo', () => ({
+    marcados: 0,
+    total: 0,
     init() {
-        this.id = this.$root.dataset.id ?? '';
+        this.contar();
     },
-    async search(event) {
-        const input = event.target;
-        const term = input.value.trim();
-        this.id = '';
-        this.$refs.results.replaceChildren();
-
-        if (term.length < 2) {
-            return;
+    caixas() {
+        return [...this.$root.querySelectorAll('input[data-grupo-item]')];
+    },
+    contar() {
+        const caixas = this.caixas();
+        this.total = caixas.length;
+        this.marcados = caixas.filter((c) => c.checked).length;
+    },
+    get resumo() {
+        return `${this.marcados} de ${this.total} liberados`;
+    },
+    marcar() {
+        this.caixas().filter((c) => !c.disabled).forEach((c) => { c.checked = true; });
+        // Funcionalidade só vale com o módulo marcado.
+        const modulo = this.$root.closest('fieldset')?.querySelector('input[name="modules[]"]');
+        if (modulo && !modulo.disabled) {
+            modulo.checked = true;
         }
-
-        const response = await fetch(`${this.$root.dataset.url}?q=${encodeURIComponent(term)}`, { headers: { Accept: 'application/json' } });
-
-        if (!response.ok || term !== input.value.trim()) {
-            return;
-        }
-
-        this.$refs.results.replaceChildren(...(await response.json()).map((patient) => {
-            const item = document.createElement('li');
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'block w-full px-3 py-2 text-left hover:bg-brand-50';
-            button.textContent = patient.name;
-            button.addEventListener('click', () => {
-                this.id = patient.id;
-                input.value = patient.name;
-                this.$refs.results.replaceChildren();
-            });
-            item.append(button);
-
-            return item;
-        }));
+        this.contar();
+    },
+    desmarcar() {
+        this.caixas().filter((c) => !c.disabled).forEach((c) => { c.checked = false; });
+        this.contar();
     },
 }));
 

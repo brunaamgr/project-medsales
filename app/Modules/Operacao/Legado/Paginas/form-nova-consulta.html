@@ -1,0 +1,1784 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+%%CABECALHO%%
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="%%COR%%">
+<title>Agendamentos · %%MARCA_CURTA%%</title>
+<link rel="stylesheet" href="shared/fonts.css?v=1">
+<link rel="stylesheet" href="shared/form-style.css?v=9">
+<script src="shared/operacao.js?v=126"></script>
+<script src="shared/searchable-select.js?v=7"></script>
+<script src="shared/edit-modal.js?v=3"></script>
+<link rel="stylesheet" href="shared/date-picker.css?v=1">
+<script src="shared/date-picker.js?v=3"></script>
+<style>
+  /* Time picker custom: input HH:MM com dropdown terracota pra seleção rápida. */
+  .tp-wrap{position:relative;display:block}
+  .tp-input{width:100%;padding:10px 40px 10px 14px;border:1px solid var(--card-border);border-radius:10px;background:#fff;font-family:inherit;font-size:14px;color:var(--white);outline:none;transition:border-color .15s,box-shadow .15s;box-sizing:border-box;letter-spacing:.02em}
+  .tp-input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(155,81,76,.12)}
+  .tp-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;background:transparent;color:var(--gold);cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:6px;transition:background .12s}
+  .tp-btn:hover{background:rgba(155,81,76,.08)}
+  .tp-popup{position:absolute;top:calc(100% + 4px);left:0;right:0;background:#fff;border:1px solid var(--card-border);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.10);z-index:200;max-height:240px;overflow-y:auto;display:none}
+  .tp-popup.open{display:block}
+  .tp-item{padding:9px 14px;cursor:pointer;font-size:14px;color:var(--text);transition:background .1s,color .1s;letter-spacing:.02em}
+  .tp-item:hover,.tp-item.focused{background:rgba(155,81,76,.08);color:var(--gold-dark,%%COR_ESCURA%%)}
+  .tp-item.selected{color:var(--gold);font-weight:600}
+
+  /* Modo embutido (aberto dentro do app de acompanhamento via iframe ?embed=1):
+     some o cabeçalho do painel e enxuga as margens pra ocupar só o tamanho do form. */
+  html.embed .topbar{display:none}
+  html.embed body{min-height:0;background:#fff}
+  html.embed .container{max-width:none;padding:16px}
+  html.embed #formWrap>h2{margin-top:0}
+  /* No modo embed, esconde a agenda ao lado (iframe seria muito estreito). */
+  html.embed .nc-col-agenda{display:none}
+  html.embed .nc-split{grid-template-columns:1fr}
+  /* Modo edição (vindo de um clique na agenda): rotulos de pagamento ficam
+     editáveis (reserva, NF, valor). O que some é SÓ a parte de formas de
+     pagamento (valor pago + lista), que cria RCs (fluxo próprio no painel
+     central). Aqui a Dra. corrige rotulos; pra lançar/alterar RC é lá. */
+  body.edicao-modo #paneFinanceiro{display:none !important}
+  /* Modo edição: paciente trava (trocar paciente só salva nome, não P####
+     da ficha , quebraria vínculo com RCs). Esconde X e botão novo paciente. */
+  body.edicao-modo #paciente{background:#f6f4f1;color:var(--muted);cursor:not-allowed}
+  body.edicao-modo .paciente-badge .clear,
+  body.edicao-modo #btnNovoPaciente{display:none !important}
+
+  /* Split: form à esquerda, agenda semanal da Dra. à direita. */
+  .container.nc-wide{max-width:1280px}
+  .nc-split{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:28px;align-items:stretch}
+  @media(max-width:1020px){.nc-split{grid-template-columns:1fr;align-items:start}}
+  /* nc-col-form vira flex coluna pra o card ocupar toda a altura, e o campo
+     de Observacoes (.field-obs-grow) estica pra casar com a altura da agenda. */
+  .nc-col-form{min-width:0;display:flex;flex-direction:column}
+  .nc-col-form .card{flex:1;display:flex;flex-direction:column}
+  .nc-col-form .card form{flex:1;display:flex;flex-direction:column;min-height:0}
+  .field-obs-grow{flex:1;display:flex;flex-direction:column;min-height:120px}
+  .field-obs-grow textarea{flex:1;min-height:100px}
+  /* Agenda estica pra ficar da mesma altura que a coluna do form, e o card
+     por dentro tambem estica. Sem sticky: no desktop as duas colunas sao
+     IGUAIS em altura; no mobile volta pro empilhado natural. */
+  .nc-col-agenda{display:flex;flex-direction:column}
+  @media(max-width:1020px){.nc-col-agenda{display:block}}
+  .nc-agenda-card{background:#fff;border:1px solid var(--card-border);border-radius:14px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.04);flex:1;display:flex;flex-direction:column;min-height:0}
+  .nc-agenda-titulo{font-family:var(--serif);font-size:18px;color:var(--white);font-weight:600;margin:0 0 4px}
+  .nc-agenda-sub{font-size:11px;color:var(--muted);margin:0 0 12px;text-transform:uppercase;letter-spacing:.08em}
+  .nc-agenda-nav{display:flex;align-items:center;margin-bottom:10px;gap:8px}
+  .nc-agenda-nav .nav-btn{background:transparent;border:1px solid var(--card-border);border-radius:8px;width:30px;height:30px;color:var(--gold);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .12s,border-color .12s;font-size:14px;line-height:1;flex:0 0 auto}
+  .nc-agenda-nav .nav-btn:hover{background:var(--card-bg);border-color:var(--gold)}
+  .nc-agenda-nav h4{margin:0;font-family:var(--serif);font-size:15px;color:var(--white);font-weight:600;flex:1;text-align:center;cursor:pointer;user-select:none}
+  .nc-agenda-nav h4:hover{color:var(--gold)}
+  .nc-agenda-nav .hoje-btn{background:transparent;border:1px solid var(--card-border);border-radius:999px;padding:6px 14px;color:var(--gold);cursor:pointer;font-family:var(--sans);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;transition:background .12s,border-color .12s;flex:0 0 auto}
+  .nc-agenda-nav .hoje-btn:hover{background:var(--card-bg);border-color:var(--gold)}
+  .nc-agenda-nav .hoje-btn.ativo{color:#fff;background:var(--gold);border-color:var(--gold)}
+  .nc-week-grid{display:grid;grid-template-columns:44px repeat(6,minmax(0,1fr));border:1px solid var(--card-border);border-radius:10px;overflow:hidden;background:#fff}
+  .nc-week-grid .hdr{background:#faf7f4;font-weight:700;color:var(--gold);text-align:center;padding:8px 2px;letter-spacing:.04em;text-transform:uppercase;font-size:10px;border-bottom:1px solid var(--card-border);border-right:1px solid #e6e1dc}
+  .nc-week-grid .hdr:last-child{border-right:0}
+  .nc-week-grid .hdr .dia-num{display:block;font-size:14px;color:var(--white);font-weight:700;letter-spacing:0;text-transform:none;margin-top:2px}
+  .nc-week-grid .hdr.hoje{background:rgba(155,81,76,.14)}
+  .nc-week-grid .hdr.hoje .dia-num{color:var(--gold)}
+  .nc-week-grid .hora{background:#faf7f4;text-align:right;padding:0 4px;font-size:10px;color:var(--muted);line-height:22px;border-right:1px solid #e6e1dc;border-bottom:1px dashed #ece7e2;height:22px;box-sizing:border-box;position:relative;overflow:visible}
+  .nc-week-grid .hora.full{color:var(--text);font-weight:700}
+  /* Rotulo da hora cheia centralizado (horizontal e vertical) na celula do
+     slot da hora cheia. Slots de meia-hora nao recebem label. */
+  .nc-week-grid .hora.full > .hlbl{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:10px;line-height:1;font-weight:700;color:var(--text);white-space:nowrap;z-index:3}
+  .nc-week-grid .slot{border-right:1px solid #ece7e2;border-bottom:1px dashed #ece7e2;height:22px;box-sizing:border-box;position:relative;background:#fff}
+  /* Mantém pontilhado igual ao meia-hora pra ficar uniforme (sem solid). */
+  .nc-week-grid .slot:nth-child(7n){border-right:0}
+  .nc-week-grid .slot.hoje{background:#fdfaf7}
+  /* Rodapé "sem horário": uma linha por dia com chips das consultas desse
+     dia que não têm horário cadastrado (agendamento sem hora específica). */
+  .nc-sem-hora{display:grid;grid-template-columns:44px repeat(6,minmax(0,1fr));border:1px solid var(--card-border);border-top:0;border-radius:0 0 10px 10px;overflow:hidden;background:#fff}
+  .nc-sem-hora .lbl{background:#faf7f4;font-size:9px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:right;padding:6px 4px;line-height:1.2;border-right:1px solid #e6e1dc;font-weight:600}
+  .nc-sem-hora .col{border-right:1px solid #ece7e2;padding:4px 2px;min-height:26px;display:flex;flex-direction:column;gap:2px;align-items:stretch}
+  .nc-sem-hora .col:last-child{border-right:0}
+  .nc-sem-hora .mini-evt{font-size:9px;line-height:1.1;padding:2px 4px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#eee;color:#555;cursor:pointer;transition:transform .08s,box-shadow .12s}
+  .nc-sem-hora .mini-evt:hover{transform:translateY(-1px);box-shadow:0 2px 6px rgba(0,0,0,.1)}
+  .nc-sem-hora .mini-evt.cat-c{background:rgba(30,83,151,.14);color:#1e5397}
+  .nc-sem-hora .mini-evt.cat-a{background:rgba(155,81,76,.16);color:var(--gold-dark)}
+  .nc-sem-hora .mini-evt.cat-p{background:rgba(166,122,32,.16);color:#8a6318}
+  .nc-sem-hora .mini-evt.cat-x{background:rgba(163,51,40,.14);color:#a33328}
+  /* Aviso quando não há nenhum agendamento na semana */
+  .nc-aviso-vazio{text-align:center;color:var(--muted);font-size:11px;padding:10px 12px;font-style:italic;border:1px dashed var(--card-border);border-radius:8px;margin-top:10px}
+  .nc-week-grid .evt{position:absolute;left:1px;right:1px;top:0;padding:3px 5px;border-radius:5px;font-size:10px;line-height:1.2;overflow:visible;cursor:pointer;z-index:2;box-shadow:0 1px 2px rgba(0,0,0,.04);transition:transform .08s,box-shadow .12s;display:flex;flex-direction:column;justify-content:center}
+  .nc-week-grid .evt:hover{transform:translateY(-1px);box-shadow:0 3px 8px rgba(0,0,0,.12);z-index:5}
+  .nc-week-grid .evt .nm{font-weight:600;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;display:block}
+  .nc-week-grid .evt .tp{opacity:.75;font-size:9px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;display:block}
+  .nc-week-grid .evt.cat-c{background:rgba(30,83,151,.14);color:#1e5397}
+  .nc-week-grid .evt.cat-a{background:rgba(155,81,76,.16);color:var(--gold-dark)}
+  .nc-week-grid .evt.cat-p{background:rgba(166,122,32,.16);color:#8a6318}
+  .nc-week-grid .evt.cat-x{background:rgba(163,51,40,.14);color:#a33328}
+  .nc-week-grid .evt.cat-other{background:#eee;color:#555}
+  .nc-week-legenda{display:flex;flex-wrap:wrap;gap:10px;font-size:10px;color:var(--muted);margin-top:10px;padding-top:10px;border-top:1px solid #ededed;justify-content:center}
+  .nc-week-legenda span{display:inline-flex;align-items:center;gap:4px}
+  .nc-week-legenda .d{display:inline-block;width:9px;height:9px;border-radius:2px}
+  .nc-agenda-loading{text-align:center;color:var(--muted);font-size:12px;padding:30px 12px}
+</style>
+<script>
+  // Marca o modo embutido o quanto antes (antes do primeiro paint), pelo ?embed=1.
+  if (new URLSearchParams(location.search).get('embed') === '1') document.documentElement.classList.add('embed');
+</script>
+</head>
+<body>
+
+<header class="topbar">
+  <a href="index.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title">
+    <strong>Agendamentos</strong>
+    <small>Consultas, protocolos, cirurgias e procedimentos</small>
+  </div>
+  <div class="topbar-op">Logada: <strong id="opNome">·</strong></div>
+</header>
+
+<div class="container nc-wide">
+  <div class="acesso-bloqueado" id="acessoBloqueado" style="display:none">
+    <h2>Acesso restrito</h2>
+    <p>Você precisa entrar pelo <a href="index.html">painel principal</a> primeiro.</p>
+  </div>
+
+  <div id="formWrap">
+    <div class="form-top" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+      <div>
+        <h2 id="tituloForm" style="margin:0 0 6px">Novo agendamento</h2>
+        <p class="lead" id="subtituloForm" style="margin:0;display:none"></p>
+      </div>
+      <button type="button" id="btnVoltarNovo" style="display:none;background:transparent;border:1px solid var(--gold);color:var(--gold);padding:8px 14px;border-radius:8px;font-family:inherit;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;white-space:nowrap">+ Novo agendamento</button>
+    </div>
+
+    <div class="nc-split">
+    <div class="nc-col-form">
+    <div class="card">
+      <form id="formConsulta">
+        <div class="field">
+          <label for="paciente">Paciente *</label>
+          <input type="text" id="paciente" autocomplete="off" required placeholder="Comece a digitar o nome...">
+          <input type="hidden" id="pacienteSel">
+          <div class="paciente-badge" id="badgePaciente">
+            <span class="tick"></span>
+            <span id="badgeText"></span>
+            <button type="button" class="clear" id="clearPaciente" title="Limpar">×</button>
+          </div>
+          <button type="button" class="btn-novo-paciente" id="btnNovoPaciente">
+            <span class="plus"></span><span>Cadastrar como nova paciente</span>
+          </button>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="dataAgendamento">Data do agendamento</label>
+            <input type="date" id="dataAgendamento">
+          </div>
+          <div class="field">
+            <label for="dataConsulta">Data da consulta *</label>
+            <input type="date" id="dataConsulta" required>
+          </div>
+        </div>
+
+        <!-- Horário opcional. Tempo é um dropdown de duração; Término é calculado -->
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+          <div class="field">
+            <label for="horaInicio">Início</label>
+            <div class="tp-wrap">
+              <input type="text" id="horaInicio" class="tp-input" placeholder="HH:MM" maxlength="5" inputmode="numeric">
+              <button type="button" class="tp-btn" data-tp-for="horaInicio" title="Escolher horário" aria-label="Escolher horário">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+              </button>
+              <div class="tp-popup" id="popup-horaInicio"></div>
+            </div>
+          </div>
+          <div class="field">
+            <label for="duracao">Tempo</label>
+            <select id="duracao">
+              <option value="">Deixar em branco</option>
+              <option value="30">30min</option>
+              <option value="60">1h</option>
+              <option value="90">1h30</option>
+              <option value="120">2h</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="horaFim">Término</label>
+            <div class="tp-wrap">
+              <input type="text" id="horaFim" class="tp-input" placeholder="HH:MM" maxlength="5" inputmode="numeric">
+              <button type="button" class="tp-btn" data-tp-for="horaFim" title="Escolher horário" aria-label="Escolher horário">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+              </button>
+              <div class="tp-popup" id="popup-horaFim"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="tipoAgendamento">Tipo de agendamento *</label>
+            <select id="tipoAgendamento" required>
+              <option value="">· selecionar ·</option>
+              <option value="Consulta">Consulta</option>
+              <option value="Acompanhamento">Acompanhamento</option>
+              <option value="Protocolo">Protocolo</option>
+              <option value="Cirurgia">Cirurgia</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="tipoAtendimento">Tipo de atendimento *</label>
+            <select id="tipoAtendimento" required disabled>
+              <option value="">Escolha o tipo de agendamento primeiro</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Profissional: so aparece em Acompanhamento. Define o cascade de
+             tipo de atendimento (a Dra. = Procedimento/Retorno; a outra profissional =
+             Primeira consulta/Retorno). -->
+        <div class="field" id="fieldProfissional" style="display:none">
+          <label for="profissional">Profissional *</label>
+          <select id="profissional">
+            <option value="">· selecionar ·</option>
+          </select>
+        </div>
+
+        <!-- Aparece quando atendimento = Procedimento; as opções variam por tipo de agendamento -->
+        <div class="field" id="fieldProcedimento" style="display:none">
+          <label for="procedimento">Procedimento *</label>
+          <select id="procedimento">
+            <option value="">· selecionar procedimento ·</option>
+          </select>
+        </div>
+
+        <!-- Vínculo do pacote pai (AC/PR/CR), aparece pra Acompanhamento/Protocolo/Cirurgia -->
+        <div class="field" id="fieldPacotePai" style="display:none">
+          <label for="pacotePai" id="labelPacotePai">Acompanhamento vinculado *</label>
+          <select id="pacotePai">
+            <option value="">· selecionar ·</option>
+          </select>
+          <div class="hint" id="hintPacotePai">A sessão fica ligada a esse pacote. Se a paciente ainda não tem, cadastre primeiro pelo módulo de orçamentos.</div>
+        </div>
+
+        <!-- Row Reserva + NF, some pra Acompanhamento/Protocolo (não faz sentido pra esses tipos) -->
+        <div class="row-2" id="rowReservaNF">
+          <div class="field">
+            <label for="reserva">Reserva de pagamento *</label>
+            <select id="reserva" required>
+              <option value="">· selecionar ·</option>
+              <option value="Reserva paga">Reserva paga</option>
+              <option value="Reserva em aberto">Reserva em aberto</option>
+              <option value="Pagamento total">Pagamento total</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="notaFiscal">Nota fiscal *</label>
+            <select id="notaFiscal" required>
+              <option value="">· selecionar ·</option>
+              <option value="Sim">Sim</option>
+              <option value="Não">Não</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Aparece condicionalmente: se NF = Sim -->
+        <div class="field" id="fieldStatusNF" style="display:none">
+          <label for="statusNF">Status da NF</label>
+          <select id="statusNF">
+            <option value="Pendente">Pendente</option>
+            <option value="Emitida">Emitida</option>
+          </select>
+          <div class="hint">Depois você pode alterar no painel central.</div>
+        </div>
+
+        <!-- Valor da consulta: sempre visível quando é Consulta e NÃO é Retorno.
+             Antes, qualquer tipo fora de "Consulta clínica"/"Check-Up" gravava
+             valorConsulta = 0 em silêncio. Agora a operadora vê o valor que
+             vai ser registrado e pode ajustar (Retorno fica 0, outras tipos
+             herdam o preço do catálogo quando houver). -->
+        <div class="field" id="fieldValorConsulta" style="display:none">
+          <label for="valorConsultaInput">Valor da consulta (R$) *</label>
+          <input type="number" id="valorConsultaInput" min="0" step="0.01" placeholder="Ex: 750,00">
+          <div class="hint" style="margin-top:6px">Preço cheio da consulta. Em "Reserva paga", esse é o preço total e o resto fica em aberto. Em "Pagamento total", a soma das formas abaixo deve bater com esse valor.</div>
+        </div>
+
+        <!-- Aparece condicionalmente: se Reserva paga OU Pagamento total -->
+        <div id="paneFinanceiro" style="display:none">
+          <div class="field">
+            <label for="valorPago" id="labelValorPago">Valor total pago (R$) *</label>
+            <input type="number" id="valorPago" min="0" step="0.01" placeholder="Ex: 750.00">
+            <div class="hint" id="hintValorPago" style="margin-top:6px;display:none">Só o valor da reserva. A consulta continua valendo o preço cheio, o restante fica em aberto pra quitar no dia.</div>
+          </div>
+          <div class="field">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <label style="margin:0">Formas de pagamento *</label>
+              <button type="button" id="btnAddForma" style="background:transparent;border:1px dashed var(--gold);color:var(--gold);padding:4px 12px;border-radius:8px;font-family:inherit;font-size:16px;font-weight:700;line-height:1;cursor:pointer" title="Adicionar forma de pagamento">+</button>
+            </div>
+            <div id="listaFormas"></div>
+            <div id="somaFormas" style="font-size:12px;color:var(--muted);margin-top:6px;text-align:right"></div>
+          </div>
+          <div class="hint" style="margin-top:-6px">Cada forma vira uma entrada no Financeiro, vinculada a este agendamento.</div>
+        </div>
+
+        <!-- Observações opcionais da marcação. Aparecem na agenda (resumo + tooltip).
+             field-obs-grow faz esse bloco esticar vertical pra o card do form
+             casar com a altura da coluna da agenda (visual equilibrado). -->
+        <div class="field field-obs-grow">
+          <label for="observacao">Observações <span style="font-weight:400;color:var(--muted)">(opcional)</span></label>
+          <textarea id="observacao" rows="2" maxlength="300" style="font-family:inherit;font-size:16px;padding:10px 12px;border-radius:8px;border:1px solid var(--card-border);width:100%;resize:vertical;box-sizing:border-box;background:#fff;color:var(--white);outline:none"></textarea>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn btn-secondary" id="btnCancelarForm">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSalvar">Agendar</button>
+        </div>
+      </form>
+    </div>
+    </div><!-- /.nc-col-form -->
+
+    <aside class="nc-col-agenda">
+      <div class="nc-agenda-card">
+        <div class="nc-agenda-nav">
+          <button type="button" id="semHoje" class="hoje-btn" title="Voltar pra semana de hoje">Hoje</button>
+          <button type="button" id="semAnt" class="nav-btn" title="Semana anterior" aria-label="Semana anterior">←</button>
+          <h4 id="semTitulo" title="Voltar pra semana atual">—</h4>
+          <button type="button" id="semProx" class="nav-btn" title="Próxima semana" aria-label="Próxima semana">→</button>
+        </div>
+        <div id="agendaGrid"><div class="nc-agenda-loading">Carregando agenda...</div></div>
+        <div class="nc-week-legenda">
+          <span><span class="d" style="background:rgba(30,83,151,.6)"></span>Consulta</span>
+          <span><span class="d" style="background:rgba(155,81,76,.6)"></span>Acompanhamento</span>
+          <span><span class="d" style="background:rgba(166,122,32,.6)"></span>Protocolo</span>
+          <span><span class="d" style="background:rgba(163,51,40,.6)"></span>Cirurgia</span>
+        </div>
+      </div>
+    </aside>
+    </div><!-- /.nc-split -->
+  </div>
+
+  <div class="sucesso-tela" id="sucessoTela">
+    <div class="sucesso-icon"></div>
+    <div class="sucesso-titulo">Agendamento salvo</div>
+    <div class="sucesso-sub"><strong id="sucessoTxt" style="color:var(--white)">·</strong></div>
+    <div class="sucesso-actions">
+      <button class="btn btn-secondary" onclick="resetar()" style="max-width:240px">+ Novo agendamento</button>
+      <button class="btn btn-primary" onclick="location.href='index.html'" style="max-width:240px">Voltar ao menu</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalCadastro">
+  <div class="modal">
+    <h3>Cadastrar nova paciente</h3>
+    <p class="modal-sub">Esse nome ainda não está na base.</p>
+    <div class="field">
+      <label>Nome completo</label>
+      <input type="text" id="novoPacienteNome">
+    </div>
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" id="btnCancelarCadastro">Cancelar</button>
+      <button type="button" class="btn btn-primary" id="btnConfirmarCadastro">Cadastrar e usar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════════════
+// REGRAS DE CASCADE, data-driven, fácil de estender
+// ═══════════════════════════════════════════════════════════════════════════
+// Para cada Tipo de Agendamento, define:
+//   atendimentos: array de opções pro dropdown "Tipo de atendimento"
+//   opcaoAbreProc: qual valor de atendimento deve fazer aparecer o dropdown de Procedimento
+// Estrutura:
+//   atendimentosFixos → opções "meta" do fluxo (Procedimento/Retorno/Nutricionista).
+//                       NÃO ficam em Configurações: elas controlam a lógica
+//                       do form (se aparece o dropdown de procedimento, se
+//                       aparece reserva/NF, etc). Mexer aqui muda comportamento.
+//   catalogoAtend    → nome do catálogo em Configurações que ALIMENTA o dropdown
+//                       (só a Consulta usa, puxa "Tipos de consulta").
+//   opcaoAbreProc    → qual valor de atendimento faz aparecer o dropdown de Procedimento.
+//   catalogoProc     → catálogo do banco pra popular o dropdown de Procedimento.
+//                       Editável em Configurações.
+var TIPOS_AGENDAMENTO = {
+  'Consulta': {
+    atendimentosFixos: [], // vem tudo do banco
+    catalogoAtend: 'tipos_consulta',
+    opcaoAbreProc: null,
+    catalogoProc: null,
+  },
+  'Acompanhamento': {
+    atendimentosFixos: ['Procedimento', 'Retorno', 'Nutricionista'],
+    catalogoAtend: null,
+    opcaoAbreProc: 'Procedimento',
+    catalogoProc: 'tipos_procedimentos',
+  },
+  'Protocolo': {
+    atendimentosFixos: ['Procedimento', 'Retorno'],
+    catalogoAtend: null,
+    opcaoAbreProc: 'Procedimento',
+    catalogoProc: 'tipos_procedimentos', // mesma lista de Acompanhamento
+  },
+  'Cirurgia': {
+    atendimentosFixos: ['Procedimento', 'Retorno'],
+    catalogoAtend: null,
+    opcaoAbreProc: 'Procedimento',
+    catalogoProc: 'tipos_cirurgias',
+  },
+};
+
+var op = Op.getOperadorAtual();
+if (!op.hash || !op.nome) {
+  document.getElementById('acessoBloqueado').style.display = 'block';
+  document.getElementById('formWrap').style.display = 'none';
+} else {
+  document.getElementById('opNome').textContent = op.nome;
+  Op.gateAcesso('agendamentos');
+}
+
+document.getElementById('dataAgendamento').value = Op.hoje();
+
+// ─── Horário: início + duração → término (calculado) ───────────────────────
+// A operadora pode editar o término à mão depois. Se mudar início ou tempo,
+// recalcula. Opcional (todos os 3 campos podem ficar vazios).
+// Tempo aceita formatos livres: "60", "1h", "1h30", "90min", "1:30".
+var elHoraInicio = document.getElementById('horaInicio');
+var elDuracao = document.getElementById('duracao');
+var elHoraFim = document.getElementById('horaFim');
+function _parseDuracao(s) {
+  s = String(s || '').trim().toLowerCase().replace(/\s+/g, '');
+  if (!s) return 0;
+  var m;
+  // "1:30" → 1h30min
+  if ((m = s.match(/^(\d+):(\d+)$/))) return Number(m[1]) * 60 + Number(m[2]);
+  // "1h", "1h30", "1h30min"
+  if ((m = s.match(/^(\d+)h(\d*)/))) return Number(m[1]) * 60 + (Number(m[2]) || 0);
+  // "90min", "30m"
+  if ((m = s.match(/^(\d+)m/))) return Number(m[1]);
+  // só número = minutos
+  if ((m = s.match(/^(\d+)$/))) return Number(m[1]);
+  return 0;
+}
+// Time picker: máscara pra digitação + dropdown pra seleção rápida.
+// Aceita qualquer input (digita "1030" → "10:30", "10" → "10:00") e a lista
+// pré-preenche opções de 30 em 30 min entre 06:00 e 22:00. Normaliza no blur.
+function _tpParse(s) {
+  s = String(s || '').trim();
+  if (!s) return null;
+  var m = s.match(/^(\d{1,2}):(\d{1,2})$/);
+  if (m) { var h = Number(m[1]), mi = Number(m[2]); if (h < 24 && mi < 60) return { h: h, m: mi }; return null; }
+  m = s.replace(/[^\d]/g, '').match(/^(\d{3,4})$/);
+  if (m) {
+    var d = m[1].padStart(4, '0');
+    var h2 = Number(d.substring(0, 2)), mi2 = Number(d.substring(2));
+    if (h2 < 24 && mi2 < 60) return { h: h2, m: mi2 };
+  }
+  m = s.match(/^(\d{1,2})$/);
+  if (m) { var h3 = Number(m[1]); if (h3 < 24) return { h: h3, m: 0 }; }
+  return null;
+}
+function _tpFormat(h, m) { return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'); }
+
+function _tpSetup(inputId) {
+  var input = document.getElementById(inputId);
+  var btn = document.querySelector('.tp-btn[data-tp-for="' + inputId + '"]');
+  var popup = document.getElementById('popup-' + inputId);
+  if (!input || !popup) return;
+  // Popula opções de 06:00 a 22:00 de 30 em 30 min
+  for (var h = 6; h <= 22; h++) {
+    for (var m = 0; m < 60; m += 30) {
+      var it = document.createElement('div');
+      it.className = 'tp-item';
+      it.textContent = _tpFormat(h, m);
+      it.addEventListener('mousedown', function (e) {
+        e.preventDefault();
+        input.value = this.textContent;
+        fecharPopup();
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      popup.appendChild(it);
+    }
+  }
+  function abrirPopup() {
+    popup.classList.add('open');
+    // scroll até a opção selecionada (se houver)
+    var sel = popup.querySelector('.tp-item.selected');
+    if (sel) sel.scrollIntoView({ block: 'center' });
+  }
+  function fecharPopup() { popup.classList.remove('open'); }
+  function marcarSelecionada() {
+    var v = input.value;
+    popup.querySelectorAll('.tp-item').forEach(function (it) {
+      it.classList.toggle('selected', it.textContent === v);
+    });
+  }
+  // Botão do relógio alterna o popup
+  if (btn) btn.addEventListener('click', function () {
+    if (popup.classList.contains('open')) fecharPopup();
+    else { marcarSelecionada(); abrirPopup(); }
+  });
+  // Normaliza ao sair do campo (e dispara change pra outros listeners)
+  input.addEventListener('blur', function () {
+    var p = _tpParse(input.value);
+    if (p) {
+      var nv = _tpFormat(p.h, p.m);
+      if (input.value !== nv) {
+        input.value = nv;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+  });
+  // Clique fora fecha o popup
+  document.addEventListener('mousedown', function (e) {
+    if (!popup.contains(e.target) && e.target !== input && e.target !== btn && !btn.contains(e.target)) {
+      fecharPopup();
+    }
+  });
+}
+_tpSetup('horaInicio');
+_tpSetup('horaFim');
+
+function _recalcularFim() {
+  var p = _tpParse(elHoraInicio.value);
+  var dur = _parseDuracao(elDuracao.value);
+  if (!p || !dur) return;
+  var minutos = p.h * 60 + p.m + dur;
+  var hh = Math.floor(minutos / 60) % 24;
+  var mm = minutos % 60;
+  elHoraFim.value = _tpFormat(hh, mm);
+}
+elHoraInicio.addEventListener('change', _recalcularFim);
+elDuracao.addEventListener('change', _recalcularFim);
+
+// ─── Cascade: Tipo de Agendamento → Tipo de Atendimento ───────────────────
+var selTipoAg = document.getElementById('tipoAgendamento');
+var selTipoAt = document.getElementById('tipoAtendimento');
+var fieldProc = document.getElementById('fieldProcedimento');
+var selProc   = document.getElementById('procedimento');
+
+// Token de request incremental, cada mudança de Tipo de Agendamento incrementa
+// e o populate assíncrono só aplica o resultado se ainda for o request mais
+// recente. Sem isso, trocar Categoria antes do fetch retornar populava o
+// dropdown com opções OBSOLETAS por cima da categoria já mudada (fix #20).
+var _reqAtend = 0;
+var _reqProc = 0;
+
+// Em Acompanhamento, o tipo de atendimento depende do Profissional:
+// a Dra. = Procedimento/Retorno; a outra profissional = Primeira consulta/Retorno.
+// SaaS: regras da agenda são configuração do cliente (window.OP_CONTEXTO.agenda).
+var AGENDA_CFG = (window.OP_CONTEXTO && window.OP_CONTEXTO.agenda) || {};
+var TIPOS_POR_PROFISSIONAL = AGENDA_CFG.tiposPorProfissional || {};
+
+var selProfissional = document.getElementById('profissional');
+var fieldProfissional = document.getElementById('fieldProfissional');
+Object.keys(TIPOS_POR_PROFISSIONAL).forEach(function (nome) {
+  var o = document.createElement('option');
+  o.value = nome; o.textContent = nome;
+  selProfissional.appendChild(o);
+});
+
+function atualizarProfissionalVisibilidade() {
+  var isAcomp = selTipoAg.value === 'Acompanhamento';
+  fieldProfissional.style.display = isAcomp ? '' : 'none';
+  selProfissional.required = isAcomp;
+  if (!isAcomp) selProfissional.value = '';
+}
+
+async function preencherAtendimentos(tipoAg) {
+  var reqId = ++_reqAtend;
+  while (selTipoAt.firstChild) selTipoAt.removeChild(selTipoAt.firstChild);
+  var placeholder = document.createElement('option');
+  placeholder.value = '';
+
+  // Caso especial: Acompanhamento usa lista fixa derivada do Profissional,
+  // ignorando o catalogo generico de tipos_acompanhamento. Se ainda nao
+  // escolheu profissional, deixa desabilitado com dica no placeholder.
+  if (tipoAg === 'Acompanhamento') {
+    var prof = selProfissional.value;
+    placeholder.textContent = prof ? '· selecionar ·' : 'Escolha o profissional primeiro';
+    selTipoAt.appendChild(placeholder);
+    if (!prof) { selTipoAt.disabled = true; return; }
+    (TIPOS_POR_PROFISSIONAL[prof] || []).forEach(function (opt) {
+      var o = document.createElement('option');
+      o.value = opt; o.textContent = opt;
+      selTipoAt.appendChild(o);
+    });
+    selTipoAt.disabled = false;
+    return;
+  }
+
+  placeholder.textContent = tipoAg ? '· selecionar ·' : 'Escolha o tipo de agendamento primeiro';
+  selTipoAt.appendChild(placeholder);
+  if (!tipoAg || !TIPOS_AGENDAMENTO[tipoAg]) { selTipoAt.disabled = true; return; }
+  var meta = TIPOS_AGENDAMENTO[tipoAg];
+  var opcoes = (meta.atendimentosFixos || []).slice();
+  if (meta.catalogoAtend) {
+    try {
+      var doBanco = await Op.listarDropdown(meta.catalogoAtend);
+      if (reqId !== _reqAtend) return; // request obsoleto, descarta
+      (doBanco || []).forEach(function (nome) {
+        if (opcoes.indexOf(nome) < 0) opcoes.push(nome);
+      });
+    } catch (e) { /* segue com fixos */ }
+  }
+  if (reqId !== _reqAtend) return; // request obsoleto, descarta
+  opcoes.forEach(function (opt) {
+    var o = document.createElement('option');
+    o.value = opt; o.textContent = opt;
+    selTipoAt.appendChild(o);
+  });
+  selTipoAt.disabled = false;
+}
+
+async function atualizarProcedimentoVisibilidade() {
+  var reqId = ++_reqProc;
+  var tipoAg = selTipoAg.value;
+  var tipoAt = selTipoAt.value;
+  var meta = TIPOS_AGENDAMENTO[tipoAg];
+  var mostrar = meta && meta.opcaoAbreProc && meta.opcaoAbreProc === tipoAt;
+  fieldProc.style.display = mostrar ? '' : 'none';
+  if (!mostrar) { selProc.value = ''; return; }
+
+  // Popula lista de procedimentos do catálogo em Configurações
+  var procedimentos = [];
+  if (meta.catalogoProc) {
+    try {
+      procedimentos = (await Op.listarDropdown(meta.catalogoProc)) || [];
+      if (reqId !== _reqProc) return; // request obsoleto, descarta
+    }
+    catch (e) { procedimentos = []; }
+  }
+  if (reqId !== _reqProc) return; // request obsoleto, descarta
+
+  var valorAtual = selProc.value;
+  while (selProc.firstChild) selProc.removeChild(selProc.firstChild);
+  var placeholder = document.createElement('option');
+  placeholder.value = ''; placeholder.textContent = '· selecionar procedimento ·';
+  selProc.appendChild(placeholder);
+  procedimentos.forEach(function (p) {
+    var o = document.createElement('option');
+    o.value = p; o.textContent = p;
+    selProc.appendChild(o);
+  });
+  // Preserva seleção se ainda estiver na lista, senão zera
+  if (valorAtual && procedimentos.indexOf(valorAtual) >= 0) selProc.value = valorAtual;
+}
+
+// Reserva/NF só faz sentido pra Consulta (Consulta clínica, Check-Up).
+// Some pra Acompanhamento/Protocolo/Cirurgia (usam orçamento) e pra Consulta+Reserva
+// (Reserva é o próprio tipo de atendimento, já é uma reserva de agenda).
+function atualizarReservaNFVisibilidade() {
+  var tAg = selTipoAg.value;
+  var tAt = selTipoAt.value;
+  var eConsulta = (tAg === 'Consulta' || !tAg);
+  // Retorno não paga nada → sem reserva/NF
+  var semPagamento = (tAt === 'Retorno');
+  var mostrar = eConsulta && !semPagamento;
+  var row = document.getElementById('rowReservaNF');
+  var selR = document.getElementById('reserva');
+  var selN = document.getElementById('notaFiscal');
+  row.style.display = mostrar ? '' : 'none';
+  selR.required = mostrar; selN.required = mostrar;
+  if (!mostrar) { selR.value = ''; selN.value = ''; }
+}
+
+selTipoAg.addEventListener('change', async function () {
+  atualizarProfissionalVisibilidade();
+  await preencherAtendimentos(selTipoAg.value);
+  await atualizarProcedimentoVisibilidade();
+  atualizarReservaNFVisibilidade();
+  atualizarValorConsultaVisibilidade();
+});
+// Profissional mudou (so faz sentido em Acompanhamento) → repopula o cascade
+// de tipo de atendimento com a lista certa pra aquele profissional.
+selProfissional.addEventListener('change', async function () {
+  await preencherAtendimentos(selTipoAg.value);
+  await atualizarProcedimentoVisibilidade();
+  atualizarReservaNFVisibilidade();
+  atualizarValorConsultaVisibilidade();
+});
+selTipoAt.addEventListener('change', async function () {
+  await atualizarProcedimentoVisibilidade();
+  atualizarReservaNFVisibilidade();
+  // Troca de atendimento recarrega o sugerido (pra Consulta clínica, Check-Up etc).
+  // Limpa valor antigo pra o novo sugerido entrar.
+  if (elValorConsulta) elValorConsulta.value = '';
+  atualizarValorConsultaVisibilidade();
+  // Se pane financeiro aberto e ainda sem valor, preenche com sugestão
+  var vpago = document.getElementById('valorPago');
+  if (paneFin.style.display !== 'none' && vpago && !vpago.value) {
+    var sug = _valorSugerido();
+    if (sug) vpago.value = sug;
+  }
+});
+
+// ─── Nota Fiscal: mostra Status NF quando "Sim" ───────────────────────────
+var selNF = document.getElementById('notaFiscal');
+var fieldStatusNF = document.getElementById('fieldStatusNF');
+selNF.addEventListener('change', function () {
+  var sim = selNF.value === 'Sim';
+  fieldStatusNF.style.display = sim ? '' : 'none';
+  if (sim) document.getElementById('statusNF').value = 'Pendente';
+});
+
+// ─── Reserva: mostra pane Financeiro se paga OU total ─────────────────────
+var selReserva = document.getElementById('reserva');
+var paneFin = document.getElementById('paneFinanceiro');
+var elValorPago = document.getElementById('valorPago');
+var listaFormasEl = document.getElementById('listaFormas');
+var somaFormasEl = document.getElementById('somaFormas');
+
+// Valores default de consulta (a Dra.)
+var VALOR_CONSULTA_PADRAO = AGENDA_CFG.valorConsulta || null;
+var VALOR_CHECKUP = AGENDA_CFG.valorCheckup || null;
+// Valor padrão da reserva (adiantamento pra garantir a vaga).
+// A operadora ainda pode alterar antes de agendar.
+var VALOR_RESERVA_PADRAO = AGENDA_CFG.valorReserva || '';
+
+function _valorSugerido() {
+  var tipoAg = selTipoAg.value;
+  var tipoAt = String(selTipoAt.value || '').toLowerCase().trim();
+  if (tipoAg !== 'Consulta') return null;
+  // Comparação case-insensitive. Antes "Consulta Clínica" (C maiúsculo)
+  // não batia com "Consulta clínica" e o valor caía pra 0.
+  if (tipoAt === 'check-up ginecológico' || tipoAt === 'check-up ginecologico') return VALOR_CHECKUP;
+  if (tipoAt === 'consulta clínica' || tipoAt === 'consulta clinica') return VALOR_CONSULTA_PADRAO;
+  return null;
+}
+
+// Campo visível "Valor da consulta" (fieldValorConsulta): aparece pra qualquer
+// Consulta que não seja Retorno. Preenche com sugestão quando conhecida.
+// A operadora ajusta à mão nos tipos que não têm preço fixo (Primeira consulta,
+// Teleconsulta, etc). Esse valor é a verdade usada no submit.
+var fieldValorConsulta = document.getElementById('fieldValorConsulta');
+var elValorConsulta = document.getElementById('valorConsultaInput');
+function atualizarValorConsultaVisibilidade() {
+  var tAg = selTipoAg.value;
+  var tAt = selTipoAt.value;
+  var eConsulta = (tAg === 'Consulta');
+  var semPagamento = (tAt === 'Retorno');
+  var mostrar = eConsulta && !semPagamento && !!tAt;
+  fieldValorConsulta.style.display = mostrar ? '' : 'none';
+  if (!mostrar) { elValorConsulta.value = ''; return; }
+  // Só auto-preenche se o campo estiver vazio, pra não sobrescrever edição manual.
+  if (!elValorConsulta.value) {
+    var sug = _valorSugerido();
+    if (sug) elValorConsulta.value = sug;
+  }
+}
+
+function _limpar(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+
+// Formas de pagamento, 1 ou mais linhas (cada uma vira 1 recebimento vinculado à consulta)
+var FORMAS_LISTA = ['Pix','Cartão de crédito','Cartão de débito','Dinheiro','Transferência','Boleto'];
+(async function loadFormas() {
+  try { var l = await Op.listarDropdown('formas_pagamento'); if (l && l.length) FORMAS_LISTA = l; }
+  catch (e) { /* mantém default */ }
+})();
+
+function addLinhaForma(preset) {
+  preset = preset || {};
+  var linha = document.createElement('div'); linha.className = 'forma-linha';
+  linha.style.cssText = 'display:grid;grid-template-columns:1.5fr 90px 1fr auto;gap:8px;margin-bottom:6px;align-items:center';
+  var sel = document.createElement('select');
+  sel.className = 'f-forma';
+  sel.style.cssText = 'padding:9px 12px;border:1px solid var(--card-border);border-radius:8px;font-family:inherit;font-size:13px;background:#fff;color:var(--white);outline:none';
+  var ph = document.createElement('option'); ph.value=''; ph.textContent='· forma ·'; sel.appendChild(ph);
+  FORMAS_LISTA.forEach(function(f){ var o=document.createElement('option'); o.value=f; o.textContent=f; sel.appendChild(o); });
+  if (preset.forma) sel.value = preset.forma;
+  var parc = document.createElement('input');
+  parc.className = 'f-parc';
+  parc.type='number'; parc.min='1'; parc.step='1'; parc.value = preset.parcelas || '1'; parc.title='Parcelas';
+  parc.style.cssText = 'padding:9px 10px;border:1px solid var(--card-border);border-radius:8px;font-family:inherit;font-size:13px;background:#fff;color:var(--white);outline:none;text-align:center';
+  var val = document.createElement('input');
+  val.className = 'f-val';
+  val.type='number'; val.min='0'; val.step='0.01'; val.placeholder='Valor';
+  if (preset.valor != null) val.value = preset.valor;
+  val.style.cssText = 'padding:9px 12px;border:1px solid var(--card-border);border-radius:8px;font-family:inherit;font-size:13px;background:#fff;color:var(--white);outline:none;text-align:right';
+  val.addEventListener('input', atualizarSomaFormas);
+  var btnRm = document.createElement('button');
+  btnRm.type='button';
+  btnRm.style.cssText = 'background:transparent;border:1px solid var(--card-border);color:var(--muted);width:32px;height:36px;border-radius:8px;cursor:pointer;font-size:14px';
+  btnRm.textContent = '×'; btnRm.title = 'Remover';
+  btnRm.addEventListener('click', function(){
+    linha.remove();
+    if (!listaFormasEl.children.length) addLinhaForma();
+    // Após remover, se sobrou só 1, re-sincroniza o valor dela com valorPago
+    // (ela recebe tudo), e esconde o campo valor pra não parecer inconsistente.
+    var sobraram = listaFormasEl.querySelectorAll('.forma-linha');
+    if (sobraram.length === 1) {
+      sobraram[0].querySelector(".f-val").value = elValorPago.value;
+    }
+    atualizarVisualFormaUnica();
+    atualizarSomaFormas();
+  });
+  // Parcelas só fazem sentido em cartão de crédito; nas outras formas some da UI
+  function _syncParcelas() {
+    var eCartao = /cart.*cr/i.test(sel.value);
+    parc.style.display = eCartao ? '' : 'none';
+    if (!eCartao) parc.value = '1';
+  }
+  sel.addEventListener('change', _syncParcelas);
+  _syncParcelas();
+  linha.appendChild(sel); linha.appendChild(parc); linha.appendChild(val); linha.appendChild(btnRm);
+  listaFormasEl.appendChild(linha);
+  // Ao criar a 2ª forma, mostra os valores em TODAS as linhas (operadora precisa
+  // distribuir manualmente). Se só tem 1 forma, esconde o valor (= valorPago).
+  atualizarVisualFormaUnica();
+  atualizarSomaFormas();
+}
+
+function coletarFormas() {
+  var linhas = Array.from(listaFormasEl.querySelectorAll('.forma-linha'));
+  var valorPago = Number(elValorPago.value) || 0;
+  // Com 1 forma só: o valor é implícito = valorPago (o campo valor da forma
+  // fica escondido na UI, então não dá pra digitar; a forma recebe tudo que
+  // estava em "Valor da reserva/total"). Com 2+ formas, cada uma tem seu valor.
+  // Lê por classe (f-forma / f-parc / f-val) pra não depender de ordem de children.
+  return linhas.map(function(l){
+    var selEl = l.querySelector('.f-forma');
+    var parcEl = l.querySelector('.f-parc');
+    var valEl = l.querySelector('.f-val');
+    var val = valEl ? (Number(valEl.value) || 0) : 0;
+    if (linhas.length === 1) val = valorPago;
+    return {
+      forma: selEl ? selEl.value : '',
+      parcelas: parcEl ? (Number(parcEl.value) || 1) : 1,
+      valor: val,
+    };
+  });
+}
+
+function atualizarSomaFormas() {
+  var soma = coletarFormas().reduce(function(s,f){ return s + f.valor; }, 0);
+  var total = Number(elValorPago.value) || 0;
+  _limpar(somaFormasEl);
+  if (!total) return;
+  var diff = total - soma;
+  var s = document.createElement('span'); s.style.fontWeight = '600';
+  if (Math.abs(diff) < 0.01) { s.style.color = '#2ecc71'; s.textContent = '✓ Soma bate (' + Op.fmtMoeda(soma) + ')'; }
+  else if (diff > 0) { s.style.color = '#f39c12'; s.textContent = 'Falta ' + Op.fmtMoeda(diff); }
+  else { s.style.color = '#e74c3c'; s.textContent = 'Excede em ' + Op.fmtMoeda(-diff); }
+  somaFormasEl.appendChild(s);
+}
+
+function atualizarPagamentoVisibilidade() {
+  var v = selReserva.value;
+  var mostrar = (v === 'Reserva paga' || v === 'Pagamento total');
+  var eReserva = (v === 'Reserva paga');
+  paneFin.style.display = mostrar ? '' : 'none';
+  // Label + hint mudam conforme o contexto, deixa claro que reserva é PARCIAL
+  var labelEl = document.getElementById('labelValorPago');
+  var hintEl = document.getElementById('hintValorPago');
+  if (labelEl) labelEl.textContent = eReserva ? 'Valor da reserva (R$) *' : 'Valor total pago (R$) *';
+  if (hintEl) hintEl.style.display = eReserva ? 'block' : 'none';
+  if (elValorPago) elValorPago.placeholder = eReserva ? 'Ex: 100,00' : 'Ex: 750,00';
+
+  if (!mostrar) {
+    elValorPago.value = '';
+    _limpar(listaFormasEl);
+    _limpar(somaFormasEl);
+  } else {
+    var sug = _valorSugerido();
+    // Pagamento total: auto-preenche com o valor cheio da consulta.
+    // Reserva paga: auto-preenche com o valor padrão da reserva (R$ 300).
+    // Em ambos a operadora pode editar antes de agendar.
+    if (!elValorPago.value) {
+      if (eReserva) elValorPago.value = VALOR_RESERVA_PADRAO;
+      else if (sug) elValorPago.value = sug;
+    }
+    if (!listaFormasEl.children.length) addLinhaForma();
+    // Auto-preenche a 1ª forma com o valor total (sempre, pra ficar sincronizado)
+    var linhas = listaFormasEl.querySelectorAll('.forma-linha');
+    if (linhas.length === 1 && elValorPago.value) {
+      linhas[0].querySelector(".f-val").value = elValorPago.value;
+    }
+    atualizarVisualFormaUnica();
+    atualizarSomaFormas();
+  }
+}
+
+elValorPago.addEventListener('input', function(){
+  var linhas = listaFormasEl.querySelectorAll('.forma-linha');
+  // Com 1 forma só: sincroniza sempre (não é escolha, é o único destino do valor).
+  // Antes só sincronizava quando o campo estava vazio, o que fazia a 1ª tecla
+  // ser copiada e as seguintes não (digitar "250" ficava "2").
+  if (linhas.length === 1) {
+    var vInp = linhas[0].querySelector(".f-val");
+    vInp.value = elValorPago.value;
+  }
+  atualizarVisualFormaUnica();
+  atualizarSomaFormas();
+});
+
+// Com 1 forma só, esconde o campo de valor da forma (seria sempre igual ao
+// valorPago e confunde a operadora). Mostra de volta quando ela adicionar
+// uma 2ª forma, aí sim precisa distribuir o valor.
+function atualizarVisualFormaUnica() {
+  var linhas = listaFormasEl.querySelectorAll('.forma-linha');
+  linhas.forEach(function (linha, i) {
+    var vInp = linha.querySelector(".f-val");
+    if (!vInp) return;
+    if (linhas.length === 1) {
+      vInp.style.display = 'none';
+    } else {
+      vInp.style.display = '';
+    }
+  });
+  // Esconde a linha de resumo "✓ Soma bate / Falta X" quando só tem 1 forma
+  if (somaFormasEl) somaFormasEl.style.display = (linhas.length === 1) ? 'none' : '';
+}
+
+document.getElementById('btnAddForma').addEventListener('click', function(){ addLinhaForma(); });
+selReserva.addEventListener('change', atualizarPagamentoVisibilidade);
+
+// ─── Autocomplete paciente + cadastro modal ───────────────────────────────
+var inputPaciente = document.getElementById('paciente');
+var hiddenPaciente = document.getElementById('pacienteSel');
+var badge = document.getElementById('badgePaciente');
+var badgeText = document.getElementById('badgeText');
+var btnNovo = document.getElementById('btnNovoPaciente');
+
+var ac = Op.setupPacienteAutocomplete({
+  input: inputPaciente, hidden: hiddenPaciente,
+  onPick: function (p) {
+    var nome = typeof p === 'string' ? p : p.nome;
+    badgeText.textContent = nome; badge.classList.add('show'); btnNovo.classList.remove('show');
+    // Já carrega os pacotes da paciente pra pré-encher o dropdown de vínculo
+    carregarPacotesDaPaciente();
+  },
+  onNotFound: function () { btnNovo.classList.add('show'); },
+});
+
+// ─── Vínculo com pacote pai (AC/PR/CR) ────────────────────────────────────
+var pacotesDaPaciente = { Acompanhamento: [], Protocolo: [], Cirurgia: [] };
+async function carregarPacotesDaPaciente() {
+  var nome = hiddenPaciente.value || inputPaciente.value.trim();
+  if (!nome) { pacotesDaPaciente = { Acompanhamento: [], Protocolo: [], Cirurgia: [] }; return; }
+  try {
+    var res = await Promise.all([
+      Op.callApi('listarFechamentos', { categoria: 'Acompanhamento' }).then(function (r) { return (r && r.fechamentos) || []; }).catch(function () { return []; }),
+      Op.callApi('listarFechamentos', { categoria: 'Protocolo' }).then(function (r) { return (r && r.fechamentos) || []; }).catch(function () { return []; }),
+      Op.callApi('listarFechamentos', { categoria: 'Cirurgia' }).then(function (r) { return (r && r.fechamentos) || []; }).catch(function () { return []; }),
+    ]);
+    // Filtra por nome (primeiro + último tolerante)
+    function _chave(n) { var p = (Op.normalizar(n || '') || '').split(' ').filter(Boolean); return { p: p[0] || '', u: p.length > 1 ? p[p.length - 1] : '' }; }
+    var alvo = _chave(nome);
+    function _mesmo(paciente) {
+      var k = _chave(paciente || '');
+      return k.p === alvo.p && (!alvo.u || k.u === alvo.u);
+    }
+    // Só fechamentos ativos (status != Perdido e != Cancelado)
+    function _ativo(f) { var s = String(f.status || '').toLowerCase(); return s.indexOf('perdid') < 0 && s.indexOf('cancel') < 0; }
+    pacotesDaPaciente = {
+      Acompanhamento: (res[0] || []).filter(function (f) { return _mesmo(f.paciente) && _ativo(f); }),
+      Protocolo:      (res[1] || []).filter(function (f) { return _mesmo(f.paciente) && _ativo(f); }),
+      Cirurgia:       (res[2] || []).filter(function (f) { return _mesmo(f.paciente) && _ativo(f); }),
+    };
+    atualizarDropdownPacote();
+  } catch (e) { console.warn('falha ao carregar pacotes:', e); }
+}
+function atualizarDropdownPacote() {
+  var tipoAg = selTipoAg.value;
+  var field = document.getElementById('fieldPacotePai');
+  var label = document.getElementById('labelPacotePai');
+  var sel = document.getElementById('pacotePai');
+  var hint = document.getElementById('hintPacotePai');
+  // Só pra Acompanhamento/Protocolo/Cirurgia
+  if (tipoAg !== 'Acompanhamento' && tipoAg !== 'Protocolo' && tipoAg !== 'Cirurgia') {
+    field.style.display = 'none'; sel.required = false; sel.value = ''; return;
+  }
+  var labelTexto = tipoAg === 'Cirurgia' ? 'Cirurgia vinculada' : (tipoAg + ' vinculado');
+  label.textContent = labelTexto + ' *';
+  field.style.display = ''; sel.required = true;
+  var opcoes = pacotesDaPaciente[tipoAg] || [];
+  // Reset
+  while (sel.firstChild) sel.removeChild(sel.firstChild);
+  var ph = document.createElement('option'); ph.value = ''; ph.textContent = opcoes.length ? '· selecionar ·' : '(sem ' + tipoAg.toLowerCase() + ' fechado, cadastre primeiro)';
+  sel.appendChild(ph);
+  opcoes.forEach(function (f) {
+    var o = document.createElement('option');
+    o.value = f.codigo;
+    o.textContent = f.codigo + ' · ' + (f.tipo || '—') + ' · R$ ' + (Number(f.valor) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+    sel.appendChild(o);
+  });
+  // Se só 1 → auto-seleciona
+  if (opcoes.length === 1) sel.value = opcoes[0].codigo;
+  hint.textContent = opcoes.length
+    ? (opcoes.length === 1 ? 'Só há 1 ' + tipoAg.toLowerCase() + ' ativo, já selecionado.' : opcoes.length + ' ' + tipoAg.toLowerCase() + 's ativos. Escolha o que corresponde à sessão.')
+    : 'Essa paciente ainda não tem ' + tipoAg.toLowerCase() + ' fechado. Cadastre pelo módulo de orçamentos antes de agendar a sessão.';
+}
+// Recalcula quando muda tipo de agendamento
+selTipoAg.addEventListener('change', atualizarDropdownPacote);
+inputPaciente.addEventListener('input', function () {
+  if (!inputPaciente.value.trim()) { btnNovo.classList.remove('show'); badge.classList.remove('show'); }
+});
+document.getElementById('clearPaciente').addEventListener('click', function () {
+  inputPaciente.value = ''; hiddenPaciente.value = '';
+  badge.classList.remove('show'); btnNovo.classList.remove('show'); inputPaciente.focus();
+});
+btnNovo.addEventListener('click', function () {
+  document.getElementById('novoPacienteNome').value = inputPaciente.value.trim();
+  document.getElementById('modalCadastro').classList.add('show');
+});
+document.getElementById('btnCancelarCadastro').addEventListener('click', function () {
+  document.getElementById('modalCadastro').classList.remove('show');
+});
+document.getElementById('btnConfirmarCadastro').addEventListener('click', async function () {
+  var nome = document.getElementById('novoPacienteNome').value.trim();
+  if (!nome || nome.length < 3) { Op.toast('Nome muito curto', 'erro'); return; }
+  var btn = this; btn.disabled = true; btn.textContent = 'Cadastrando...';
+  try {
+    var res = await Op.callApi('cadastrarPaciente', { nome: nome });
+    if (res && res.ok) {
+      ac.refresh();
+      inputPaciente.value = nome; hiddenPaciente.value = nome;
+      // Grava o P#### recém-gerado no dataset pra a consulta subsequente sair
+      // com paciente_codigo preenchido. Sem isso, cadastro inline deixava toda
+      // consulta órfã de código mesmo com o fix #1 aplicado.
+      hiddenPaciente.dataset.id = res.id || '';
+      badgeText.textContent = nome + (res.ja_existia ? ' (já cadastrada)' : ' (recém-cadastrada)');
+      badge.classList.add('show'); btnNovo.classList.remove('show');
+      document.getElementById('modalCadastro').classList.remove('show');
+      Op.toast('Paciente "' + nome + '" cadastrada', 'sucesso');
+    } else throw new Error(res.erro || 'falha');
+  } catch (err) { Op.toast('Erro: ' + err.message, 'erro'); }
+  finally { btn.disabled = false; btn.textContent = 'Cadastrar e usar'; }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SUBMIT, cria consulta e, se tiver pagamento, cria entrada financeira
+// ═══════════════════════════════════════════════════════════════════════════
+document.getElementById('formConsulta').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  if (!hiddenPaciente.value) { Op.toast('Selecione uma paciente', 'erro'); inputPaciente.focus(); return; }
+  var tipoAg = selTipoAg.value;
+  var tipoAt = selTipoAt.value;
+  if (!tipoAg) { Op.toast('Escolha o tipo de agendamento', 'erro'); selTipoAg.focus(); return; }
+  if (tipoAg === 'Acompanhamento' && !selProfissional.value) {
+    Op.toast('Escolha o profissional', 'erro'); selProfissional.focus(); return;
+  }
+  if (!tipoAt) { Op.toast('Escolha o tipo de atendimento', 'erro'); selTipoAt.focus(); return; }
+  var procVal = selProc.value;
+  if (fieldProc.style.display !== 'none' && !procVal) { Op.toast('Escolha o procedimento', 'erro'); selProc.focus(); return; }
+
+  // ─── Modo edição: chama atualizarAgendamento e pula todo fluxo financeiro ───
+  if (MODO_EDICAO && MODO_EDICAO.linha) {
+    var tipoAtFinalEd = tipoAt + (procVal ? ': ' + procVal : '');
+    var pacotePaiEd = '';
+    if (tipoAg === 'Acompanhamento' || tipoAg === 'Protocolo' || tipoAg === 'Cirurgia') {
+      pacotePaiEd = (document.getElementById('pacotePai') || {}).value || '';
+      // Se o dropdown ainda não terminou de popular (cascade assíncrono),
+      // preserva o vínculo original pra não quebrar a ligação ao pacote.
+      if (!pacotePaiEd && MODO_EDICAO.codigoServicoPai) pacotePaiEd = MODO_EDICAO.codigoServicoPai;
+    }
+    var btnEd = document.getElementById('btnSalvar');
+    btnEd.disabled = true; btnEd.textContent = 'Salvando...';
+    try {
+      // Reserva/NF/valor: pega o que tiver no form (podem ter sido alterados).
+      // Vazio = mantém o que já tava no banco (não envia o campo). "Retorno"
+      // zera reserva/NF naturalmente porque sincronizarPagamentoVisibilidade
+      // esconde e limpa os selects antes.
+      var elReservaEd = document.getElementById('reserva');
+      var elNFEd = document.getElementById('notaFiscal');
+      var elValorEd = document.getElementById('valorConsultaInput');
+      var payload = {
+        linha: MODO_EDICAO.linha,
+        nome: hiddenPaciente.value,
+        dataAgendamento: document.getElementById('dataAgendamento').value,
+        dataConsulta: document.getElementById('dataConsulta').value,
+        horario: elHoraInicio.value || null,
+        horarioFim: elHoraFim.value || null,
+        tipoAtendimento: tipoAtFinalEd,
+        tipoConsulta: tipoAg,
+        codigoServicoPai: pacotePaiEd || null,
+        reserva: elReservaEd ? elReservaEd.value : '',
+        notaFiscal: elNFEd ? elNFEd.value : '',
+        observacao: (document.getElementById('observacao').value || '').trim(),
+        // Mesma logica da criacao: fora de Acompanhamento default pra a Dra..
+        profissional: (tipoAg === 'Acompanhamento' ? (selProfissional.value || null) : (AGENDA_CFG.profissionalPadrao || null)),
+      };
+      if (elValorEd && elValorEd.value !== '') payload.valorConsulta = elValorEd.value;
+      await Op.callApi('atualizarAgendamento', payload);
+      Op.toast('Agendamento atualizado', 'sucesso');
+      AGENDA.linhas = null; // invalida cache pra o render recarregar do banco
+      sairModoEdicao();
+      renderAgenda();
+    } catch (err) {
+      Op.toast('Erro: ' + (err && err.message || err), 'erro');
+      btnEd.disabled = false; btnEd.textContent = 'Salvar alterações';
+    }
+    return;
+  }
+
+  var isConsulta = (tipoAg === 'Consulta');
+  var semPagamento = (tipoAt === 'Retorno'); // Retorno não cobra, reserva/NF ficam ocultos
+  var reserva = selReserva.value;
+  var nf = selNF.value;
+  if (isConsulta && !semPagamento) {
+    if (!reserva) { Op.toast('Escolha a reserva de pagamento', 'erro'); selReserva.focus(); return; }
+    if (!nf) { Op.toast('Escolha se emite nota fiscal', 'erro'); selNF.focus(); return; }
+  }
+
+  var temPagamento = !semPagamento && (reserva === 'Reserva paga' || reserva === 'Pagamento total');
+  var valorPago = Number(document.getElementById('valorPago').value) || 0;
+  // Rede de segurança: valor da forma pode ter dessincronizado se o valorPago
+  // foi setado via JS (default de reserva), que não dispara 'input' event. Se
+  // há 1 forma só e ela tem forma escolhida mas valor zerado, assume valorPago.
+  if (temPagamento && valorPago > 0) {
+    var linhasAtuais = listaFormasEl.querySelectorAll('.forma-linha');
+    if (linhasAtuais.length === 1) {
+      var vInp = linhasAtuais[0].querySelector(".f-val");
+      if (vInp && (!vInp.value || Number(vInp.value) === 0)) {
+        vInp.value = valorPago;
+      }
+    }
+  }
+  var formas = temPagamento ? coletarFormas().filter(function (f) { return f.forma && f.valor > 0; }) : [];
+  if (temPagamento && !(valorPago > 0)) { Op.toast('Informe o valor pago', 'erro'); document.getElementById('valorPago').focus(); return; }
+  if (temPagamento && !formas.length) { Op.toast('Adicione ao menos uma forma de pagamento com valor', 'erro'); return; }
+  if (temPagamento) {
+    var soma = formas.reduce(function (s, f) { return s + f.valor; }, 0);
+    if (Math.abs(soma - valorPago) >= 0.01) {
+      Op.toast('Soma das formas (' + Op.fmtMoeda(soma) + ') não bate com o valor total (' + Op.fmtMoeda(valorPago) + ')', 'erro');
+      return;
+    }
+  }
+
+  // Monta valores pra tabela consultas (tipo_atendimento leva o procedimento embutido quando há)
+  var tipoAtendimentoFinal = tipoAt;
+  if (procVal) tipoAtendimentoFinal = tipoAt + ': ' + procVal;
+
+  // NF campo texto (combina Sim/Não + status)
+  var notaFiscalFinal = nf;
+  if (nf === 'Sim') notaFiscalFinal = 'Sim - ' + (document.getElementById('statusNF').value || 'Pendente');
+
+  // Valor da consulta: vem do campo visível preenchido pela operadora. Para
+  // Retorno (semPagamento) grava zero. Para qualquer outra consulta cobrada,
+  // é obrigatório. O que a paciente pagou (valorPago) pode ser menor que o
+  // valor da consulta: a diferença fica em aberto e aparece em "A receber"
+  // automaticamente, sem bloquear o fluxo (pagamento parcial é cenário normal).
+  var valorConsulta = 0;
+  if (!semPagamento && selTipoAg.value === 'Consulta') {
+    valorConsulta = Number(elValorConsulta.value) || 0;
+    if (!(valorConsulta > 0)) {
+      Op.toast('Informe o valor da consulta', 'erro'); elValorConsulta.focus(); return;
+    }
+  }
+  var eReservaPaga = (reserva === 'Reserva paga');
+
+  // Vínculo com pacote pai, obrigatório em Acompanhamento/Protocolo/Cirurgia
+  var pacotePai = '';
+  if (tipoAg === 'Acompanhamento' || tipoAg === 'Protocolo' || tipoAg === 'Cirurgia') {
+    pacotePai = document.getElementById('pacotePai').value;
+    if (!pacotePai) {
+      var tipoAgLc = tipoAg.toLowerCase();
+      Op.toast('Escolha o ' + tipoAgLc + ' vinculado, sem isso a sessão fica solta', 'erro');
+      document.getElementById('pacotePai').focus();
+      return;
+    }
+  }
+
+  var dados = {
+    nome: hiddenPaciente.value,
+    // P#### da paciente pra a consulta nascer com paciente_codigo preenchido.
+    // Sem isso, todo agendamento novo ficava órfão de código, vínculo por
+    // P#### quebrava em Entradas e homônimas ganhavam RCs cruzados.
+    idPaciente: hiddenPaciente.dataset.id || '',
+    dataAgendamento: document.getElementById('dataAgendamento').value,
+    dataConsulta: document.getElementById('dataConsulta').value,
+    horario: elHoraInicio.value || null,
+    horarioFim: elHoraFim.value || null,
+    status: 'Agendado',
+    tipoAtendimento: tipoAtendimentoFinal,
+    tipoConsulta: tipoAg, // reaproveita coluna: leva "Consulta / Acompanhamento / ..."
+    reserva: reserva,
+    notaFiscal: notaFiscalFinal,
+    valorConsulta: valorConsulta,
+    codigoServicoPai: pacotePai || null,
+    observacao: (document.getElementById('observacao').value || '').trim() || null,
+    // a outra profissional so faz Acompanhamento. Qualquer outra categoria (Consulta,
+    // Protocolo, Cirurgia) default pra a Dra., que e quem atende tudo isso.
+    profissional: (tipoAg === 'Acompanhamento' ? (selProfissional.value || null) : (AGENDA_CFG.profissionalPadrao || null)),
+  };
+
+  var btn = document.getElementById('btnSalvar');
+  btn.disabled = true; btn.textContent = 'Agendando...';
+  try {
+    var res = await Op.callApi('novaConsulta', dados);
+    if (!res || !res.ok) throw new Error((res && res.erro) || 'falha ao agendar');
+    var codigoConsulta = res.id; // ex: 'CONS-042' (usado como idServico da entrada)
+
+    // Se pagou algo, cria N recebimentos (um por forma) vinculados à consulta.
+    // Transacional-ish: se qualquer um falhar, apaga os anteriores pra não deixar
+    // meia-entrada. A consulta fica criada (não pode ser revertida sem backend),
+    // mas a tela de sucesso avisa pra lançar o financeiro manualmente, assim a
+    // operadora não refaz o agendamento e evita o CONS duplicado.
+    var pagamentoOk = true;
+    var motivoFalha = '';
+    if (temPagamento) {
+      var dataEntrada = document.getElementById('dataAgendamento').value || Op.hoje();
+      var rcsCriados = [];
+      for (var i = 0; i < formas.length; i++) {
+        var f = formas[i];
+        btn.textContent = 'Financeiro ' + (i + 1) + '/' + formas.length + '...';
+        try {
+          var resFin = await Op.callApi('recebimento', {
+            idServico: codigoConsulta,
+            // P#### da paciente pra o RC nascer vinculado. Antes era hardcoded ''
+            // e todo RC gerado por consulta com reserva ficava órfão de código.
+            idPaciente: hiddenPaciente.dataset.id || '',
+            nome: hiddenPaciente.value,
+            data: dataEntrada,
+            formaPagamento: f.forma,
+            numParcelas: f.parcelas,
+            valor: f.valor,
+            tipoEntrada: reserva,
+          });
+          if (!resFin || !resFin.ok) throw new Error((resFin && resFin.erro) || 'falha');
+          if (resFin.linha) rcsCriados.push(resFin.linha);
+        } catch (finErr) {
+          pagamentoOk = false;
+          motivoFalha = finErr.message || 'erro desconhecido';
+          // Rollback dos RCs já criados nesse submit
+          for (var j = 0; j < rcsCriados.length; j++) {
+            try { await Op.callApi('removerRecebimento', { linha: rcsCriados[j] }); } catch (_rbErr) { /* best effort */ }
+          }
+          break;
+        }
+      }
+    }
+
+    var resumo = dados.nome + ' · ' + tipoAg + ' · ' + Op.fmtData(dados.dataConsulta);
+    if (temPagamento && pagamentoOk) resumo += ' · ' + Op.fmtMoeda(valorPago) + (formas.length > 1 ? ' (' + formas.length + ' formas)' : ' · ' + formas[0].forma);
+    if (temPagamento && !pagamentoOk) {
+      resumo += ' · PAGAMENTO NÃO REGISTRADO';
+      Op.toast('Consulta agendada, mas o pagamento falhou (' + motivoFalha + '). Lance pelo menu Entradas vinculando a ' + codigoConsulta + '. NÃO refaça o agendamento.', 'erro');
+    }
+    document.getElementById('sucessoTxt').textContent = resumo;
+    document.getElementById('formWrap').style.display = 'none';
+    document.getElementById('sucessoTela').classList.add('show');
+    // Invalida cache da agenda lateral pra refletir o novo agendamento na
+    // próxima render (quando a operadora clica "+ Novo agendamento").
+    AGENDA.linhas = null;
+    // Embutido no app de acompanhamento: avisa o modal pra fechar e recarregar a agenda.
+    if (window.__agEnvia) window.__agEnvia('salvo', { resumo: resumo });
+  } catch (err) {
+    Op.toast('Erro: ' + err.message, 'erro');
+    btn.disabled = false; btn.textContent = 'Agendar';
+  }
+});
+
+function resetar() {
+  document.getElementById('formConsulta').reset();
+  inputPaciente.value = ''; hiddenPaciente.value = '';
+  badge.classList.remove('show'); btnNovo.classList.remove('show');
+  document.getElementById('dataAgendamento').value = Op.hoje();
+  preencherAtendimentos('');
+  atualizarProfissionalVisibilidade();
+  fieldProc.style.display = 'none';
+  fieldStatusNF.style.display = 'none';
+  fieldValorConsulta.style.display = 'none';
+  if (elValorConsulta) elValorConsulta.value = '';
+  paneFin.style.display = 'none';
+  _limpar(listaFormasEl);
+  _limpar(somaFormasEl);
+  document.getElementById('sucessoTela').classList.remove('show');
+  document.getElementById('formWrap').style.display = 'block';
+  var btn = document.getElementById('btnSalvar');
+  btn.disabled = false; btn.textContent = 'Agendar';
+  inputPaciente.focus();
+  // Agenda lateral: redesenha pra refletir o que acabou de ser criado/editado.
+  if (typeof renderAgenda === 'function') renderAgenda();
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Agenda semanal (coluna direita) , mostra a agenda da Dra. pra ajudar a
+// visualizar horários livres antes de marcar. Não é interativa pra não
+// confundir com o formulário , só visualização.
+// ═══════════════════════════════════════════════════════════════════════════
+var AGENDA = { linhas: null, base: null, vistaHoje: false };
+var AGENDA_SLOT_MIN = 30;    // granularidade da grade (30min)
+var AGENDA_HORA_INI = 8;     // primeira linha visível
+var AGENDA_HORA_FIM = 20;    // última linha visível (exclusive)
+var DIAS_SEMANA = [
+  { ab: 'Seg', dow: 1 }, { ab: 'Ter', dow: 2 }, { ab: 'Qua', dow: 3 },
+  { ab: 'Qui', dow: 4 }, { ab: 'Sex', dow: 5 }, { ab: 'Sáb', dow: 6 },
+];
+
+function _hojeDate() { var d = new Date(); d.setHours(0,0,0,0); return d; }
+function _segundaDa(date) {
+  // Retorna a segunda-feira da semana de "date" (Date com hora zerada)
+  var d = new Date(date); d.setHours(0,0,0,0);
+  var dow = d.getDay(); // 0=domingo, 6=sábado
+  var diff = (dow === 0) ? -6 : (1 - dow); // domingo volta 6 dias; senão volta ate seg
+  d.setDate(d.getDate() + diff);
+  return d;
+}
+function _fmtIsoDate(d) {
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function _addDias(d, n) { var r = new Date(d); r.setDate(r.getDate() + n); return r; }
+function _parseHoraMin(s) {
+  // Aceita HH:MM e HH:MM:SS (Postgres time retorna com segundos).
+  s = String(s || '').trim();
+  var m = s.match(/^(\d{1,2}):(\d{1,2})(?::\d{1,2})?$/);
+  if (!m) return null;
+  var h = Number(m[1]), mi = Number(m[2]);
+  if (h >= 24 || mi >= 60) return null;
+  return h * 60 + mi;
+}
+function _categoriaChave(c) {
+  var t = String(c.tipoConsulta || c.tipo_consulta || '').toLowerCase();
+  if (t.indexOf('acompanhamento') >= 0) return 'a';
+  if (t.indexOf('protocolo') >= 0)       return 'p';
+  if (t.indexOf('cirurgia') >= 0)         return 'x';
+  if (!t || t.indexOf('consulta') >= 0)   return 'c';
+  return 'other';
+}
+
+async function _carregarAgenda() {
+  if (AGENDA.linhas) return AGENDA.linhas;
+  try {
+    var r = await Op.callApi('listarAgendamentos', {});
+    AGENDA.linhas = (r && r.agendamentos) || [];
+  } catch (e) {
+    console.warn('[agenda] falha ao carregar:', e && e.message);
+    AGENDA.linhas = [];
+  }
+  return AGENDA.linhas;
+}
+
+function _tituloSemana(seg) {
+  var sab = _addDias(seg, 5);
+  var mesmoMes = seg.getMonth() === sab.getMonth();
+  var meses = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  // Mesmo mes: "16 a 21 de novembro". Meses diferentes: "28 de outubro a 2 de novembro".
+  if (mesmoMes) return seg.getDate() + ' a ' + sab.getDate() + ' de ' + meses[sab.getMonth()];
+  return seg.getDate() + ' de ' + meses[seg.getMonth()] + ' a ' + sab.getDate() + ' de ' + meses[sab.getMonth()];
+}
+
+async function renderAgenda() {
+  var box = document.getElementById('agendaGrid');
+  var titulo = document.getElementById('semTitulo');
+  if (!box) return;
+  await _carregarAgenda();
+  var base = AGENDA.base || _segundaDa(_hojeDate());
+  AGENDA.base = base;
+  var hojeBase = _segundaDa(_hojeDate());
+  // Em vista Hoje, titulo mostra so o dia; realce no botao Hoje.
+  var btnHoje = document.getElementById('semHoje');
+  if (AGENDA.vistaHoje) {
+    var h = _hojeDate();
+    var meses = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+    var diasExt = ['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
+    titulo.textContent = diasExt[h.getDay()] + ', ' + h.getDate() + ' de ' + meses[h.getMonth()];
+  } else {
+    titulo.textContent = _tituloSemana(base);
+  }
+  if (btnHoje) btnHoje.classList.toggle('ativo', AGENDA.vistaHoje);
+
+  // Dois modos: semana (6 cols seg-sáb) ou hoje (1 col só com o dia de hoje).
+  // numCols controla todos os loops abaixo (headers, slots, posicao de evento).
+  var hojeIso = _fmtIsoDate(_hojeDate());
+  var numCols = AGENDA.vistaHoje ? 1 : 6;
+  var isoPorCol = [];
+  var datasPorCol = [];
+  if (AGENDA.vistaHoje) {
+    isoPorCol.push(hojeIso);
+    datasPorCol.push(_hojeDate());
+  } else {
+    for (var i = 0; i < 6; i++) {
+      isoPorCol.push(_fmtIsoDate(_addDias(base, i)));
+      datasPorCol.push(_addDias(base, i));
+    }
+  }
+  var eventosPorCol = []; var semHoraPorCol = [];
+  for (var k2 = 0; k2 < numCols; k2++) { eventosPorCol.push([]); semHoraPorCol.push([]); }
+  var totalNaSemana = 0;
+  (AGENDA.linhas || []).forEach(function (c) {
+    var di = String(c.data || c.dataConsulta || '').substring(0,10);
+    var col = isoPorCol.indexOf(di);
+    if (col < 0) return;
+    var st = String(c.status || '').toLowerCase();
+    if (/cancel|faltou/.test(st)) return;
+    totalNaSemana++;
+    var payload = {
+      paciente: c.nome || '', tipo: c.tipoAtendimento || c.tipoConsulta || '',
+      cat: _categoriaChave(c), status: c.status || '',
+      obs: c.observacao || '', // observacao opcional, mostra no bloco + tooltip
+      // Primeiro nome da profissional (a outra profissional / a Dra.) pra aparecer no bloco.
+      // Permite identificar visualmente quem atende cada consulta.
+      profissional: c.profissional || '',
+      profissionalCurto: (String(c.profissional || '').replace(/^Dra\.?\s+/i, '').split(' ')[0]) || '',
+      raw: c,
+    };
+    if (!c.horario) { semHoraPorCol[col].push(payload); return; }
+    var inicio = _parseHoraMin(c.horario);
+    if (inicio === null) { semHoraPorCol[col].push(payload); return; }
+    var fim = _parseHoraMin(c.horarioFim) || (inicio + 30);
+    payload.inicio = inicio; payload.fim = fim;
+    eventosPorCol[col].push(payload);
+  });
+
+  // Monta DOM da grade
+  box.innerHTML = '';
+  var grid = document.createElement('div');
+  grid.className = 'nc-week-grid';
+  // grid-template-columns inline: numCols cols dinamicas (6 pra semana, 1 pra hoje)
+  grid.style.gridTemplateColumns = '44px repeat(' + numCols + ',minmax(0,1fr))';
+  // Header: canto vazio + N dias
+  var canto = document.createElement('div'); canto.className = 'hdr'; canto.textContent = '';
+  grid.appendChild(canto);
+  for (var k = 0; k < numCols; k++) {
+    var d = datasPorCol[k];
+    var dow = d.getDay(); // 0=dom,1=seg,...6=sab; DIAS_SEMANA e indexado 0=seg
+    var abIdx = dow === 0 ? 6 : dow - 1;
+    var h = document.createElement('div');
+    h.className = 'hdr' + (_fmtIsoDate(d) === hojeIso ? ' hoje' : '');
+    var ab = document.createElement('span'); ab.textContent = (DIAS_SEMANA[abIdx] && DIAS_SEMANA[abIdx].ab) || '';
+    var n = document.createElement('span'); n.className = 'dia-num'; n.textContent = d.getDate();
+    h.appendChild(ab); h.appendChild(n);
+    grid.appendChild(h);
+  }
+
+  // Linhas de horário + numCols slots por linha
+  var totalSlots = Math.ceil((AGENDA_HORA_FIM - AGENDA_HORA_INI) * 60 / AGENDA_SLOT_MIN);
+  for (var s = 0; s < totalSlots; s++) {
+    var minAbs = AGENDA_HORA_INI * 60 + s * AGENDA_SLOT_MIN;
+    var hh = Math.floor(minAbs / 60);
+    var mm = minAbs % 60;
+    var ehFullHora = (mm === 0);
+    // Célula da esquerda (hora). Label vai num span absolutamente posicionado
+    // (classe .hlbl via CSS) pra ficar sobre a linha divisoria, nao dentro do
+    // slot (que confundia com blocos longos).
+    var cHora = document.createElement('div');
+    cHora.className = 'hora' + (ehFullHora ? ' full' : '');
+    if (ehFullHora) {
+      var lblHora = document.createElement('span');
+      lblHora.className = 'hlbl';
+      lblHora.textContent = String(hh).padStart(2,'0') + ':00';
+      cHora.appendChild(lblHora);
+    }
+    grid.appendChild(cHora);
+    for (var dcol = 0; dcol < numCols; dcol++) {
+      var cSlot = document.createElement('div');
+      cSlot.className = 'slot' + (ehFullHora ? ' full-h' : '');
+      if (isoPorCol[dcol] === hojeIso) cSlot.className += ' hoje';
+      cSlot.dataset.slot = minAbs;
+      cSlot.dataset.dia = dcol;
+      grid.appendChild(cSlot);
+    }
+  }
+
+  // Posiciona eventos (absolutamente dentro do primeiro slot do evento)
+  eventosPorCol.forEach(function (lista, dcol) {
+    lista.forEach(function (ev) {
+      if (ev.inicio < AGENDA_HORA_INI * 60 || ev.inicio >= AGENDA_HORA_FIM * 60) return;
+      var slotIdx = Math.floor((ev.inicio - AGENDA_HORA_INI * 60) / AGENDA_SLOT_MIN);
+      // cel index: header (numCols+1) + slotIdx * (numCols+1) + 1 (pula hora) + dcol
+      var celPorLinha = numCols + 1;
+      var idxCel = celPorLinha + slotIdx * celPorLinha + 1 + dcol;
+      var slot = grid.children[idxCel];
+      if (!slot) return;
+      var dur = Math.max(30, ev.fim - ev.inicio);
+      var alturaSlots = Math.max(1, Math.ceil(dur / AGENDA_SLOT_MIN));
+      var alturaPx = alturaSlots * 22; // sincronizado com .slot height
+      var evEl = document.createElement('div');
+      evEl.className = 'evt cat-' + ev.cat;
+      // min-height (não height!): o bloco ocupa no mínimo a duração da consulta,
+      // mas cresce se o conteudo (nome + tipo + obs) não cabe. Antes era height
+      // fixa, o que cortava "PDRN", "Retorno" etc. no meio da palavra.
+      // Sem -2: bloco preenche o slot inteiro (antes deixava faixa branca no fim).
+      evEl.style.minHeight = alturaPx + 'px';
+      var nm = document.createElement('span'); nm.className = 'nm';
+      nm.textContent = (ev.paciente || '').split(' ')[0] || ev.paciente;
+      var tp = document.createElement('span'); tp.className = 'tp';
+      // Mostra o tipo + a profissional ("Retorno · a outra profissional"). Ajuda a Dra. a
+      // identificar visualmente quem atende cada bloco, inclusive distinguir
+      // retornos dela x da nutricionista.
+      var _tipoTxt = ev.tipo.replace(/^Procedimento:\s*/, '');
+      if (ev.profissionalCurto) _tipoTxt += ' · ' + ev.profissionalCurto;
+      tp.textContent = _tipoTxt;
+      evEl.appendChild(nm); evEl.appendChild(tp);
+      // Observação opcional: linha em itálico sob o tipo. O texto completo
+      // vai no title (tooltip do browser no hover).
+      if (ev.obs) {
+        var ob = document.createElement('span'); ob.className = 'obs';
+        ob.textContent = ev.obs;
+        ob.style.cssText = 'display:block;font-size:10px;font-style:italic;color:#6b6456;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+        evEl.appendChild(ob);
+      }
+      evEl.title = (ev.paciente || '') + ' · ' + ev.tipo +
+                   (ev.profissional ? ' · ' + ev.profissional : '') + ' · ' +
+                   String(Math.floor(ev.inicio/60)).padStart(2,'0') + ':' + String(ev.inicio%60).padStart(2,'0') +
+                   (ev.fim ? ' — ' + String(Math.floor(ev.fim/60)).padStart(2,'0') + ':' + String(ev.fim%60).padStart(2,'0') : '') +
+                   (ev.status ? ' · ' + ev.status : '') +
+                   (ev.obs ? '\nObs: ' + ev.obs : '') +
+                   ' · Clique pra editar';
+      evEl.addEventListener('click', function (raw) { return function (e) { e.stopPropagation(); ativarEdicaoAgendamento(raw); }; }(ev.raw));
+      slot.appendChild(evEl);
+    });
+  });
+
+  box.appendChild(grid);
+
+  // Rodapé "sem horário": uma linha por dia com os agendamentos daquele dia
+  // que não têm horário cadastrado (não cabem na grade por hora).
+  var temSemHora = semHoraPorCol.some(function (l) { return l.length > 0; });
+  if (temSemHora) {
+    var rodape = document.createElement('div');
+    rodape.className = 'nc-sem-hora';
+    rodape.style.gridTemplateColumns = '44px repeat(' + numCols + ',minmax(0,1fr))';
+    var lbl = document.createElement('div'); lbl.className = 'lbl'; lbl.textContent = 'sem hora';
+    rodape.appendChild(lbl);
+    semHoraPorCol.forEach(function (lista) {
+      var col = document.createElement('div'); col.className = 'col';
+      lista.forEach(function (ev) {
+        var mini = document.createElement('div');
+        mini.className = 'mini-evt cat-' + ev.cat;
+        mini.textContent = (ev.paciente || '').split(' ')[0] || ev.paciente;
+        mini.title = (ev.paciente || '') + ' · ' + ev.tipo + (ev.profissional ? ' · ' + ev.profissional : '') + (ev.status ? ' · ' + ev.status : '') + (ev.obs ? '\nObs: ' + ev.obs : '') + ' · Clique pra editar';
+        mini.addEventListener('click', function (raw) { return function (e) { e.stopPropagation(); ativarEdicaoAgendamento(raw); }; }(ev.raw));
+        col.appendChild(mini);
+      });
+      rodape.appendChild(col);
+    });
+    box.appendChild(rodape);
+  }
+
+  // Se não tem NADA na semana, mostra uma linha discreta explicando
+  if (totalNaSemana === 0) {
+    var aviso = document.createElement('div');
+    aviso.className = 'nc-aviso-vazio';
+    aviso.textContent = 'Nenhum agendamento nesta semana';
+    box.appendChild(aviso);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Modo edição: clicar num bloco da agenda preenche o form com os dados do
+// agendamento. Submit em modo edição chama atualizarAgendamento em vez de
+// criar nova consulta. Esconde campos financeiros (reserva/NF/valor/formas)
+// porque pagamento é fluxo separado no painel central.
+// ═══════════════════════════════════════════════════════════════════════════
+var MODO_EDICAO = null; // null = criar; { linha, codigo } = editando
+function _togglePagamentoUI(ligar) {
+  // CSS cuida do display de #paneFinanceiro via body.edicao-modo; o required
+  // dos campos (reserva/NF/valor) é mandado por sincronizarPagamentoVisibilidade
+  // conforme tipoAg/tipoAt , aqui não mexo nisso.
+  if (ligar === false) document.body.classList.add('edicao-modo');
+  else document.body.classList.remove('edicao-modo');
+}
+function ativarEdicaoAgendamento(c) {
+  if (!c || !c.linha) { Op.toast('Agendamento sem id, não dá pra editar', 'erro'); return; }
+  MODO_EDICAO = {
+    linha: c.linha,
+    codigo: c.idConsulta || c.codigo || '',
+    codigoServicoPai: c.codigoServicoPai || '',
+  };
+  // Paciente (hidden fica com o P#### se tiver). Trava o input: trocar paciente
+  // em consulta já marcada só atualizaria o nome e deixaria o paciente_codigo
+  // apontando pra ficha errada , bug perigoso que quebra vínculo de RC.
+  inputPaciente.value = c.nome || '';
+  hiddenPaciente.value = c.nome || '';
+  hiddenPaciente.dataset.id = c.idPaciente || '';
+  inputPaciente.readOnly = true;
+  inputPaciente.title = 'Pra trocar a paciente, exclua este agendamento e crie outro.';
+  badgeText.textContent = c.nome || '';
+  badge.classList.add('show');
+  btnNovo.classList.remove('show');
+  // Data agendamento + consulta
+  document.getElementById('dataAgendamento').value = (c.dataAgendamento || '').substring(0,10) || Op.hoje();
+  document.getElementById('dataConsulta').value = (c.dataConsulta || c.data || '').substring(0,10);
+  // Horário , Postgres time volta com segundos ("15:30:00"); corta pra HH:MM
+  elHoraInicio.value = (c.horario || '').substring(0,5);
+  elHoraFim.value = (c.horarioFim || '').substring(0,5);
+  // Tempo: se bater um dos valores padrão do dropdown
+  var pi = _tpParse(c.horario), pf = _tpParse(c.horarioFim);
+  if (pi && pf) {
+    var dur = (pf.h * 60 + pf.m) - (pi.h * 60 + pi.m);
+    elDuracao.value = ([30,60,90,120].indexOf(dur) >= 0) ? String(dur) : '';
+  } else { elDuracao.value = ''; }
+  // Tipo agendamento + atendimento (dispara cascade, depois seta o valor)
+  var tipoAg = c.tipoConsulta || 'Consulta';
+  selTipoAg.value = tipoAg;
+  selTipoAg.dispatchEvent(new Event('change', { bubbles: true }));
+  // Profissional (so em Acompanhamento). Precisa setar ANTES do setTimeout
+  // que popula tipoAtendimento, pra o cascade usar a lista certa.
+  if (tipoAg === 'Acompanhamento' && c.profissional) {
+    selProfissional.value = c.profissional;
+    selProfissional.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  // Dispara a busca dos pacotes (AC/PR/CR) da paciente, que o autocomplete
+  // faria no onPick. Sem isso, o dropdown "Acompanhamento vinculado" fica
+  // vazio em modo edição. Depois que carrega, seleciona o vínculo original.
+  if (typeof carregarPacotesDaPaciente === 'function') {
+    carregarPacotesDaPaciente().then(function () {
+      var selP = document.getElementById('pacotePai');
+      if (!selP || !MODO_EDICAO || !MODO_EDICAO.codigoServicoPai) return;
+      for (var i = 0; i < selP.options.length; i++) {
+        if (selP.options[i].value === MODO_EDICAO.codigoServicoPai) { selP.selectedIndex = i; break; }
+      }
+    });
+  }
+  // selTipoAt e selProc populam via cascade. Esperamos um tick pra popular,
+  // depois setamos o tipo de atendimento (pode vir com "Procedimento: X").
+  setTimeout(async function () {
+    var tat = String(c.tipoAtendimento || '');
+    var pos = tat.indexOf(':');
+    var base = pos >= 0 ? tat.substring(0, pos).trim() : tat.trim();
+    var sufixoProc = pos >= 0 ? tat.substring(pos + 1).trim() : '';
+    // Tenta selecionar tipo de atendimento , se não existir na lista atual,
+    // injeta como opção extra pra não perder o valor original no submit.
+    if (base) {
+      var achou = false;
+      for (var i = 0; i < selTipoAt.options.length; i++) {
+        if (selTipoAt.options[i].value === base) { selTipoAt.selectedIndex = i; achou = true; break; }
+      }
+      if (!achou) {
+        var opt = document.createElement('option');
+        opt.value = base; opt.textContent = base + ' (atual)';
+        selTipoAt.appendChild(opt);
+        selTipoAt.value = base;
+      }
+      // Sem dispatchEvent aqui: chamamos as atualizacoes manualmente e
+      // AGUARDAMOS pra evitar race com o selProc (handler do change e fire
+      // and forget e sobrescrevia nosso pre-fill de procedimento).
+      await atualizarProcedimentoVisibilidade();
+      atualizarReservaNFVisibilidade();
+      if (elValorConsulta) elValorConsulta.value = '';
+      atualizarValorConsultaVisibilidade();
+    }
+    // Procedimento: agora selProc ja esta populado (ou vazio). Selecao /
+    // injecao de fallback vai direto, sem setTimeout de 150ms.
+    if (sufixoProc && selProc) {
+      var achouP = false;
+      for (var j = 0; j < selProc.options.length; j++) {
+        if (selProc.options[j].value === sufixoProc) { selProc.selectedIndex = j; achouP = true; break; }
+      }
+      if (!achouP) {
+        var optP = document.createElement('option');
+        optP.value = sufixoProc; optP.textContent = sufixoProc + ' (atual)';
+        selProc.appendChild(optP);
+        selProc.value = sufixoProc;
+      }
+    }
+    // Pré-preenche reserva / NF / valor DEPOIS da cascade. A troca de tipoAt
+    // dispara atualizarValorConsultaVisibilidade que limpa o valor , por isso
+    // só preenche aqui, depois do cascade estabilizar.
+    var elR = document.getElementById('reserva');
+    var elN = document.getElementById('notaFiscal');
+    var elV = document.getElementById('valorConsultaInput');
+    if (elR && c.reserva) elR.value = c.reserva;
+    if (elN && c.notaFiscal) elN.value = c.notaFiscal;
+    if (elV && c.valorConsulta != null && c.valorConsulta !== '') elV.value = c.valorConsulta;
+    var elObs = document.getElementById('observacao');
+    if (elObs) elObs.value = c.observacao || '';
+  }, 50);
+  // Esconde a parte financeira
+  _togglePagamentoUI(false);
+  // Troca textos
+  document.getElementById('tituloForm').textContent = 'Editar agendamento';
+  var _subEd = document.getElementById('subtituloForm');
+  _subEd.textContent = 'Altere o que precisar e salve. As formas de pagamento (RCs) continuam no painel central.';
+  _subEd.style.display = '';
+  document.getElementById('btnSalvar').textContent = 'Salvar alterações';
+  document.getElementById('btnVoltarNovo').style.display = 'inline-block';
+  // Scroll suave pro topo do form
+  document.getElementById('formWrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function sairModoEdicao() {
+  MODO_EDICAO = null;
+  _togglePagamentoUI(true);
+  document.getElementById('tituloForm').textContent = 'Novo agendamento';
+  var _subNovo = document.getElementById('subtituloForm');
+  _subNovo.textContent = '';
+  _subNovo.style.display = 'none';
+  document.getElementById('btnSalvar').textContent = 'Agendar';
+  document.getElementById('btnVoltarNovo').style.display = 'none';
+  // Destrava o input de paciente (bloqueado na entrada de edição)
+  inputPaciente.readOnly = false;
+  inputPaciente.title = '';
+  resetar();
+}
+document.getElementById('btnVoltarNovo').addEventListener('click', function () { sairModoEdicao(); });
+// Cancelar inteligente: em modo edição, sai da edição (não perde a tela);
+// em modo criar, volta pra home do painel como antes.
+document.getElementById('btnCancelarForm').addEventListener('click', function () {
+  if (MODO_EDICAO) { sairModoEdicao(); return; }
+  location.href = 'index.html';
+});
+
+// Navegação da semana
+document.getElementById('semAnt').addEventListener('click', function () {
+  AGENDA.vistaHoje = false; // navegar pela semana desliga o filtro "so hoje"
+  AGENDA.base = _addDias(AGENDA.base || _segundaDa(_hojeDate()), -7);
+  renderAgenda();
+});
+document.getElementById('semProx').addEventListener('click', function () {
+  AGENDA.vistaHoje = false;
+  AGENDA.base = _addDias(AGENDA.base || _segundaDa(_hojeDate()), 7);
+  renderAgenda();
+});
+// Click no título OU no botão "Hoje" volta pra semana atual (o botão recebe
+// a classe .ativo quando ja estamos nela).
+// Click no titulo apenas volta pra semana atual (sem filtrar).
+document.getElementById('semTitulo').addEventListener('click', function () {
+  AGENDA.vistaHoje = false;
+  AGENDA.base = _segundaDa(_hojeDate());
+  renderAgenda();
+});
+// Botao HOJE: togla o filtro "so hoje". Quando liga, puxa pra semana de
+// hoje e filtra; quando desliga, volta pra vista semanal normal.
+document.getElementById('semHoje').addEventListener('click', function () {
+  AGENDA.vistaHoje = !AGENDA.vistaHoje;
+  if (AGENDA.vistaHoje) AGENDA.base = _segundaDa(_hojeDate());
+  renderAgenda();
+});
+// Carrega ao abrir (fora do modo embed)
+if (!document.documentElement.classList.contains('embed')) {
+  renderAgenda();
+}
+</script>
+
+<script>
+// ── Modo embutido: reporta a altura do conteúdo pro app de acompanhamento ───────
+// O modal (outra origem) não consegue medir este iframe; então medimos aqui e
+// avisamos pelo postMessage, no formato que o ouvinte de lá espera. Assim o popup
+// abre no tamanho do formulário, sem rolagem interna.
+(function () {
+  if (!document.documentElement.classList.contains('embed')) return;
+  // Só conversa com o app de acompanhamento (origem confiável e fixa); NUNCA '*',
+  // pra não vazar o nome da paciente a um embedder qualquer. A CSP frame-ancestors
+  // já limita quem pode embutir; esta é a segunda tranca (fail-closed: pai
+  // desconhecido = não manda nada).
+  var PERMITIDOS = [window.location.origin]; // SaaS (ADR 0013): o Acompanhamento copiado fica na mesma origem
+  var alvo = null;
+  try {
+    var ao = window.location.ancestorOrigins;
+    var ref = (ao && ao.length) ? ao[0] : (document.referrer ? new URL(document.referrer).origin : '');
+    if (PERMITIDOS.indexOf(ref) !== -1) alvo = ref;
+  } catch (e) { alvo = null; }
+  function envia(acao, extra) {
+    if (!alvo) return;
+    try { parent.postMessage(Object.assign({ origem: 'operacao', tipo: 'agendamento', acao: acao }, extra || {}), alvo); } catch (e) {}
+  }
+  // Exposto pro resto do form avisar o modal (ex.: ao salvar).
+  window.__agEnvia = envia;
+  var ultima = 0;
+  function alturaConteudo() {
+    var c = document.querySelector('.container');
+    if (c) { var r = c.getBoundingClientRect(); return Math.ceil(r.height + r.top + window.scrollY + 8); }
+    return document.body ? document.body.scrollHeight : 0;
+  }
+  function reportar() {
+    var h = alturaConteudo();
+    if (h && h !== ultima) { ultima = h; envia('altura', { altura: h }); }
+  }
+  window.addEventListener('load', reportar);
+  window.addEventListener('resize', reportar);
+  if (window.ResizeObserver) { try { new ResizeObserver(reportar).observe(document.body); } catch (e) {} }
+  reportar();
+  setTimeout(reportar, 50);
+  setTimeout(reportar, 300);
+  setTimeout(reportar, 1000);
+})();
+</script>
+</body>
+</html>

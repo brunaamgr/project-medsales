@@ -1,4 +1,4 @@
-<x-layouts.app title="Perfis de acesso">
+<x-layouts.app title="Perfis de acesso" :parent="['Equipe', route('employees.index')]">
     <x-flash />
     <p class="mb-4 max-w-3xl text-sm text-stone-600">Marque o que cada perfil pode fazer. O Super Adm pode sempre tudo que foi contratado. O Adm precisa ter tudo o que o Comum tem.</p>
 

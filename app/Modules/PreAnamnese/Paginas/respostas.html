@@ -1,0 +1,1403 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f4ede7">
+<meta name="robots" content="noindex, nofollow">
+<title>Respostas da Pré-anamnese | %%MARCA%%</title>
+%%CABECALHO%%
+<style>
+/* ══════════════════════════════════════════════════════════════════
+   RESPOSTAS DA PRÉ-ANAMNESE (copiada da produção, ADR 0014)
+   CSS igual ao do legado. A trava é o login do sistema: a rota pede a
+   permissão preanamnese.respostas.view e cada ação é conferida no servidor.
+   ══════════════════════════════════════════════════════════════════ */
+
+:root{
+  /* mesmos tokens do painel de operação */
+  --gold:#9b514c;--gold-light:#c47a73;--gold-dark:#7a3f3b;
+  --dark:#ffffff;--darker:#fafafa;--dark-3:#f7f5f3;--dark-4:#f0ede9;
+  --white:#2c2c2c;--text:#5a5a5a;--muted:#9a9a9a;
+  --card-bg:rgba(155,81,76,.04);--card-border:#e6e6e6;
+  --danger:#e74c3c;
+  --serif:'EB Garamond',Georgia,serif;
+  --sans:'Poppins','Inter',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--darker);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.5;min-height:100vh;-webkit-font-smoothing:antialiased}
+::selection{background:var(--gold);color:#fff}
+
+/* ── LOGIN (igual ao do Painel de Operação) ── */
+.login-overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--darker);z-index:100;padding:20px}
+.login-overlay.escondido{display:none}
+.login-card{width:100%;max-width:420px;text-align:center;padding:40px}
+.login-logo{font-family:var(--serif);font-size:34px;font-weight:600;margin-bottom:6px;color:var(--gold);letter-spacing:-.005em}
+.login-sub{color:var(--gold);font-size:11px;letter-spacing:.2em;text-transform:uppercase;margin-bottom:40px}
+.login-field{position:relative;margin-bottom:18px}
+.login-field input{width:100%;padding:16px 20px;background:#fff;border:1px solid var(--card-border);border-radius:10px;color:var(--white);font-family:inherit;font-size:15px;outline:none;transition:border-color .2s,box-shadow .2s}
+.login-field input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(155,81,76,.10)}
+.login-error{color:var(--danger);font-size:12px;margin:-8px 0 12px;display:none}
+.login-error.on{display:block}
+.login-btn{width:100%;padding:14px;background:linear-gradient(135deg,var(--gold-dark),var(--gold),var(--gold-light));color:#fff;border:0;border-radius:10px;font-family:inherit;font-size:14px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:opacity .15s}
+.login-btn:hover:not(:disabled){opacity:.9}
+.login-btn:disabled{opacity:.6;cursor:wait}
+
+/* ── TOPO ── */
+.topbar{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--card-border);padding:18px 32px;display:flex;align-items:center;justify-content:space-between;gap:16px;z-index:10}
+/* Voltar ao hub da Operação: o mesmo das outras telas (form-style.css). */
+.topbar-back{color:var(--muted);text-decoration:none;font-size:13px;padding:6px 10px;border-radius:6px;transition:all .15s;white-space:nowrap}
+.topbar-back:hover{color:var(--gold);background:var(--card-bg)}
+@media print{ .topbar-back{display:none} }
+.brand strong{display:block;font-family:var(--serif);font-size:20px;font-weight:600;color:var(--gold);line-height:1.2;letter-spacing:-.005em}
+.brand small{display:block;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin-top:2px}
+.btn-sair{background:transparent;border:1px solid var(--card-border);color:var(--muted);padding:7px 14px;border-radius:8px;font-family:inherit;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;transition:all .15s}
+.btn-sair:hover{border-color:var(--gold);color:var(--gold)}
+
+.hub{max-width:1000px;margin:0 auto;padding:40px 32px 80px}
+.hub-title{font-family:var(--serif);font-size:36px;font-weight:600;color:var(--gold);margin-bottom:28px;letter-spacing:-.005em}
+
+/* ── BARRA ── */
+.barra{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:22px}
+.busca{flex:1;min-width:220px;position:relative}
+.busca input{width:100%;padding:13px 15px 13px 42px;background:#fff;border:1px solid var(--card-border);border-radius:10px;color:var(--white);font-family:inherit;font-size:14px;outline:none;transition:border-color .2s,box-shadow .2s}
+.busca input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(155,81,76,.10)}
+.busca svg{position:absolute;left:15px;top:50%;transform:translateY(-50%);width:16px;height:16px;stroke:var(--muted);fill:none;stroke-width:2}
+.contagem{font-family:var(--serif);font-size:16px;color:var(--muted);white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 22px;border-radius:10px;cursor:pointer;border:0;background:linear-gradient(135deg,var(--gold-dark),var(--gold),var(--gold-light));color:#fff;font-family:inherit;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;transition:opacity .15s}
+.btn:hover:not(:disabled){opacity:.9}
+.btn svg{width:15px;height:15px;stroke:currentColor;stroke-width:2;fill:none}
+.btn.fantasma{background:none;color:var(--muted);border:1px solid var(--card-border);font-weight:600}
+.btn.fantasma:hover{border-color:var(--gold);color:var(--gold);opacity:1}
+
+/* ── LISTA ── */
+.linha{background:#fff;border:1px solid var(--card-border);border-radius:14px;padding:22px 24px;margin-bottom:12px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.04);transition:transform .15s,border-color .15s,box-shadow .15s}
+.linha:hover{transform:translateY(-1px);border-color:var(--gold);box-shadow:0 4px 14px rgba(0,0,0,.06)}
+.linha-topo{display:flex;align-items:baseline;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.linha-nome{font-family:var(--serif);font-size:24px;font-weight:600;color:var(--gold);line-height:1.15;letter-spacing:-.005em}
+.linha-data{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.linha-meta{font-size:12.5px;color:var(--muted);margin-top:5px}
+.linha-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.tag{font-size:11px;padding:5px 11px;border-radius:999px;background:var(--card-bg);color:var(--gold);border:1px solid rgba(155,81,76,.14)}
+
+.vazio{text-align:center;padding:70px 20px;color:var(--muted);background:#fff;border:1px solid var(--card-border);border-radius:14px}
+.vazio h2{font-family:var(--serif);font-size:24px;font-weight:600;color:var(--white);margin-bottom:8px}
+.vazio p{font-size:13.5px}
+
+/* ── FICHA ── */
+.ficha{display:none}
+.ficha.on{display:block}
+.ficha-acoes{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:20px}
+.voltar{font-size:12.5px;color:var(--muted);background:none;border:0;cursor:pointer;padding:8px 0;margin-right:auto;font-family:inherit;transition:color .15s}
+.voltar:hover{color:var(--gold)}
+
+.papel{background:#fff;border:1px solid var(--card-border);border-radius:14px;padding:clamp(24px,4vw,40px);box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.papel-cabeca{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;border-bottom:1px solid var(--card-border);padding-bottom:20px;margin-bottom:26px}
+.cabeca-texto{min-width:0}
+/* Baixar PDF: link discreto na mesma linha do nome, não bloco de cor */
+.btn-pdf{display:inline-flex;align-items:center;gap:7px;flex:none;margin-top:8px;padding:4px 0;background:none;border:0;border-bottom:1px solid transparent;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:500;color:var(--gold);white-space:nowrap;transition:border-color .18s,opacity .18s}
+.btn-pdf:hover{border-bottom-color:var(--gold)}
+.btn-pdf:disabled{opacity:.5;cursor:wait}
+.btn-pdf svg{width:14px;height:14px;stroke:currentColor;stroke-width:1.8;fill:none}
+.papel-cabeca h2{font-family:var(--serif);font-size:clamp(26px,4vw,34px);font-weight:600;color:var(--gold);line-height:1.15;letter-spacing:-.005em}
+.papel-ident{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:12px;font-size:13px;color:var(--text)}
+.papel-ident b{color:var(--muted);font-weight:600;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;margin-right:6px}
+
+.q{padding-bottom:22px;margin-bottom:22px;border-bottom:1px solid var(--card-border)}
+.q:last-child{padding-bottom:0;margin-bottom:0;border-bottom:0}
+.q-num{display:inline-flex;align-items:center;gap:9px;font-family:var(--serif);font-style:italic;font-size:14px;font-weight:600;color:var(--gold);letter-spacing:.02em;margin-bottom:7px}
+.q-num::before{content:'';width:22px;height:1px;background:var(--gold);flex:none}
+.q-titulo{font-size:14.5px;color:var(--white);font-weight:600;line-height:1.45;margin-bottom:10px}
+.q-resp{font-size:14px;color:var(--text);line-height:1.7}
+.q-resp ul{list-style:none;display:flex;flex-wrap:wrap;gap:7px;margin-top:3px}
+.q-resp li{font-size:13px;padding:6px 13px;border-radius:8px;background:var(--dark-3);border:1px solid var(--card-border);color:var(--white)}
+.q-resp ol{margin:0;padding-left:20px}
+.q-resp ol li{display:list-item;background:none;border:0;padding:3px 0;color:var(--text)}
+.q-resp .nada{color:var(--muted);font-style:italic;font-size:13px}
+.q-extra{margin-top:10px;font-size:13.5px;color:var(--text);padding-left:13px;border-left:2px solid rgba(155,81,76,.18)}
+.q-extra b{color:var(--muted);font-weight:600;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;display:block;margin-bottom:1px}
+
+.aviso{display:flex;gap:11px;align-items:flex-start;background:var(--card-bg);border:1px solid var(--card-border);border-radius:12px;padding:15px 18px;margin-top:22px}
+.aviso svg{width:16px;height:16px;stroke:var(--gold);fill:none;stroke-width:1.7;flex:none;margin-top:2px}
+.aviso p{font-size:12px;line-height:1.6;color:var(--muted)}
+
+.pe{text-align:center;padding:34px 22px 0;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+
+/* ── IMPRESSÃO / PDF ──
+   O "Baixar PDF" chama window.print(): o navegador oferece "Salvar como
+   PDF" e gera arquivo com texto selecionável, que a secretária anexa ao
+   prontuário. Sem biblioteca externa, sem imagem rasterizada. */
+@media print{
+  @page{size:A4;margin:14mm}
+  .topbar,.barra,.ficha-acoes,.btn-pdf,.login-overlay,.pe,.aviso,.hub-title{display:none !important}
+  html,body{background:#fff;font-size:11pt;color:#000}
+  .hub{max-width:none;padding:0}
+  .papel{border:0;border-radius:0;padding:0;box-shadow:none}
+  .papel-cabeca{display:block;border-bottom:1.5pt solid #9b514c;padding-bottom:10pt;margin-bottom:14pt}
+  .papel-cabeca h2{font-size:19pt;color:#9b514c}
+  .papel-ident{font-size:10pt;gap:4pt 18pt}
+  .q{break-inside:avoid;page-break-inside:avoid;padding-bottom:11pt;margin-bottom:11pt;border-bottom:.5pt solid #ddd}
+  .q-num{font-size:10pt}
+  .q-titulo{font-size:11pt}
+  .q-resp{font-size:10.5pt}
+  .q-resp li{background:none;border:.5pt solid #bbb;padding:2pt 7pt;font-size:10pt}
+  .rodape-impressao{display:block !important}
+}
+.rodape-impressao{display:none;margin-top:16pt;padding-top:8pt;border-top:.5pt solid #ccc;font-size:8.5pt;color:#555;text-align:center;line-height:1.5}
+
+@media (max-width:720px){
+  .topbar{padding:12px 16px;flex-wrap:wrap}
+  .hub{padding:24px 16px 60px}
+  .hub-title{font-size:28px}
+  .linha-nome{font-size:20px}
+  .papel-cabeca{flex-direction:column;gap:6px}
+  .btn-pdf{margin-top:0}
+}
+@media (max-width:640px){
+  /* iOS dá zoom automático ao focar campos com fonte < 16px (a tela fica
+     torta e não desfaz). Forçar 16px nos campos no celular evita isso. */
+  input,textarea,select{font-size:16px !important}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+
+/* ── BOTÃO CONFIGURAÇÕES (engrenagem no topbar) ── */
+.btn-eng{background:transparent;border:1px solid var(--card-border);color:var(--muted);padding:7px 10px;border-radius:8px;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;justify-content:center}
+.btn-eng svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.7;fill:none}
+.btn-eng:hover{border-color:var(--gold);color:var(--gold)}
+.btn-eng[hidden]{display:none}
+
+/* ── MODAL EDITOR DE PERGUNTAS ── */
+.modal-editor{position:fixed;inset:0;background:rgba(44,44,44,.6);display:none;align-items:flex-start;justify-content:center;z-index:200;padding:20px;overflow-y:auto}
+.modal-editor.on{display:flex}
+.mod-caixa{background:#fff;border-radius:14px;max-width:900px;width:100%;margin:20px auto;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.mod-topo{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--card-border);padding:20px 28px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-radius:14px 14px 0 0;z-index:2}
+.mod-topo h2{font-family:var(--serif);font-size:26px;color:var(--gold-dark);margin:0;font-weight:600;line-height:1.15;text-wrap:balance}
+.mod-topo .sub{font-size:13px;color:var(--text);margin-top:4px;line-height:1.5;text-wrap:pretty}
+.mod-topo-acoes{display:flex;align-items:center;gap:10px;flex:none}
+.mod-ver{font-size:12px;color:var(--gold-dark);text-decoration:none;border:1px solid var(--card-border);padding:7px 12px;border-radius:999px;white-space:nowrap;transition:all .15s}
+.mod-ver:hover{border-color:var(--gold);background:var(--card-bg)}
+.ed-add.grande{width:100%;justify-content:center;padding:14px;font-size:13.5px;margin:6px 0 4px;border-radius:12px;background:#fff}
+.ed-desc{background:none;border:1px solid var(--card-border);color:var(--muted);padding:11px 16px;border-radius:10px;font-family:inherit;font-size:12.5px;cursor:pointer;transition:all .15s}
+.ed-desc:hover:not(:disabled){border-color:var(--gold);color:var(--gold-dark)}
+.ed-desc:disabled{opacity:.4;cursor:default}
+@media(max-width:560px){.mod-ver{display:none}}
+.mod-fechar{background:none;border:0;color:var(--muted);font-size:26px;cursor:pointer;padding:0 10px;line-height:1}
+.mod-fechar:hover{color:var(--gold)}
+.mod-corpo{padding:24px 28px}
+.mod-acoes{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--card-border);padding:16px 28px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-radius:0 0 14px 14px}
+
+/* Arquivos enviados pela paciente, dentro da ficha */
+.arq-grupo{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-top:10px;margin-bottom:5px}
+.arq-ul{list-style:none;margin:0;padding:0}
+.arq-li{display:flex;align-items:center;gap:9px;flex-wrap:wrap;background:#fff;border:1px solid var(--card-border);border-radius:9px;padding:9px 11px;margin-bottom:6px}
+.arq-n{flex:1;min-width:120px;font-size:13px;color:var(--white);overflow:hidden;text-overflow:ellipsis}
+.arq-t{font-size:11px;color:var(--muted)}
+.arq-acao{background:none;border:0;padding:3px 2px;font-family:inherit;font-size:11.5px;font-weight:600;color:var(--gold);cursor:pointer;border-bottom:1px solid transparent;transition:border-color .18s}
+.arq-acao:hover:not(:disabled){border-bottom-color:var(--gold)}
+.arq-acao:disabled{opacity:.5;cursor:wait}
+@media print{ .arq-acao{display:none} }
+
+/* ══════════ EDITOR DE PERGUNTAS ══════════
+   Estrutura em sanfona: cada tela do formulário é um cartão fechado que
+   mostra número, título e um resumo em linguagem simples. Abre uma por
+   vez, para não encarar dez blocos abertos ao mesmo tempo. */
+
+.ed-dicas{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}
+.ed-dica{background:#fff;border:1px solid var(--card-border);border-radius:12px;padding:12px 14px;font-size:12.5px;line-height:1.5;color:var(--text);text-wrap:pretty}
+.ed-dica b{display:block;font-size:12.5px;color:var(--white);margin-bottom:2px;text-wrap:balance}
+@media(max-width:720px){.ed-dicas{grid-template-columns:1fr}}
+
+.ed-tela{background:#fff;border:1px solid var(--card-border);border-radius:14px;margin-bottom:10px;transition:border-color .15s,box-shadow .15s}
+.ed-tela.aberta{border-color:var(--gold);box-shadow:0 6px 22px -14px rgba(155,81,76,.45)}
+.ed-cab{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;user-select:none}
+.ed-num{width:28px;height:28px;flex:none;border-radius:50%;background:var(--card-bg);border:1px solid rgba(155,81,76,.25);display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--gold-dark)}
+.ed-cab-txt{flex:1;min-width:0}
+.ed-cab-titulo{font-size:14.5px;font-weight:500;color:var(--white);line-height:1.35;text-wrap:balance;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ed-cab-meta{font-size:11.5px;color:var(--muted);margin-top:2px}
+.ed-icone{width:32px;height:32px;flex:none;border:1px solid transparent;background:none;border-radius:8px;cursor:pointer;color:var(--muted);display:grid;place-items:center;transition:all .15s}
+.ed-icone svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.8;fill:none}
+.ed-icone:hover:not(:disabled){border-color:var(--card-border);color:var(--gold-dark);background:var(--card-bg)}
+.ed-icone.perigo:hover:not(:disabled){color:#8c2f2f;border-color:rgba(140,47,47,.25);background:rgba(140,47,47,.05)}
+.ed-icone:disabled{opacity:.25;cursor:default}
+.ed-abrir{display:inline-flex;align-items:center;gap:5px;flex:none;margin-left:4px;padding:6px 10px 6px 12px;border-radius:999px;border:1px solid var(--card-border);font-size:11.5px;font-weight:600;color:var(--gold-dark);background:#fff;transition:all .15s}
+.ed-abrir svg{width:14px;height:14px;stroke:currentColor;stroke-width:2;fill:none;transition:transform .2s}
+.ed-cab:hover .ed-abrir{border-color:var(--gold);background:var(--card-bg)}
+.ed-tela.aberta .ed-abrir{background:var(--gold);border-color:var(--gold);color:#fff}
+.ed-tela.aberta .ed-abrir svg{transform:rotate(180deg)}
+@media(max-width:520px){.ed-abrir-txt{display:none}.ed-abrir{padding:6px}}
+
+.ed-corpo{display:none;padding:4px 18px 18px 56px;border-top:1px solid var(--card-border)}
+.ed-tela.aberta .ed-corpo{display:block}
+@media(max-width:640px){.ed-corpo{padding:4px 14px 16px}}
+
+.ed-campo{margin-top:14px}
+.ed-campo > label{display:block;font-size:12.5px;font-weight:600;color:var(--white);margin-bottom:4px;text-wrap:balance}
+.ed-campo .ajuda,.ajuda{font-size:11.5px;color:var(--muted);line-height:1.5;margin-bottom:6px;text-wrap:pretty}
+.ed-campo input[type="text"],.ed-campo textarea,.ed-campo select,.ed-opc input[type="text"]{width:100%;padding:10px 12px;background:#fff;border:1px solid var(--card-border);border-radius:9px;color:var(--white);font-family:inherit;font-size:13.5px;outline:none;transition:border-color .15s,box-shadow .15s}
+.ed-campo textarea{resize:vertical;min-height:62px;line-height:1.5}
+.ed-campo input:focus,.ed-campo textarea:focus,.ed-campo select:focus,.ed-opc input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(155,81,76,.10)}
+.ed-campo select{cursor:pointer}
+
+.ed-resposta{margin-top:16px;padding:14px;background:var(--darker);border:1px solid var(--card-border);border-radius:12px}
+.ed-resposta-topo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ed-resposta-topo .ed-campo{margin-top:0}
+@media(max-width:640px){.ed-resposta-topo{grid-template-columns:1fr}}
+.ed-trava{display:block;margin-top:10px;font-size:11.5px;color:var(--muted);line-height:1.5;text-wrap:pretty}
+
+.ed-quantas{margin-top:14px}
+.ed-estilo{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:10px;font-size:12px;color:var(--muted)}
+.ed-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.ed-seg-op{text-align:left;padding:10px 12px;background:#fff;border:1px solid var(--card-border);border-radius:10px;cursor:pointer;font-family:inherit;transition:all .15s}
+.ed-seg-op b{display:block;font-size:13px;font-weight:600;color:var(--white);text-wrap:balance}
+.ed-seg-op span{display:block;font-size:11px;color:var(--muted);margin-top:1px}
+.ed-seg-op:hover{border-color:var(--gold)}
+.ed-seg-op.on{border-color:var(--gold);background:var(--card-bg)}
+.ed-seg-op.on b{color:var(--gold-dark)}
+@media(max-width:520px){.ed-seg{grid-template-columns:1fr}}
+
+.ed-opcs{margin-top:16px}
+.ed-opcs-titulo{font-size:12.5px;font-weight:600;color:var(--white);margin-bottom:6px;text-wrap:balance}
+.ed-opc{background:#fff;border:1px solid var(--card-border);border-radius:10px;padding:9px 10px;margin-bottom:7px}
+.ed-opc-linha{display:flex;align-items:center;gap:5px}
+.ed-opc-linha input[type="text"]{flex:1}
+.ed-opc-flags{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.ed-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--card-border);border-radius:999px;font-size:11.5px;color:var(--text);cursor:pointer;transition:all .15s;text-wrap:balance}
+.ed-chip:hover{border-color:var(--gold)}
+.ed-chip.on{border-color:var(--gold);background:var(--card-bg);color:var(--gold-dark);font-weight:600}
+.ed-chip input{accent-color:var(--gold);cursor:pointer}
+.ed-extra{margin-top:9px;padding-left:12px;border-left:2px solid rgba(155,81,76,.2)}
+.ed-extra-nota{font-size:11.5px;color:var(--muted);line-height:1.5;text-wrap:pretty}
+
+.ed-check{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--text);cursor:pointer;margin-top:12px;text-wrap:balance}
+.ed-check input{accent-color:var(--gold);cursor:pointer}
+
+.ed-add{display:block;width:100%;margin-top:10px;padding:9px;background:none;border:1px dashed var(--card-border);border-radius:10px;color:var(--gold-dark);font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;transition:all .15s;text-wrap:balance}
+.ed-add:hover{border-color:var(--gold);background:var(--card-bg)}
+.ed-rodape-tela{margin-top:16px;padding-top:12px;border-top:1px solid var(--card-border)}
+.ed-remover{background:none;border:0;padding:0;color:#8c2f2f;font-family:inherit;font-size:12px;cursor:pointer;opacity:.75;transition:opacity .15s}
+.ed-remover:hover{opacity:1;text-decoration:underline}
+.ed-remover-campo{margin-top:12px}
+
+.ed-status{font-size:12px;color:var(--muted)}
+.ed-status.pendente{color:var(--gold-dark);font-weight:600}
+.ed-status.ok{color:#2e7d50;font-weight:600}
+.ed-status.erro{color:var(--danger);font-weight:600}
+</style>
+</head>
+<body>
+
+<!-- ══════════ APP ══════════ -->
+<div id="app">
+
+  <header class="topbar">
+    <div style="display:flex;gap:12px;align-items:center">
+      <a href="%%VOLTAR%%" class="topbar-back">← Voltar</a>
+      <div class="brand">
+        <strong>%%MARCA%%</strong>
+        <small>Respostas da Pré-anamnese</small>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button type="button" class="btn-eng" id="btnConfig"%%ENGRENAGEM%% title="Editar perguntas do formulário" aria-label="Editar perguntas">
+        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      </button>
+      <button type="button" class="btn-sair" id="btnSair">Sair</button>
+    </div>
+  </header>
+
+  <main class="hub">
+    <h1 class="hub-title">Respostas da Pré-anamnese</h1>
+
+  <!-- LISTA -->
+  <section id="lista">
+    <div class="barra">
+      <div class="busca">
+        <svg viewBox="0 0 24 24" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>
+        <input type="search" id="busca" placeholder="Buscar por nome ou CPF..." autocomplete="off">
+      </div>
+      <span class="contagem" id="contagem"></span>
+      <button type="button" class="btn fantasma" id="btnAtualizar">
+        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>
+        Atualizar
+      </button>
+    </div>
+    <div id="linhas"></div>
+  </section>
+
+  <!-- FICHA -->
+  <section class="ficha" id="ficha">
+    <div class="ficha-acoes">
+      <button type="button" class="voltar" id="btnVoltar">← Todas as respostas</button>
+    </div>
+    <!-- o JS move este botão para dentro do cabeçalho da ficha, na linha do nome -->
+    <button type="button" class="btn-pdf" id="btnPdf">
+      <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 11l5 5 5-5"/><path d="M5 21h14"/></svg>
+      Baixar PDF
+    </button>
+    <article class="papel" id="papel"></article>
+    <div class="aviso">
+      <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      <p>Documento sob sigilo médico. Ao baixar o PDF, escolha <b>Salvar como PDF</b> no destino da impressão. O arquivo sai com texto selecionável, pronto para anexar ao prontuário.</p>
+    </div>
+  </section>
+
+  </main>
+
+  <footer class="pe">%%ASSINATURA%%</footer>
+</div>
+
+<!-- ══════════ EDITOR DE PERGUNTAS ══════════
+     Modal que abre pelo botão ⚙️ do topbar. Cada "Salvar" grava uma nova
+     versão das perguntas no sistema (as respostas guardam a versão em que
+     foram dadas). Só aparece para quem pode editar. -->
+<div class="modal-editor" id="modalEditor" role="dialog" aria-modal="true" aria-labelledby="modalEditorTitulo">
+  <div class="mod-caixa" role="document">
+    <div class="mod-topo">
+      <div>
+        <h2 id="modalEditorTitulo">Editar perguntas</h2>
+        <div class="sub">Cada cartão abaixo é uma tela do formulário, na ordem em que a paciente vê.</div>
+      </div>
+      <div class="mod-topo-acoes">
+        <a class="mod-ver" href="%%FORM_URL%%" target="_blank" rel="noopener">Ver formulário ↗</a>
+        <button type="button" class="mod-fechar" id="edFechar" aria-label="Fechar">×</button>
+      </div>
+    </div>
+    <div class="mod-corpo" id="edCorpo">
+      <div class="ed-dicas">
+        <div class="ed-dica"><b>1. Abra uma tela</b>Toque no cartão para ver e mudar a pergunta e as respostas.</div>
+        <div class="ed-dica"><b>2. Ajuste o que quiser</b>Textos, opções, ordem das telas. Nada muda para a paciente ainda.</div>
+        <div class="ed-dica"><b>3. Salve</b>Ao tocar em "Salvar", o formulário muda na hora.</div>
+      </div>
+      <div id="edEtapas"></div>
+      <button type="button" class="ed-add grande" id="edNovaEtapa">+ Adicionar pergunta</button>
+    </div>
+    <div class="mod-acoes">
+      <span class="ed-status" id="edStatus">Nenhuma alteração</span>
+      <div style="display:flex;gap:10px">
+        <button type="button" class="ed-desc" id="edRestaurar" title="Volta tudo ao último salvo">Desfazer tudo</button>
+        <button type="button" class="btn" id="edSalvar">Salvar alterações</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  // ══════════════════════════ SISTEMA ══════════════════════════
+  // Antes: banco externo direto, com uma senha única da clínica. Agora a página
+  // vem do sistema, já com o login da pessoa (window.PA_CONTEXTO), e
+  // cada ação vai para a API dele, que confere permissão e cliente.
+  var CTX = window.PA_CONTEXTO || {};
+  var $ = function(s){ return document.querySelector(s); };
+
+  var respostas = [];   // a página da lista que veio do sistema
+  var atual = null;     // registro aberto na ficha
+  var configPerguntas = null;  // schema das perguntas (versão atual)
+  var pagina = 1, total = 0, temMais = false, buscaAtual = '';
+  var btnPdf = $('#btnPdf');  // guardado: o papel é limpo a cada ficha e o nó
+                              // precisa sobreviver com o listener ligado
+
+  function api(acao, dados){
+    return fetch(CTX.apiUrl, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': CTX.csrf || '' },
+      body: JSON.stringify({ acao: acao, dados: dados || {} })
+    }).then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(j){
+        if(r.ok) return j;
+        var msg = (r.status === 401 || r.status === 419)
+          ? 'Sua sessão expirou. Atualize a página e entre de novo.'
+          : ((j && j.erro) || ('Erro ' + r.status));
+        throw new Error(msg);
+      });
+    });
+  }
+
+  // ═══════════════════════ AUTENTICAÇÃO ═══════════════════════
+  // O login é o do sistema. Sem permissão de editar, a engrenagem some.
+  if(!CTX.podeEditar){ var eng = $('#btnConfig'); if(eng) eng.parentNode.removeChild(eng); }
+
+  $('#btnSair').addEventListener('click', function(){
+    var f = document.createElement('form');
+    f.method = 'POST'; f.action = CTX.sairUrl;
+    var t = document.createElement('input');
+    t.type = 'hidden'; t.name = '_token'; t.value = CTX.csrf || '';
+    f.appendChild(t); document.body.appendChild(f); f.submit();
+  });
+
+  // ═══════════════════════ DADOS ═══════════════════════
+  // Respostas e perguntas atuais. A busca roda no sistema (o CPF fica
+  // cifrado: acha pelo nome ou pelo CPF completo) e a lista vem em
+  // páginas, com "Carregar mais" no fim.
+  function carregar(mais){
+    var alvo = $('#linhas');
+    var busca = $('#busca').value.trim();
+    if(mais !== true){
+      mais = false;
+      pagina = 1;
+      alvo.textContent = '';
+      alvo.appendChild(aviso('Carregando...', 'Buscando as respostas.'));
+    }
+    var proxima = mais ? pagina + 1 : 1;
+    Promise.all([
+      api('lista', { busca: busca, pagina: proxima }),
+      mais ? Promise.resolve(null) : api('config')
+    ]).then(function(res){
+      var l = res[0] || {};
+      if(!mais) configPerguntas = (res[1] && res[1].dados) || null;
+      pagina = proxima;
+      respostas = mais ? respostas.concat(l.respostas || []) : (l.respostas || []);
+      total = l.total || 0;
+      temMais = !!l.temMais;
+      buscaAtual = busca;
+      desenharLista();
+    }).catch(function(e){
+      if(mais){ alert('Não consegui carregar mais respostas. ' + e.message); return; }
+      alvo.textContent = '';
+      alvo.appendChild(aviso('Não consegui carregar', e.message));
+    });
+  }
+
+  var timerBusca = null;
+  $('#btnAtualizar').addEventListener('click', function(){ carregar(); });
+  $('#busca').addEventListener('input', function(){
+    clearTimeout(timerBusca);
+    timerBusca = setTimeout(function(){ carregar(); }, 350);
+  });
+
+  // ═══════════════════════ AJUDANTES ═══════════════════════
+  function el(tag, cls, texto){
+    var e = document.createElement(tag);
+    if(cls) e.className = cls;
+    if(texto != null) e.textContent = texto;   // textContent: o que a paciente
+    return e;                                   // digitou nunca vira HTML
+  }
+
+  function aviso(titulo, msg){
+    var d = el('div','vazio');
+    d.appendChild(el('h2', null, titulo));
+    d.appendChild(el('p', null, msg));
+    return d;
+  }
+
+  function lista(v){ return Array.isArray(v) ? v.filter(Boolean) : []; }
+
+  // 2026-09-XX: helper pro novo schema. As respostas viram um único jsonb
+  //   ({ motivo1: "...", tratamento_anterior: [...], ... }) em vez das
+  //   15+ colunas fixas antigas. Assim o form pode ter perguntas editáveis
+  //   sem migração de schema a cada mudança.
+  function respostasDe(r){ return (r && r.respostas) || {}; }
+
+  function dataBR(iso){
+    if(!iso) return '';
+    var d = new Date(iso);
+    var p = function(n){ return String(n).padStart(2,'0'); };
+    return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' às '+p(d.getHours())+':'+p(d.getMinutes());
+  }
+
+  function nascBR(iso){
+    if(!iso) return '';
+    var p = iso.split('-');
+    return p[2]+'/'+p[1]+'/'+p[0];
+  }
+
+  // ═══════════════════════ LISTA ═══════════════════════
+  function desenharLista(){
+    var termo = buscaAtual;
+    var filtradas = respostas;
+
+    $('#contagem').textContent = total === 1
+      ? '1 resposta'
+      : total + ' respostas';
+
+    var alvo = $('#linhas');
+    alvo.textContent = '';
+
+    if(!filtradas.length){
+      alvo.appendChild(termo
+        ? aviso('Nada encontrado', 'Nenhuma resposta bate com "' + termo + '".')
+        : aviso('Ainda sem respostas', 'Assim que uma paciente preencher a pré-anamnese, ela aparece aqui.'));
+      return;
+    }
+
+    filtradas.forEach(function(r){
+      var linha = el('div','linha');
+
+      var topo = el('div','linha-topo');
+      topo.appendChild(el('span','linha-nome', r.nome || '(sem nome)'));
+      topo.appendChild(el('span','linha-data', dataBR(r.criado_em)));
+      linha.appendChild(topo);
+
+      var meta = [];
+      if(r.cpf) meta.push('CPF ' + r.cpf);
+      if(meta.length) linha.appendChild(el('div','linha-meta', meta.join(' · ')));
+
+      // Resumo pra Dra. bater o olho. Lê do novo schema jsonb (respostas)
+      // usando os mesmos ids que sempre existiram; se a Dra. mudar ids no
+      // editor, as tags novas ainda funcionam pelas chaves de respostas.
+      var resp = respostasDe(r);
+      var tags = el('div','linha-tags');
+      var resumo = [
+        [lista(resp.incomodo).length,           'incômodo',  'incômodos'],
+        [lista(resp.doenca).length,             'condição',  'condições'],
+        [lista(resp.area_interesse).length,     'área',      'áreas'],
+        [lista(resp.tratamento_anterior).length,'tratamento','tratamentos']
+      ];
+      resumo.forEach(function(t){
+        if(t[0] > 0) tags.appendChild(el('span','tag', t[0] + ' ' + (t[0] === 1 ? t[1] : t[2])));
+      });
+      if(resp.terapia_hormonal === 'Sim') tags.appendChild(el('span','tag','terapia hormonal'));
+      if(tags.children.length) linha.appendChild(tags);
+
+      linha.addEventListener('click', function(){ abrirFicha(r); });
+      alvo.appendChild(linha);
+    });
+
+    if(temMais){
+      var mais = el('button', 'btn fantasma', 'Carregar mais');
+      mais.type = 'button';
+      mais.style.margin = '16px auto 0';
+      mais.style.display = 'flex';
+      mais.addEventListener('click', function(){ mais.disabled = true; mais.textContent = 'Carregando...'; carregar(true); });
+      alvo.appendChild(mais);
+    }
+  }
+
+  // ═══════════════════════ FICHA ═══════════════════════
+  function bloco(numero, titulo){
+    var d = el('div','q');
+    d.appendChild(el('span','q-num', numero));
+    d.appendChild(el('div','q-titulo', titulo));
+    var resp = el('div','q-resp');
+    d.appendChild(resp);
+    d._resp = resp;
+    return d;
+  }
+
+  function chips(bloco, valores){
+    if(!valores.length){ bloco._resp.appendChild(el('span','nada','Não respondeu.')); return; }
+    var ul = el('ul');
+    valores.forEach(function(v){ ul.appendChild(el('li', null, v)); });
+    bloco._resp.appendChild(ul);
+  }
+
+  function extra(bloco, rotulo, valor){
+    if(!valor) return;
+    var d = el('div','q-extra');
+    d.appendChild(el('b', null, rotulo));
+    d.appendChild(document.createTextNode(valor));
+    bloco._resp.appendChild(d);
+  }
+
+  // ══════════ ARQUIVOS DA PACIENTE ══════════
+  // Ficam no disco privado da clínica. Cada clique abre pelo sistema, que
+  // confere o login e a permissão e registra quem abriu.
+  function dataBRdeIso(iso){
+    if(!iso) return '';
+    var p = String(iso).split('-');
+    return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : String(iso);
+  }
+
+  function tamanhoBR(b){
+    if(!b) return '';
+    if(b >= 1048576) return (b/1048576).toFixed(1).replace('.',',') + ' MB';
+    return Math.max(1, Math.round(b/1024)) + ' KB';
+  }
+
+  function abrirArquivo(a, botao, baixar){
+    var url = CTX.arquivoUrl + encodeURIComponent(a.path);
+    if(!baixar){ window.open(url, '_blank', 'noopener'); return; }
+    var l = document.createElement('a');
+    l.href = url + '?baixar=1'; l.download = a.nome || '';
+    document.body.appendChild(l); l.click(); document.body.removeChild(l);
+  }
+
+  function desenharArquivos(b, arquivos, campo){
+    if(!arquivos.length) return;
+    var rotulos = {};
+    (campo && campo.categorias || []).forEach(function(cat){ rotulos[cat.id] = cat.label; });
+    var porCat = {};
+    arquivos.forEach(function(a){ (porCat[a.categoria] = porCat[a.categoria] || []).push(a); });
+    Object.keys(porCat).forEach(function(k){
+      b._resp.appendChild(el('div','arq-grupo', rotulos[k] || k));
+      var ul = el('ul','arq-ul');
+      porCat[k].forEach(function(a){
+        var li = el('li','arq-li');
+        li.appendChild(el('span','arq-n', a.nome));
+        if(a.tamanho) li.appendChild(el('span','arq-t', tamanhoBR(a.tamanho)));
+        var ver = el('button','arq-acao','ver'); ver.type = 'button';
+        ver.addEventListener('click', function(){ abrirArquivo(a, ver, false); });
+        var bx = el('button','arq-acao','baixar'); bx.type = 'button';
+        bx.addEventListener('click', function(){ abrirArquivo(a, bx, true); });
+        li.appendChild(ver); li.appendChild(bx);
+        ul.appendChild(li);
+      });
+      b._resp.appendChild(ul);
+    });
+  }
+
+  function abrirFicha(r){
+    api('ficha', { id: r.id }).then(desenharFicha).catch(function(e){
+      alert('Não consegui abrir esta ficha agora. ' + e.message);
+    });
+  }
+
+  function desenharFicha(r){
+    atual = r;
+    var p = $('#papel');
+    p.textContent = '';
+    var resp = respostasDe(r);
+
+    // ── cabeçalho ──
+    var cab = el('div','papel-cabeca');
+    var texto = el('div','cabeca-texto');
+    texto.appendChild(el('h2', null, r.nome || '(sem nome)'));
+    var ident = el('div','papel-ident');
+    var campos = [
+      ['CPF', r.cpf],
+      ['Respondido em', dataBR(r.criado_em)]
+    ];
+    campos.forEach(function(c){
+      if(!c[1]) return;
+      var s = el('span');
+      s.appendChild(el('b', null, c[0]));
+      s.appendChild(document.createTextNode(c[1]));
+      ident.appendChild(s);
+    });
+    texto.appendChild(ident);
+    cab.appendChild(texto);
+    cab.appendChild(btnPdf);
+    p.appendChild(cab);
+
+    // ── Perguntas: render DINÂMICO baseado em configPerguntas ──
+    // Se a config existir, usa as etapas atuais. Assim, quando a clínica edita
+    // pelo modal da engrenagem, a ficha reflete na hora, sem código pra manter.
+    // Chaves que existem em `resp` mas não estão mais na config são exibidas
+    // no fim como "Perguntas arquivadas" pra não perder histórico.
+    var chavesUsadas = {};
+    if(configPerguntas && configPerguntas.etapas){
+      configPerguntas.etapas.forEach(function(e){
+        if(e.tipo !== 'pergunta') return;
+        var b = bloco(e.num || '', e.label || '');
+        var teveResposta = false;
+        (e.campos || []).forEach(function(c){
+          if(c.id === 'nome' || c.id === 'cpf') return;
+          chavesUsadas[c.id] = true;
+          var v = resp[c.id];
+          if(v == null || v === '') return;
+          teveResposta = true;
+          if(c.tipo === 'text' || c.tipo === 'text_numerado' || c.tipo === 'cpf' || c.tipo === 'textarea' || c.tipo === 'tel'){
+            var lbl = c.label || c.placeholder || c.id;
+            extra(b, lbl, String(v));
+          } else if(c.tipo === 'checkbox'){
+            var vs = lista(v);
+            if(vs.length){
+              if(c.label) b._resp.appendChild(el('div', null, c.label));
+              var ul = el('ul');
+              vs.forEach(function(x){ ul.appendChild(el('li', null, x)); });
+              b._resp.appendChild(ul);
+            }
+          } else if(c.tipo === 'radio' || c.tipo === 'select'){
+            b._resp.appendChild(el('span', null, String(v)));
+          } else if(c.tipo === 'data'){
+            extra(b, c.label || c.id, dataBRdeIso(String(v)));
+          } else if(c.tipo === 'arquivos'){
+            desenharArquivos(b, lista(v), c);
+          }
+        });
+        // Condicionais (campos "quais?" que aparecem quando a paciente marca algo)
+        if(e.condicionais){
+          Object.keys(e.condicionais).forEach(function(k){
+            var c = e.condicionais[k];
+            chavesUsadas[c.id] = true;
+            var v = resp[c.id];
+            if(v == null || v === '') return;
+            teveResposta = true;
+            if(Array.isArray(v)){
+              var vs = lista(v);
+              if(vs.length) extra(b, c.label || k, vs.join(' · '));
+            } else {
+              extra(b, c.label || k, String(v));
+            }
+          });
+        }
+        if(!teveResposta) b._resp.appendChild(el('span','nada','Não respondeu.'));
+        p.appendChild(b);
+      });
+    } else {
+      // Fallback quando a config ainda não foi criada: mostra o jsonb cru.
+      p.appendChild(el('p', null, 'Editor de perguntas ainda não configurado. Abra ⚙️ pra criar/importar as perguntas.'));
+    }
+
+    // Perguntas arquivadas: chaves respondidas que não estão mais na config atual
+    var arquivadas = Object.keys(resp).filter(function(k){ return !chavesUsadas[k]; });
+    if(arquivadas.length){
+      var ba = bloco('Arquivadas', 'Respostas de perguntas que já não estão no formulário');
+      arquivadas.forEach(function(k){
+        var v = resp[k];
+        if(Array.isArray(v)){
+          if(v.length) extra(ba, k, v.join(' · '));
+        } else if(v != null && v !== ''){
+          extra(ba, k, String(v));
+        }
+      });
+      if(ba._resp.children.length) p.appendChild(ba);
+    }
+
+    // rodapé que só aparece no PDF
+    var rod = el('div','rodape-impressao');
+    rod.appendChild(document.createTextNode('Pré-anamnese respondida pela paciente em ' + dataBR(r.criado_em) + '.'));
+    rod.appendChild(document.createElement('br'));
+    rod.appendChild(document.createTextNode((CTX.assinatura ? CTX.assinatura + ' · ' : '') + 'Documento sob sigilo médico.'));
+    p.appendChild(rod);
+
+    $('#lista').style.display = 'none';
+    $('#ficha').classList.add('on');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  $('#btnVoltar').addEventListener('click', function(){
+    $('#ficha').classList.remove('on');
+    $('#lista').style.display = '';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  // ═══════════════════════ PDF ═══════════════════════
+  // window.print() + folha @media print. O navegador oferece "Salvar como
+  // PDF" e gera texto selecionável, melhor para prontuário do que uma
+  // imagem gerada por biblioteca, e sem dependência externa.
+  btnPdf.addEventListener('click', function(){
+    if(!atual) return;
+    var antes = document.title;
+    // o nome do arquivo sugerido pelo navegador vem do title
+    var limpo = (atual.nome || 'paciente').replace(/[^\wÀ-ÿ ]/g,'').trim().replace(/\s+/g,'-');
+    document.title = 'Pre-anamnese-' + limpo;
+    window.print();
+    setTimeout(function(){ document.title = antes; }, 500);
+  });
+
+  // ═══════════════════════════════════════════════════════════════════
+  // EDITOR DE PERGUNTAS (modal da engrenagem)
+  //   Trabalha sobre uma CÓPIA da config em memória (edState); só grava no
+  //   sistema (nova versão) quando clica "Salvar alterações".
+  //
+  //   Desenho em sanfona: cada tela do
+  //   formulário é um cartão fechado com número, título e um resumo em
+  //   linguagem simples. Abre uma por vez. Antes, as dez telas vinham
+  //   abertas de uma vez, numa lista plana, com rótulos técnicos.
+  //
+  //   Condicionais e "desmarca as outras" eram preservados mas só editáveis
+  //   na mão, por dev. Agora saem na interface, em português.
+  // ═══════════════════════════════════════════════════════════════════
+  var edState = null;    // clone da config sendo editada
+  var edOriginal = '';   // JSON do estado ao abrir, para saber se mexeu
+  var edAberta = null;   // id da tela aberta na sanfona (uma por vez)
+  var edStatus = $('#edStatus');
+  var edEtapas = $('#edEtapas');
+
+  // Esta lista tem que bater com o que renderCampo() sabe desenhar no
+  // formulário da paciente. Tipo que não existe lá vira pergunta sem
+  // nenhum jeito de responder, em silêncio, porque renderCampo devolve
+  // um fragmento vazio.
+  var TIPOS = [
+    { v:'escolha',        t:'Escolher entre opções' },
+    { v:'text',           t:'Resposta curta (uma linha)' },
+    { v:'textarea',       t:'Resposta longa (parágrafo)' },
+    { v:'text_numerado',  t:'Resposta curta numerada (1, 2, 3...)' },
+    { v:'data',           t:'Data' },
+    { v:'tel',            t:'Telefone' },
+    { v:'arquivos',       t:'Envio de arquivos' }
+  ];
+
+  // Campos que a ficha e a busca dependem: dá para renomear, não para remover.
+  var ESSENCIAIS = {
+    nome: 'é o nome que aparece na lista de respostas',
+    cpf:  'é o número que liga a resposta ao cadastro da paciente'
+  };
+
+  function ehEscolha(tipo){ return tipo === 'radio' || tipo === 'checkbox' || tipo === 'select'; }
+  function clonar(x){ return JSON.parse(JSON.stringify(x)); }
+  function novoId(prefix){ return (prefix||'p') + '_' + Date.now().toString(36) + Math.floor(Math.random()*999); }
+
+  function edStatusMsg(txt, cls){
+    edStatus.textContent = txt || 'Nenhuma alteração';
+    edStatus.className = 'ed-status' + (cls ? ' ' + cls : '');
+  }
+
+  // Compara com o estado de abertura: evita "salvar" sem mudança nenhuma
+  // e avisa antes de fechar perdendo trabalho.
+  function mudou(){
+    var sujo = JSON.stringify(edState) !== edOriginal;
+    edStatus.textContent = sujo ? 'Você tem alterações não salvas' : 'Nenhuma alteração';
+    edStatus.className = 'ed-status' + (sujo ? ' pendente' : '');
+    $('#edSalvar').disabled = !sujo;
+    $('#edRestaurar').disabled = !sujo;
+    return sujo;
+  }
+
+  // ── ícones ──
+  function svgEd(paths){
+    var s = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('stroke-linecap','round'); s.setAttribute('stroke-linejoin','round');
+    paths.forEach(function(d){ var p = document.createElementNS('http://www.w3.org/2000/svg','path'); p.setAttribute('d', d); s.appendChild(p); });
+    return s;
+  }
+  var ICO = {
+    cima:['M12 19V5','M6 11l6-6 6 6'], baixo:['M12 5v14','M6 13l6 6 6-6'], chevron:['M6 9l6 6 6-6'],
+    lixo:['M4 7h16','M10 11v6','M14 11v6','M6 7l1 13h10l1-13','M9 7V4h6v3']
+  };
+  function botaoIcone(ico, titulo, aoClicar, perigo){
+    var b = el('button', 'ed-icone' + (perigo ? ' perigo' : ''));
+    b.type = 'button'; b.title = titulo; b.setAttribute('aria-label', titulo);
+    b.appendChild(svgEd(ICO[ico]));
+    b.addEventListener('click', function(e){ e.stopPropagation(); aoClicar(); });
+    return b;
+  }
+
+  // ── peças de formulário do editor ──
+  function campoTexto(rotulo, ajuda, valor, aoMudar, opcoes){
+    opcoes = opcoes || {};
+    var w = el('div','ed-campo');
+    w.appendChild(el('label', null, rotulo));
+    if(ajuda) w.appendChild(el('div','ajuda', ajuda));
+    var inp = opcoes.longo ? el('textarea') : el('input');
+    if(!opcoes.longo) inp.type = 'text'; else inp.rows = 2;
+    inp.value = valor || '';
+    if(opcoes.placeholder) inp.placeholder = opcoes.placeholder;
+    inp.addEventListener('input', function(){
+      aoMudar(inp.value);
+      if(opcoes.aoDigitar) opcoes.aoDigitar(inp.value);
+      mudou();
+    });
+    w.appendChild(inp);
+    return w;
+  }
+
+  function caixaMarcar(rotulo, marcado, aoMudar){
+    var lb = el('label','ed-check');
+    var cb = el('input'); cb.type = 'checkbox'; cb.checked = !!marcado;
+    cb.addEventListener('change', function(){ aoMudar(cb.checked); mudou(); });
+    lb.appendChild(cb); lb.appendChild(document.createTextNode(rotulo));
+    return lb;
+  }
+
+  function chip(rotulo, marcado, aoMudar){
+    var lb = el('label','ed-chip' + (marcado ? ' on' : ''));
+    var cb = el('input'); cb.type = 'checkbox'; cb.checked = marcado;
+    cb.addEventListener('change', function(){ aoMudar(cb.checked); mudou(); edRenderizar(); });
+    lb.appendChild(cb); lb.appendChild(document.createTextNode(rotulo));
+    return lb;
+  }
+
+  function trocar(lista, a, b){
+    if(b < 0 || b >= lista.length) return;
+    var t = lista[a]; lista[a] = lista[b]; lista[b] = t;
+    mudou(); edRenderizar();
+  }
+
+  // Tira o campo extra quando nenhuma opção aponta mais para ele, senão
+  // sobraria lixo invisível no JSON.
+  function limparCondicional(etapa, chave){
+    if(!chave || !etapa.condicionais) return;
+    var usado = (etapa.campos||[]).some(function(c){
+      return (c.opcoes||[]).some(function(o){ return o.condicional === chave; });
+    });
+    if(!usado) delete etapa.condicionais[chave];
+  }
+
+  // ── abrir e fechar ──
+  function edAbrir(){
+    edState = clonar(configPerguntas || CTX.modelo);
+    edState.sucesso = edState.sucesso || {};
+    edState.pagina = edState.pagina || {};
+    edOriginal = JSON.stringify(edState);
+    edAberta = null;
+    edRenderizar();
+    mudou();
+    $('#modalEditor').classList.add('on');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function edFechar(){
+    if(mudou() && !confirm('Você tem alterações que ainda não foram salvas. Sair mesmo assim?\n\n(As alterações serão perdidas.)')) return;
+    $('#modalEditor').classList.remove('on');
+    document.body.style.overflow = '';
+  }
+
+  // ── resumo de uma tela, em linguagem de consultório ──
+  var NOME_TIPO = {
+    radio: 'Marca só uma',
+    select: 'Menu, marca só uma',
+    checkbox: 'Marca várias',
+    text: 'Resposta curta',
+    textarea: 'Resposta longa',
+    text_numerado: 'Respostas numeradas',
+    data: 'Data',
+    tel: 'Telefone',
+    arquivos: 'Envio de arquivos',
+    cpf: 'CPF'
+  };
+
+  function resumoTela(e){
+    if(e.tipo === 'dados_pessoais') return (e.campos||[]).length + ' campos de identificação';
+    if(e.tipo === 'revisao') return 'Última tela: a paciente confere tudo antes de enviar';
+    var c = (e.campos||[])[0];
+    if(!c) return 'Sem resposta configurada';
+    var t = NOME_TIPO[c.tipo] || c.tipo;
+    if(ehEscolha(c.tipo)) t += ' · ' + (c.opcoes||[]).length + ' opções';
+    if(c.tipo === 'arquivos') t += ' · ' + (c.categorias||[]).length + ' tipos';
+    if((e.campos||[]).length > 1) t += ' · +' + (e.campos.length - 1) + ' campo';
+    if(e.diagrama) t += ' · com diagrama';
+    return (e.num ? e.num + ' · ' : '') + t;
+  }
+
+  function edRenderizar(){
+    edEtapas.textContent = '';
+    var perguntas = 0;
+    (edState.etapas || []).forEach(function(etapa, idx){
+      if(etapa.tipo === 'pergunta') perguntas++;
+      edEtapas.appendChild(edTela(etapa, idx, etapa.tipo === 'pergunta' ? perguntas : null));
+    });
+    edEtapas.appendChild(edTelaSucesso());
+    edEtapas.appendChild(edTelaPagina());
+  }
+
+  function cabecalho(chave, numero, titulo, meta, botoes){
+    var cab = el('div','ed-cab');
+    cab.appendChild(el('span','ed-num', numero));
+    var txt = el('div','ed-cab-txt');
+    var t = el('div','ed-cab-titulo', titulo); txt.appendChild(t);
+    txt.appendChild(el('div','ed-cab-meta', meta));
+    cab.appendChild(txt);
+    (botoes||[]).forEach(function(b){ cab.appendChild(b); });
+    var abrir = el('span','ed-abrir');
+    abrir.appendChild(el('span','ed-abrir-txt', edAberta === chave ? 'Fechar' : 'Editar'));
+    abrir.appendChild(svgEd(ICO.chevron));
+    cab.appendChild(abrir);
+    cab.addEventListener('click', function(){
+      edAberta = (edAberta === chave) ? null : chave;
+      edRenderizar();
+      var aberta = $('.ed-tela.aberta');
+      if(aberta) aberta.scrollIntoView({ behavior:'smooth', block:'nearest' });
+    });
+    cab._titulo = t;
+    return cab;
+  }
+
+  function edTela(etapa, idx, nPergunta){
+    var box = el('div','ed-tela' + (edAberta === etapa.id ? ' aberta' : ''));
+    var numero = etapa.tipo === 'dados_pessoais' ? '✎' : etapa.tipo === 'revisao' ? '✓' : String(nPergunta);
+    var titulo = etapa.tipo === 'pergunta' ? (etapa.label || 'Pergunta sem texto') : (etapa.titulo || '');
+    var botoes = [];
+    if(etapa.tipo === 'pergunta'){
+      var anterior = edState.etapas[idx-1], proxima = edState.etapas[idx+1];
+      var bc = botaoIcone('cima', 'Subir esta pergunta', function(){ edMover(idx, -1); });
+      bc.disabled = !anterior || anterior.tipo !== 'pergunta';
+      var bb = botaoIcone('baixo', 'Descer esta pergunta', function(){ edMover(idx, 1); });
+      bb.disabled = !proxima || proxima.tipo !== 'pergunta';
+      botoes = [bc, bb];
+    }
+    var cab = cabecalho(etapa.id, numero, titulo, resumoTela(etapa), botoes);
+    box.appendChild(cab);
+    if(edAberta !== etapa.id) return box;
+
+    var corpo = el('div','ed-corpo');
+    var atualizaTitulo = function(v){ cab._titulo.textContent = v || (etapa.tipo === 'pergunta' ? 'Pergunta sem texto' : ''); };
+
+    if(etapa.tipo === 'pergunta'){
+      corpo.appendChild(campoTexto('Pergunta', 'O texto principal, em destaque na tela.', etapa.label,
+        function(v){ etapa.label = v; }, { longo:true, aoDigitar:atualizaTitulo }));
+      corpo.appendChild(campoTexto('Explicação (opcional)',
+        'Aparece menor, logo abaixo da pergunta. Ex.: "Marque tudo o que se aplica."', etapa.help,
+        function(v){ etapa.help = v; }));
+      corpo.appendChild(campoTexto('Numeração (opcional)',
+        'Aparece pequena, acima da pergunta, para a paciente saber onde está.', etapa.num,
+        function(v){ etapa.num = v; }, { placeholder:'Ex.: Pergunta 03' }));
+
+      (etapa.campos||[]).forEach(function(campo, cIdx){ corpo.appendChild(edResposta(etapa, campo, cIdx)); });
+
+      corpo.appendChild(caixaMarcar('Mostrar o diagrama anatômico nesta pergunta', !!etapa.diagrama,
+        function(v){ if(v) etapa.diagrama = 'vulva'; else delete etapa.diagrama; edRenderizar(); }));
+
+      var add = el('button','ed-add','+ Adicionar outro campo nesta tela'); add.type = 'button';
+      add.addEventListener('click', function(){
+        etapa.campos = etapa.campos || [];
+        etapa.campos.push({ id:novoId('c'), tipo:'text', label:'', placeholder:'' });
+        mudou(); edRenderizar();
+      });
+      corpo.appendChild(add);
+
+      var rod = el('div','ed-rodape-tela');
+      var rm = el('button','ed-remover','Remover esta pergunta'); rm.type = 'button';
+      rm.addEventListener('click', function(){
+        if(!confirm('Remover a pergunta "' + (etapa.label || 'sem texto') + '"?\n\nAs respostas que já chegaram continuam guardadas na ficha de cada paciente.')) return;
+        edState.etapas.splice(idx, 1); edAberta = null; mudou(); edRenderizar();
+      });
+      rod.appendChild(rm);
+      corpo.appendChild(rod);
+    }
+    else if(etapa.tipo === 'dados_pessoais'){
+      corpo.appendChild(campoTexto('Título da tela', null, etapa.titulo, function(v){ etapa.titulo = v; }, { aoDigitar:atualizaTitulo }));
+      (etapa.campos||[]).forEach(function(campo, cIdx){ corpo.appendChild(edResposta(etapa, campo, cIdx)); });
+      var add2 = el('button','ed-add','+ Adicionar campo'); add2.type = 'button';
+      add2.addEventListener('click', function(){
+        etapa.campos = etapa.campos || [];
+        etapa.campos.push({ id:novoId('c'), tipo:'text', label:'', placeholder:'' });
+        mudou(); edRenderizar();
+      });
+      corpo.appendChild(add2);
+    }
+    else if(etapa.tipo === 'revisao'){
+      corpo.appendChild(campoTexto('Título da tela', null, etapa.titulo, function(v){ etapa.titulo = v; }, { aoDigitar:atualizaTitulo }));
+      corpo.appendChild(campoTexto('Texto abaixo do título', null, etapa.subtitulo, function(v){ etapa.subtitulo = v; }, { longo:true }));
+      corpo.appendChild(campoTexto('Aviso de sigilo', 'Aparece num quadro com cadeado, antes do botão de enviar.', etapa.sigilo, function(v){ etapa.sigilo = v; }, { longo:true }));
+    }
+
+    corpo.appendChild(campoTexto('Texto do botão', null, etapa.acao,
+      function(v){ etapa.acao = v; }, { placeholder: etapa.tipo === 'revisao' ? 'Enviar formulário' : 'Continuar' }));
+
+    box.appendChild(corpo);
+    return box;
+  }
+
+  function edTelaSucesso(){
+    var s = edState.sucesso;
+    var box = el('div','ed-tela' + (edAberta === '_sucesso' ? ' aberta' : ''));
+    var cab = cabecalho('_sucesso', '♡', s.titulo || 'Mensagem de agradecimento', 'Aparece depois que a paciente envia', []);
+    box.appendChild(cab);
+    if(edAberta !== '_sucesso') return box;
+    var corpo = el('div','ed-corpo');
+    corpo.appendChild(campoTexto('Título', null, s.titulo, function(v){ s.titulo = v; },
+      { aoDigitar:function(v){ cab._titulo.textContent = v || 'Mensagem de agradecimento'; } }));
+    corpo.appendChild(campoTexto('Mensagem', 'Cada linha nova vira uma quebra de linha na tela.', s.texto, function(v){ s.texto = v; }, { longo:true }));
+    corpo.appendChild(campoTexto('Despedida', null, s.assinatura, function(v){ s.assinatura = v; }, { placeholder:'Até breve.' }));
+    box.appendChild(corpo);
+    return box;
+  }
+
+  // Texto de abertura e rodapé do formulário (no legado eram fixos no HTML).
+  function edTelaPagina(){
+    var g = edState.pagina;
+    var box = el('div','ed-tela' + (edAberta === '_pagina' ? ' aberta' : ''));
+    var cab = cabecalho('_pagina', '¶', 'Cabeçalho e rodapé', 'Texto do topo e linha do pé do formulário', []);
+    box.appendChild(cab);
+    if(edAberta !== '_pagina') return box;
+    var corpo = el('div','ed-corpo');
+    corpo.appendChild(campoTexto('Texto de abertura', 'Aparece abaixo do título, no topo do formulário. Cada linha nova vira uma quebra de linha.', g.intro, function(v){ g.intro = v; }, { longo:true }));
+    corpo.appendChild(campoTexto('Rodapé', 'Ex.: registro profissional. Aparece no pé do formulário, desta tela e do PDF.', g.rodape, function(v){ g.rodape = v; }));
+    corpo.appendChild(campoTexto('Site da clínica', 'Endereço completo, começando com https://. Em branco, não aparece.', g.site, function(v){ g.site = v; }, { placeholder:'https://' }));
+    box.appendChild(corpo);
+    return box;
+  }
+
+  // ── um campo de resposta: tipo, opções ou texto de exemplo ──
+  function edResposta(etapa, campo, cIdx){
+    var w = el('div','ed-resposta');
+    var essencial = ESSENCIAIS[campo.id];
+    var topo = el('div','ed-resposta-topo');
+
+    if(etapa.tipo === 'dados_pessoais' || (etapa.campos||[]).length > 1 || campo.label){
+      topo.appendChild(campoTexto(etapa.tipo === 'dados_pessoais' ? 'Nome do campo' : 'Título deste campo (opcional)',
+        null, campo.label, function(v){ campo.label = v; }));
+    }
+
+    var wt = el('div','ed-campo');
+    wt.appendChild(el('label', null, 'Tipo de resposta'));
+    var sel = el('select');
+    TIPOS.forEach(function(x){
+      var op = el('option', null, x.t); op.value = x.v;
+      if(campo.tipo === x.v || (x.v === 'escolha' && ehEscolha(campo.tipo))) op.selected = true;
+      sel.appendChild(op);
+    });
+    if(essencial) sel.disabled = true;
+    sel.addEventListener('change', function(){
+      campo.tipo = sel.value === 'escolha' ? 'radio' : sel.value;
+      if(ehEscolha(campo.tipo) && !(campo.opcoes||[]).length) campo.opcoes = [{ valor:'Opção 1' }, { valor:'Opção 2' }];
+      if(campo.tipo === 'arquivos' && !(campo.categorias||[]).length){
+        campo.categorias = [{ id:novoId('a'), label:'Arquivos', aceita:'image/*,application/pdf' }];
+      }
+      mudou(); edRenderizar();
+    });
+    wt.appendChild(sel);
+    topo.appendChild(wt);
+    w.appendChild(topo);
+
+    if(ehEscolha(campo.tipo)){
+      w.appendChild(edQuantas(campo));
+      w.appendChild(edOpcoes(etapa, campo));
+      w.appendChild(caixaMarcar('Mostrar as opções em duas colunas', campo.colunas === 2,
+        function(v){ if(v) campo.colunas = 2; else delete campo.colunas; }));
+    } else if(campo.tipo === 'arquivos'){
+      w.appendChild(edCategorias(campo));
+    } else if(campo.tipo === 'data'){
+      w.appendChild(el('span','ed-trava','A paciente escolhe a data no calendário do próprio aparelho.'));
+    } else {
+      w.appendChild(campoTexto('Texto de exemplo dentro do campo (opcional)',
+        'Aparece clarinho dentro do campo e some quando a paciente começa a digitar.',
+        campo.placeholder, function(v){ campo.placeholder = v; }));
+    }
+
+    if(essencial){
+      w.appendChild(el('span','ed-trava','Campo essencial: ' + essencial + '. Dá para mudar o nome, não para remover.'));
+    } else {
+      var linha = el('div'); linha.style.cssText = 'display:flex;align-items:center;gap:12px;flex-wrap:wrap';
+      if(campo.tipo !== 'arquivos'){
+        linha.appendChild(caixaMarcar('Resposta obrigatória (não deixa avançar sem responder)', campo.required,
+          function(v){ if(v) campo.required = true; else delete campo.required; }));
+      }
+      if((etapa.campos||[]).length > 1 || etapa.tipo === 'dados_pessoais'){
+        var rm = el('button','ed-remover ed-remover-campo','Remover este campo'); rm.type = 'button';
+        rm.addEventListener('click', function(){
+          if(!confirm('Remover este campo da tela?')) return;
+          (campo.opcoes||[]).forEach(function(o){ limparCondicional(etapa, o.condicional); });
+          etapa.campos.splice(cIdx, 1); mudou(); edRenderizar();
+        });
+        linha.appendChild(rm);
+      }
+      w.appendChild(linha);
+    }
+    return w;
+  }
+
+  // ── "Quantas opções a paciente pode marcar?" troca radio por checkbox
+  //    por baixo, mantendo as opções. "Desmarca as outras" só existe com
+  //    várias, então as marcas somem ao voltar para "só uma". ──
+  function edQuantas(campo){
+    var box = el('div','ed-quantas');
+    box.appendChild(el('div','ed-opcs-titulo','Quantas opções a paciente pode marcar?'));
+    var seg = el('div','ed-seg');
+    [
+      { v:'uma',    t:'Só uma',  d:'Ex.: Sim / Não' },
+      { v:'varias', t:'Várias',  d:'Ex.: marcar todos os incômodos' }
+    ].forEach(function(o){
+      var atualV = campo.tipo === 'checkbox' ? 'varias' : 'uma';
+      var b = el('button','ed-seg-op' + (atualV === o.v ? ' on' : ''));
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(atualV === o.v));
+      b.appendChild(el('b', null, o.t));
+      b.appendChild(el('span', null, o.d));
+      b.addEventListener('click', function(){
+        if(o.v === 'varias'){ campo.tipo = 'checkbox'; }
+        else {
+          campo.tipo = 'radio';
+          (campo.opcoes||[]).forEach(function(op){ delete op.exclusivo; });
+        }
+        mudou(); edRenderizar();
+      });
+      seg.appendChild(b);
+    });
+    box.appendChild(seg);
+    // Com "só uma" ainda dá para escolher a aparência. Com "várias" não
+    // existe menu suspenso que marque mais de um, então some.
+    if(campo.tipo !== 'checkbox'){
+      var est = el('div','ed-estilo');
+      est.appendChild(document.createTextNode('Aparência: '));
+      [{ v:'radio', t:'botões lado a lado' }, { v:'select', t:'menu suspenso' }].forEach(function(o){
+        var lb = el('label','ed-chip' + (campo.tipo === o.v ? ' on' : ''));
+        var r = el('input'); r.type = 'radio'; r.name = 'estilo_' + campo.id; r.checked = campo.tipo === o.v;
+        r.addEventListener('change', function(){ campo.tipo = o.v; mudou(); edRenderizar(); });
+        lb.appendChild(r); lb.appendChild(document.createTextNode(o.t));
+        est.appendChild(lb);
+      });
+      box.appendChild(est);
+    }
+    return box;
+  }
+
+  // ── opções, com "pede um detalhe" e "desmarca as outras" ──
+  function edOpcoes(etapa, campo){
+    var box = el('div','ed-opcs');
+    box.appendChild(el('div','ed-opcs-titulo','Opções que a paciente pode escolher'));
+    var jaMostrado = {};
+    (campo.opcoes||[]).forEach(function(op, i){
+      var item = el('div','ed-opc');
+      var linha = el('div','ed-opc-linha');
+      var inp = el('input'); inp.type = 'text'; inp.value = op.valor || ''; inp.placeholder = 'Texto da opção';
+      inp.addEventListener('input', function(){ op.valor = inp.value; mudou(); });
+      linha.appendChild(inp);
+      var c = botaoIcone('cima', 'Subir opção', function(){ trocar(campo.opcoes, i, i-1); }); c.disabled = i === 0;
+      var b = botaoIcone('baixo', 'Descer opção', function(){ trocar(campo.opcoes, i, i+1); }); b.disabled = i === campo.opcoes.length - 1;
+      var x = botaoIcone('lixo', 'Remover opção', function(){
+        if(campo.opcoes.length <= 1){ alert('A pergunta precisa de pelo menos uma opção.'); return; }
+        var chave = op.condicional;
+        campo.opcoes.splice(i, 1);
+        limparCondicional(etapa, chave);
+        mudou(); edRenderizar();
+      }, true);
+      linha.appendChild(c); linha.appendChild(b); linha.appendChild(x);
+      item.appendChild(linha);
+
+      var flags = el('div','ed-opc-flags');
+      flags.appendChild(chip('Ao escolher, pede um detalhe', !!op.condicional, function(on){
+        if(on){
+          var chave = novoId('extra');
+          op.condicional = chave;
+          etapa.condicionais = etapa.condicionais || {};
+          etapa.condicionais[chave] = { id:chave, tipo:'text', label:'Conte um pouco mais', placeholder:'' };
+        } else {
+          var antiga = op.condicional; delete op.condicional; limparCondicional(etapa, antiga);
+        }
+      }));
+      if(campo.tipo === 'checkbox'){
+        flags.appendChild(chip('Desmarca as outras (ex.: "Nunca realizei")', !!op.exclusivo, function(on){
+          if(on) op.exclusivo = true; else delete op.exclusivo;
+        }));
+      }
+      item.appendChild(flags);
+
+      var extra = op.condicional && etapa.condicionais && etapa.condicionais[op.condicional];
+      if(extra){
+        var ex = el('div','ed-extra');
+        if(jaMostrado[op.condicional]){
+          ex.appendChild(el('div','ed-extra-nota','Abre o mesmo detalhe da opção "' + jaMostrado[op.condicional] + '".'));
+        } else {
+          jaMostrado[op.condicional] = op.valor;
+          ex.appendChild(campoTexto('O que perguntar quando escolher esta opção', null, extra.label, function(v){ extra.label = v; }));
+          if(ehEscolha(extra.tipo)){
+            ex.appendChild(el('div','ajuda','Opções desse detalhe: ' + (extra.opcoes||[]).map(function(o){ return o.valor; }).join(', ')));
+          } else {
+            ex.appendChild(campoTexto('Texto de exemplo (opcional)', null, extra.placeholder, function(v){ extra.placeholder = v; }));
+          }
+        }
+        item.appendChild(ex);
+      }
+      box.appendChild(item);
+    });
+
+    var add = el('button','ed-add','+ Adicionar opção'); add.type = 'button';
+    add.addEventListener('click', function(){
+      campo.opcoes = campo.opcoes || [];
+      campo.opcoes.push({ valor:'' });
+      mudou(); edRenderizar();
+      var inputs = document.querySelectorAll('.ed-tela.aberta .ed-opc input[type="text"]');
+      if(inputs.length) inputs[inputs.length - 1].focus();
+    });
+    box.appendChild(add);
+    return box;
+  }
+
+  // ── categorias de arquivo: "Exames", "Fotos", cada uma com o que aceita ──
+  function edCategorias(campo){
+    var box = el('div','ed-opcs');
+    box.appendChild(el('div','ed-opcs-titulo','Tipos de arquivo que a paciente pode enviar'));
+    (campo.categorias||[]).forEach(function(cat, i){
+      var item = el('div','ed-opc');
+      var linha = el('div','ed-opc-linha');
+      var inp = el('input'); inp.type = 'text'; inp.value = cat.label || ''; inp.placeholder = 'Ex.: Exames';
+      inp.addEventListener('input', function(){ cat.label = inp.value; mudou(); });
+      linha.appendChild(inp);
+      var x = botaoIcone('lixo', 'Remover este tipo', function(){
+        if(campo.categorias.length <= 1){ alert('Precisa de pelo menos um tipo de arquivo.'); return; }
+        campo.categorias.splice(i, 1); mudou(); edRenderizar();
+      }, true);
+      linha.appendChild(x);
+      item.appendChild(linha);
+
+      var flags = el('div','ed-opc-flags');
+      [
+        { v:'image/*,application/pdf', t:'Fotos e PDF' },
+        { v:'image/*',                 t:'Só fotos' },
+        { v:'image/*,video/*,application/pdf', t:'Fotos, vídeo e PDF' }
+      ].forEach(function(o){
+        var lb = el('label','ed-chip' + (cat.aceita === o.v ? ' on' : ''));
+        var r = el('input'); r.type = 'radio'; r.name = 'aceita_' + (cat.id || i);
+        r.checked = cat.aceita === o.v;
+        r.addEventListener('change', function(){ cat.aceita = o.v; mudou(); edRenderizar(); });
+        lb.appendChild(r); lb.appendChild(document.createTextNode(o.t));
+        flags.appendChild(lb);
+      });
+      item.appendChild(flags);
+      box.appendChild(item);
+    });
+    var add = el('button','ed-add','+ Adicionar tipo de arquivo'); add.type = 'button';
+    add.addEventListener('click', function(){
+      campo.categorias = campo.categorias || [];
+      campo.categorias.push({ id:novoId('a'), label:'', aceita:'image/*,application/pdf' });
+      mudou(); edRenderizar();
+    });
+    box.appendChild(add);
+    box.appendChild(el('span','ed-trava','Cada arquivo pode ter até 50 MB. A paciente envia na hora que escolhe, antes de mandar o formulário.'));
+    return box;
+  }
+
+  function edMover(idx, delta){
+    var alvo = idx + delta;
+    if(alvo < 0 || alvo >= edState.etapas.length) return;
+    var tmp = edState.etapas[idx];
+    edState.etapas[idx] = edState.etapas[alvo];
+    edState.etapas[alvo] = tmp;
+    mudou(); edRenderizar();
+  }
+
+  $('#edNovaEtapa').addEventListener('click', function(){
+    // Entra antes da revisão, que é sempre a última tela da paciente.
+    var nova = {
+      id: novoId('p'),
+      tipo: 'pergunta',
+      num: '',
+      label: '',
+      acao: 'Continuar',
+      campos: [{ id: novoId('c'), tipo: 'checkbox', label: '', opcoes: [{valor:'Opção 1'},{valor:'Opção 2'}] }]
+    };
+    var idxRev = -1;
+    (edState.etapas || []).forEach(function(e, i){ if(e.tipo === 'revisao' && idxRev === -1) idxRev = i; });
+    if(idxRev >= 0) edState.etapas.splice(idxRev, 0, nova);
+    else edState.etapas.push(nova);
+    edAberta = nova.id;          // já abre para digitar a pergunta
+    mudou();
+    edRenderizar();
+    setTimeout(function(){
+      var aberta = $('.ed-tela.aberta');
+      if(aberta){
+        aberta.scrollIntoView({ behavior:'smooth', block:'center' });
+        var primeiro = aberta.querySelector('textarea, input[type="text"]');
+        if(primeiro) primeiro.focus();
+      }
+    }, 60);
+  });
+
+  $('#edSalvar').addEventListener('click', function(){
+    var btn = this;
+    btn.disabled = true;
+    edStatusMsg('Salvando...');
+    api('config.salvar', { dados: edState }).then(function(){
+      btn.disabled = false;
+      configPerguntas = clonar(edState);
+      edOriginal = JSON.stringify(edState);   // zera o "tem alteração não salva"
+      $('#edSalvar').disabled = true;
+      $('#edRestaurar').disabled = true;
+      edStatusMsg('✓ Salvo. A paciente já vê as alterações.', 'ok');
+      // Se estava vendo uma ficha, re-renderiza pra refletir nova config
+      if(atual) desenharFicha(atual);
+    }).catch(function(e){
+      btn.disabled = false;
+      edStatusMsg('Erro: ' + e.message, 'erro');
+    });
+  });
+
+  $('#edRestaurar').addEventListener('click', function(){
+    if(!confirm('Descartar todas as alterações locais e voltar ao último salvo?')) return;
+    edAbrir();
+    edStatusMsg('Descartado. Editor recarregado.');
+  });
+
+  $('#edFechar').addEventListener('click', edFechar);
+  $('#modalEditor').addEventListener('click', function(e){
+    if(e.target === this) edFechar();  // click no fundo escuro fecha
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape' && $('#modalEditor').classList.contains('on')) edFechar();
+  });
+
+  var btnConfig = $('#btnConfig');
+  if(btnConfig) btnConfig.addEventListener('click', edAbrir);
+
+  carregar();
+})();
+</script>
+
+</body>
+</html>

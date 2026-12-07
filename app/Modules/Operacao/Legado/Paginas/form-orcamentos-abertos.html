@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+%%CABECALHO%%
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="%%COR%%">
+<title>Orçamentos em Aberto · %%MARCA_CURTA%%</title>
+<link rel="stylesheet" href="shared/fonts.css?v=1">
+<link rel="stylesheet" href="shared/form-style.css?v=9">
+<script src="shared/operacao.js?v=126"></script>
+<script src="shared/searchable-select.js?v=7"></script>
+<script src="shared/edit-modal.js?v=3"></script>
+<script src="shared/month-filter.js?v=1"></script>
+<style>
+  .container-wide{max-width:1100px;margin:0 auto;padding:40px 24px 80px}
+  h2{font-family:var(--serif);font-size:30px;font-weight:600;color:var(--white);margin-bottom:6px;letter-spacing:.005em}
+  .lead{font-size:14px;color:var(--muted);margin-bottom:28px}
+  .orc-toolbar{display:flex;align-items:end;gap:14px;margin-bottom:18px;flex-wrap:wrap}
+  .orc-search{display:flex;flex-direction:column;min-width:220px;max-width:320px;flex:1}
+  .orc-search label{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600;margin-bottom:4px}
+  .orc-search input{width:100%;padding:9px 12px;background:#fff;border:1px solid var(--card-border);border-radius:8px;color:var(--white);font-family:inherit;font-size:13px;outline:none}
+  .orc-search input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(155,81,76,.12)}
+  .orc-summary{font-size:12px;color:var(--muted);align-self:center;margin-left:auto}
+  .orc-summary strong{color:var(--gold);font-size:14px}
+  .btn-recarregar{background:transparent;border:1px solid var(--card-border);color:var(--muted);padding:9px 14px;border-radius:8px;font-family:inherit;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;transition:all .15s;align-self:center}
+  .btn-recarregar:hover{border-color:var(--gold);color:var(--gold)}
+
+  /* Lista — grid com gap maior, separando valor de data */
+  .orc-list{display:flex;flex-direction:column;gap:10px}
+  .orc-row{background:#fff;border:1px solid var(--card-border);border-radius:12px;padding:18px 22px;display:grid;grid-template-columns:2fr 1.4fr 130px 120px auto;gap:24px;align-items:center;box-shadow:0 1px 2px rgba(0,0,0,.03);transition:border-color .15s,box-shadow .15s}
+  .orc-row:hover{border-color:var(--gold-light);box-shadow:0 6px 18px rgba(155,81,76,.08)}
+  .orc-paciente{font-weight:600;color:var(--white);font-size:15px}
+  .orc-paciente small{display:block;font-size:11px;color:var(--muted);font-weight:400;margin-top:3px;letter-spacing:.04em;text-transform:uppercase}
+  .orc-cat{font-size:13px;color:var(--text)}
+  .orc-cat .cat-tag{display:inline-block;background:var(--card-bg);color:var(--gold);font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:6px;margin-bottom:4px}
+  .orc-cat .sub{display:block;font-size:12px;color:var(--text);margin-top:2px}
+  .orc-valor{color:var(--gold);font-weight:600;font-size:15px;text-align:right;white-space:nowrap}
+  .orc-data{font-size:12px;color:var(--muted);white-space:nowrap;text-align:center}
+  .orc-acoes{display:flex;gap:6px}
+  .btn-acao{padding:8px 12px;border-radius:8px;font-family:inherit;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;cursor:pointer;transition:all .15s;border:1px solid;white-space:nowrap}
+  .btn-fechar{background:rgba(46,204,113,.08);border-color:var(--success);color:var(--success)}
+  .btn-fechar:hover{background:var(--success);color:#fff}
+  .btn-perder{background:rgba(231,76,60,.08);border-color:var(--danger);color:var(--danger)}
+  .btn-perder:hover{background:var(--danger);color:#fff}
+  .btn-acao:disabled{opacity:.5;cursor:wait}
+
+  .estado-vazio{background:#fff;border:1px dashed var(--card-border);border-radius:12px;padding:50px 30px;text-align:center;color:var(--muted)}
+  .estado-vazio strong{color:var(--gold);font-size:18px;display:block;margin-bottom:8px;font-family:var(--serif)}
+  .estado-vazio a{color:var(--gold);text-decoration:underline}
+
+  @media(max-width:880px){
+    .orc-row{grid-template-columns:1fr;gap:8px;padding:16px}
+    .orc-valor{text-align:left}
+    .orc-acoes{margin-top:6px}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a href="index.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title">
+    <strong>Orçamentos em Aberto</strong>
+    <small>Negociações pendentes</small>
+  </div>
+  <div class="topbar-op">Logada: <strong id="opNome">—</strong></div>
+</header>
+
+<div class="container-wide">
+  <div class="acesso-bloqueado" id="acessoBloqueado" style="display:none">
+    <h2>Acesso restrito</h2>
+    <p>Você precisa entrar pelo <a href="index.html">painel principal</a> primeiro.</p>
+  </div>
+
+  <div id="formWrap">
+    <h2>Orçamentos</h2>
+    <p class="lead">Alternar entre <strong style="color:#8a5d1a">Em aberto</strong> (marcar Fechado/Perdido), <strong style="color:var(--success)">Fechados</strong> ou <strong style="color:var(--danger)">Perdidos</strong>.</p>
+
+    <div style="display:inline-flex;background:#f0ede9;border-radius:8px;padding:2px;gap:2px;margin-bottom:14px" id="statusTabs">
+      <button type="button" data-status="Negociação em aberto" class="orc-status-tab active">Em aberto</button>
+      <button type="button" data-status="Fechado" class="orc-status-tab">Fechados</button>
+      <button type="button" data-status="Perdido" class="orc-status-tab">Perdidos</button>
+      <button type="button" data-status="Cancelado" class="orc-status-tab">Cancelados</button>
+    </div>
+    <style>
+      .orc-status-tab{background:transparent;border:0;padding:8px 16px;font-size:12px;color:var(--muted);font-family:inherit;cursor:pointer;border-radius:6px;font-weight:600;letter-spacing:.04em;transition:all .15s;white-space:nowrap;text-transform:uppercase}
+      .orc-status-tab.active{background:#fff;color:var(--gold);box-shadow:0 1px 3px rgba(0,0,0,.06);font-weight:700}
+      .orc-status-tab:hover:not(.active){color:var(--gold)}
+    </style>
+
+    <div class="orc-toolbar">
+      <div id="filtroData"></div>
+      <div class="orc-search">
+        <label for="filtroBusca">Buscar</label>
+        <input type="text" id="filtroBusca" placeholder="Nome ou tipo de serviço…">
+      </div>
+      <div class="orc-summary" id="resumo">Carregando…</div>
+      <button type="button" class="btn-recarregar" id="btnRecarregar">↻ Recarregar</button>
+    </div>
+
+    <div id="conteudoWrap">
+      <div class="estado-vazio">
+        <strong>Buscando orçamentos…</strong>
+        <span>Lendo da aba Orçamentos da planilha Operacional.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SESSÃO
+// ═══════════════════════════════════════════════════════════════════════════
+var op = Op.getOperadorAtual();
+if (!op.hash || !op.nome) {
+  document.getElementById('acessoBloqueado').style.display = 'block';
+  document.getElementById('formWrap').style.display = 'none';
+} else {
+  document.getElementById('opNome').textContent = op.nome;
+  Op.gateAcesso('orcamentos_abertos');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ESTADO LOCAL
+// ═══════════════════════════════════════════════════════════════════════════
+var todosOrcamentos = [];
+var filtroAtual = '';
+var mesAtual = null;
+var monthFilter = null;
+var statusAtual = 'Negociação em aberto'; // default aba "Em aberto"
+
+// Helper: cria estado-vazio com título + subtítulo, retorna o elemento
+function makeEstadoVazio(titulo, sub) {
+  var box = document.createElement('div');
+  box.className = 'estado-vazio';
+  var t = document.createElement('strong');
+  t.textContent = titulo;
+  box.appendChild(t);
+  var s = document.createElement('span');
+  s.textContent = sub;
+  box.appendChild(s);
+  return box;
+}
+
+function limpar(el) {
+  while (el.firstChild) el.removeChild(el.firstChild);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// CARREGAR LISTA — defensivo: se backend não tem listarOrcamentosAbertos,
+// cai pro mock ou mostra estado de erro útil
+// ═══════════════════════════════════════════════════════════════════════════
+async function carregar() {
+  var wrap = document.getElementById('conteudoWrap');
+  limpar(wrap);
+  wrap.appendChild(makeEstadoVazio('Buscando orçamentos…', 'Lendo da aba Orçamentos.'));
+  document.getElementById('resumo').textContent = 'Carregando…';
+
+  try {
+    // Carrega TODOS os status de uma vez — filtragem por aba fica no cliente,
+    // e busca por nome/tipo passa a ser global (encontra em qualquer status).
+    var res = await Op.callApi('listarOrcamentosAbertos', { status: 'all' });
+    todosOrcamentos = (res && res.orcamentos) || [];
+    if (monthFilter) monthFilter.setDatas(todosOrcamentos.map(function(o) { return o.data; }));
+    if (res && res.simulado) {
+      Op.toast('Mostrando dados simulados (backend offline)', 'aviso');
+    }
+    renderizar();
+  } catch (err) {
+    todosOrcamentos = [];
+    limpar(wrap);
+    wrap.appendChild(makeEstadoVazio(
+      'Não consegui buscar',
+      err.message + ' — pode ser que a ação listarOrcamentosAbertos ainda não exista no backend.'
+    ));
+    document.getElementById('resumo').textContent = '—';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// RENDER — re-renderiza a partir do estado todosOrcamentos + filtroAtual
+// ═══════════════════════════════════════════════════════════════════════════
+function renderizar() {
+  var wrap = document.getElementById('conteudoWrap');
+  limpar(wrap);
+
+  // Enquanto a busca está preenchida, ignora o filtro de aba (procura global
+  // em todos os status). Sem busca, respeita a aba atual.
+  var buscandoGlobal = !!filtroAtual;
+  var visiveis = todosOrcamentos.filter(function (o) {
+    if (filtroAtual) {
+      var f = Op.normalizar(filtroAtual);
+      var matchBusca = Op.normalizar(o.nome).indexOf(f) >= 0 ||
+                       Op.normalizar(o.tipo || '').indexOf(f) >= 0 ||
+                       Op.normalizar(o.categoria || '').indexOf(f) >= 0;
+      if (!matchBusca) return false;
+    } else {
+      if (o.status !== statusAtual) return false;
+    }
+    if (!Op.monthFilter.dataNoMes(o.data, mesAtual)) return false;
+    return true;
+  });
+
+  var totalValor = visiveis.reduce(function (s, o) { return s + (Number(o.valor) || 0); }, 0);
+  var resumo = document.getElementById('resumo');
+  limpar(resumo);
+  var spanNum = document.createElement('strong');
+  spanNum.textContent = String(visiveis.length);
+  resumo.appendChild(spanNum);
+  var rotuloStatus = buscandoGlobal ? ' resultado(s) · '
+                   : statusAtual === 'Negociação em aberto' ? ' em aberto · '
+                   : statusAtual === 'Fechado' ? ' fechados · '
+                   : statusAtual === 'Cancelado' ? ' cancelados · '
+                   : ' perdidos · ';
+  resumo.appendChild(document.createTextNode(rotuloStatus));
+  var spanVal = document.createElement('strong');
+  spanVal.textContent = Op.fmtMoeda(totalValor);
+  resumo.appendChild(spanVal);
+  resumo.appendChild(document.createTextNode(' total'));
+
+  if (visiveis.length === 0) {
+    if (todosOrcamentos.length === 0) {
+      var vazioTit = statusAtual === 'Negociação em aberto' ? 'Nenhum orçamento em aberto'
+                   : statusAtual === 'Fechado' ? 'Nenhum orçamento fechado' : 'Nenhum orçamento perdido';
+      wrap.appendChild(makeEstadoVazio(vazioTit, 'Alterne a aba acima pra ver outros status.'));
+    } else {
+      wrap.appendChild(makeEstadoVazio('Nenhum resultado pro filtro', 'Tente outro termo na busca.'));
+    }
+    return;
+  }
+
+  var list = document.createElement('div');
+  list.className = 'orc-list';
+  visiveis.forEach(function (orc) {
+    list.appendChild(renderRow(orc));
+  });
+  wrap.appendChild(list);
+}
+
+function renderRow(orc) {
+  var row = document.createElement('div');
+  row.className = 'orc-row';
+  row.dataset.idServico = orc.idServico || '';
+
+  // Coluna paciente — nome + ID Paciente (P####) + ID Serviço (AC/PR/CR####)
+  var colPac = document.createElement('div');
+  var pac = document.createElement('div');
+  pac.className = 'orc-paciente';
+  pac.textContent = Op.titleCase(orc.nome);
+  colPac.appendChild(pac);
+  var sub = document.createElement('small');
+  sub.style.cssText = 'display:flex;gap:8px;font-size:11px;color:var(--muted);margin-top:2px';
+  var idPacPill = document.createElement('span');
+  idPacPill.textContent = orc.idPaciente ? ('Paciente ' + orc.idPaciente) : 'Sem código de paciente';
+  idPacPill.style.cssText = 'color:' + (orc.idPaciente ? 'var(--gold)' : 'var(--danger)') + ';font-weight:600';
+  sub.appendChild(idPacPill);
+  if (orc.idServico) {
+    var idServPill = document.createElement('span');
+    idServPill.textContent = '· Serviço ' + orc.idServico;
+    sub.appendChild(idServPill);
+  }
+  colPac.appendChild(sub);
+  // Botão de WhatsApp: só aparece se a paciente tem celular cadastrado.
+  // Abre wa.me em nova aba com o telefone limpo (só dígitos, com 55 na
+  // frente pra números BR sem código de país).
+  if (orc.celular) {
+    var digitos = String(orc.celular).replace(/\D/g, '');
+    if (digitos.length >= 10) {
+      if (digitos.length <= 11) digitos = '55' + digitos;
+      var linha = document.createElement('div');
+      linha.style.cssText = 'margin-top:6px';
+      var wa = document.createElement('a');
+      wa.href = 'https://wa.me/' + digitos;
+      wa.target = '_blank';
+      wa.rel = 'noopener';
+      wa.style.cssText = 'display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(37,211,102,.1);color:#128c50;font-size:11px;font-weight:600;text-decoration:none;border:1px solid rgba(37,211,102,.25)';
+      wa.title = 'Abrir conversa no WhatsApp';
+      wa.textContent = orc.celular;
+      linha.appendChild(wa);
+      colPac.appendChild(linha);
+    }
+  }
+  row.appendChild(colPac);
+
+  // Coluna categoria + tipo
+  var colCat = document.createElement('div');
+  colCat.className = 'orc-cat';
+  var tag = document.createElement('span');
+  tag.className = 'cat-tag';
+  tag.textContent = orc.categoria || '—';
+  colCat.appendChild(tag);
+  var subt = document.createElement('span');
+  subt.className = 'sub';
+  subt.textContent = orc.tipo || '—';
+  colCat.appendChild(subt);
+  row.appendChild(colCat);
+
+  // Coluna valor
+  var colValor = document.createElement('div');
+  colValor.className = 'orc-valor';
+  colValor.textContent = Op.fmtMoeda(orc.valor);
+  row.appendChild(colValor);
+
+  // Coluna data
+  var colData = document.createElement('div');
+  colData.className = 'orc-data';
+  colData.textContent = Op.fmtData(orc.data);
+  row.appendChild(colData);
+
+  // Coluna ações — botões só quando o ORÇAMENTO está em negociação, nos
+  // outros status mostra badge. Considera o status DO ORÇAMENTO (não a aba
+  // atual) pra funcionar durante busca global.
+  var colAcoes = document.createElement('div');
+  colAcoes.className = 'orc-acoes';
+  var orcStatus = orc.status || statusAtual;
+  if (orcStatus === 'Negociação em aberto') {
+    var btnFechar = document.createElement('button');
+    btnFechar.type = 'button'; btnFechar.className = 'btn-acao btn-fechar';
+    btnFechar.textContent = '✓ Fechar';
+    btnFechar.title = 'Marcar como vendido (cria registro em Fechamento)';
+    btnFechar.addEventListener('click', function () { atualizar(orc, 'Fechado', btnFechar); });
+
+    var btnPerder = document.createElement('button');
+    btnPerder.type = 'button'; btnPerder.className = 'btn-acao btn-perder';
+    btnPerder.textContent = '✗ Perdido';
+    btnPerder.title = 'Marcar como perdido (não cria fechamento)';
+    btnPerder.addEventListener('click', function () { atualizar(orc, 'Perdido', btnPerder); });
+
+    var btnExcluir = document.createElement('button');
+    btnExcluir.type = 'button';
+    btnExcluir.style.cssText = 'background:transparent;border:1px solid var(--card-border);color:var(--muted);padding:6px 10px;border-radius:6px;font-family:inherit;font-size:11px;cursor:pointer';
+    btnExcluir.textContent = '🗑';
+    btnExcluir.title = 'Excluir orçamento (duplicata ou engano)';
+    btnExcluir.addEventListener('click', function () { excluir(orc, btnExcluir); });
+
+    colAcoes.appendChild(btnFechar);
+    colAcoes.appendChild(btnPerder);
+    colAcoes.appendChild(btnExcluir);
+  } else {
+    // Fechado/Perdido/Cancelado — badge do status do orçamento
+    var badge = document.createElement('span');
+    var stLow = String(orcStatus).toLowerCase();
+    var cor = /fechad/.test(stLow) ? { bg:'rgba(46,204,113,.12)', fg:'var(--success)' }
+            : /perdido/.test(stLow) ? { bg:'rgba(231,76,60,.12)', fg:'var(--danger)' }
+            : { bg:'rgba(196,124,52,.12)', fg:'#c47c34' };
+    badge.style.cssText = 'padding:6px 12px;border-radius:999px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;background:'+cor.bg+';color:'+cor.fg;
+    badge.textContent = orcStatus;
+    colAcoes.appendChild(badge);
+
+    // Botão "Abrir fechamento" pra Perdido — quando a paciente volta
+    // e a venda vira fechada. Reusa o mesmo fluxo do Fechar (modal de data).
+    if (/perdido/.test(stLow)) {
+      var btnReabrir = document.createElement('button');
+      btnReabrir.type = 'button';
+      btnReabrir.style.cssText = 'margin-left:8px;background:var(--success);color:#fff;border:none;padding:6px 12px;border-radius:6px;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer';
+      btnReabrir.textContent = '✓ Abrir fechamento';
+      btnReabrir.title = 'Paciente voltou — converte perdido em venda fechada';
+      btnReabrir.addEventListener('click', function () { atualizar(orc, 'Fechado', btnReabrir); });
+      colAcoes.appendChild(btnReabrir);
+    }
+  }
+  row.appendChild(colAcoes);
+
+  return row;
+}
+
+async function atualizar(orc, novoStatus, btn) {
+  // Pra "Fechado", abre modal perguntando a data real do fechamento (default = hoje).
+  // Isso resolve o cenário "orçamento aberto em julho, fechado em agosto" —
+  // operadora pode confirmar HOJE ou corrigir pra a data real.
+  if (novoStatus === 'Fechado') {
+    return await _abrirModalFechar(orc, btn);
+  }
+  // Perdido — usa o modal da identidade visual (não o confirm() do navegador)
+  Op.confirmModal.open({
+    titulo: 'Marcar como Perdido?',
+    subtitulo: Op.titleCase(orc.nome) + ' · ' + orc.tipo + ' · ' + Op.fmtMoeda(orc.valor),
+    mensagem: 'Nenhum fechamento será criado — só atualiza o status do orçamento pra "Perdido". Mantém o histórico da negociação.',
+    confirmLabel: 'Marcar como Perdido',
+    onConfirm: async function () {
+      await _executarAtualizacaoStatus(orc, novoStatus, btn, {});
+    },
+  });
+}
+
+async function _abrirModalFechar(orc, btn) {
+  var hojeIso = new Date();
+  var dataDefault = hojeIso.getFullYear() + '-' + String(hojeIso.getMonth()+1).padStart(2,'0') + '-' + String(hojeIso.getDate()).padStart(2,'0');
+  Op.editModal.open({
+    titulo: 'Marcar como Fechado?',
+    subtitulo: Op.titleCase(orc.nome) + ' · ' + orc.tipo + ' · ' + Op.fmtMoeda(orc.valor),
+    campos: [
+      { id: 'dataFechamento', label: 'Data do fechamento', tipo: 'date', value: dataDefault,
+        hint: 'Quando a paciente REALMENTE fechou. Default: hoje. Corrija se ela fechou noutro dia.' },
+    ],
+    confirmLabel: 'Confirmar fechamento',
+    onConfirm: async function (vals) {
+      await _executarAtualizacaoStatus(orc, 'Fechado', btn, { dataFechamento: vals.dataFechamento });
+    },
+  });
+}
+
+async function excluir(orc, btn) {
+  Op.confirmModal.open({
+    titulo: 'Excluir orçamento?',
+    subtitulo: Op.titleCase(orc.nome) + ' · ' + orc.tipo + ' · ' + Op.fmtMoeda(orc.valor),
+    mensagem: 'Ação IRREVERSÍVEL. Use só pra duplicata ou lançamento por engano. Se a paciente desistiu depois de conversar, marque como "Perdido" (mantém histórico da negociação).',
+    confirmLabel: 'Excluir',
+    perigo: true,
+    onConfirm: async function () {
+      btn.disabled = true; var t = btn.textContent; btn.textContent = '…';
+      try {
+        var res = await Op.callApi('removerOrcamento', { idServico: orc.idServico });
+        if (res && res.ok) {
+          Op.toast('Orçamento excluído', 'sucesso');
+          todosOrcamentos = todosOrcamentos.filter(function (o) { return o.idServico !== orc.idServico; });
+          renderizar();
+        } else throw new Error((res && res.erro) || 'falha');
+      } catch (err) {
+        Op.toast('Erro: ' + err.message, 'erro');
+        btn.disabled = false; btn.textContent = t;
+      }
+    },
+  });
+}
+
+async function _executarAtualizacaoStatus(orc, novoStatus, btn, extra) {
+  btn.disabled = true;
+  var textoOriginal = btn.textContent;
+  btn.textContent = '…';
+  try {
+    var payload = { idServico: orc.idServico, status: novoStatus };
+    if (extra && extra.dataFechamento) payload.dataFechamento = extra.dataFechamento;
+    var res = await Op.callApi('atualizarStatusOrcamento', payload);
+    if (res && res.ok) {
+      Op.toast(novoStatus === 'Fechado' ? 'Fechamento registrado!' : 'Marcado como perdido', 'sucesso');
+      todosOrcamentos = todosOrcamentos.filter(function (o) { return o.idServico !== orc.idServico; });
+      renderizar();
+    } else {
+      throw new Error(res.erro || 'falha');
+    }
+  } catch (err) {
+    Op.toast('Erro: ' + err.message, 'erro');
+    btn.disabled = false;
+    btn.textContent = textoOriginal;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// EVENTOS DA UI
+// ═══════════════════════════════════════════════════════════════════════════
+document.getElementById('btnRecarregar').addEventListener('click', carregar);
+
+// Handler das abas Em aberto / Fechados / Perdidos — troca statusAtual e recarrega
+Array.prototype.forEach.call(document.querySelectorAll('#statusTabs [data-status]'), function (btn) {
+  btn.addEventListener('click', function () {
+    var novo = btn.getAttribute('data-status');
+    if (novo === statusAtual) return;
+    statusAtual = novo;
+    Array.prototype.forEach.call(document.querySelectorAll('#statusTabs [data-status]'), function (b) {
+      b.classList.toggle('active', b.getAttribute('data-status') === novo);
+    });
+    renderizar(); // carrega tudo uma vez, aba é só filtro local
+  });
+});
+document.getElementById('filtroBusca').addEventListener('input', function (e) {
+  filtroAtual = e.target.value.trim();
+  renderizar();
+});
+
+monthFilter = Op.monthFilter.setup({
+  container: document.getElementById('filtroData'),
+  label: 'Mês',
+  onChange: function (f) { mesAtual = f.mes; renderizar(); },
+});
+
+// Boot
+carregar();
+</script>
+</body>
+</html>

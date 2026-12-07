@@ -1,0 +1,2496 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Painel Central · Clínica Pinhabel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/form-style.css?v=3">
+<script src="shared/operacao.js?v=31"></script>
+<script src="shared/date-picker.js?v=3"></script>
+<style>
+  /* Ícone de relógio (Resumo Financeiro), só admin enxerga */
+  .topbar-op { display: flex; align-items: center; gap: 14px; }
+  .admin-only { display: none; }
+  body.is-admin .admin-only { display: inline-flex; }
+  .btn-historico-icone {
+    display:inline-flex;align-items:center;justify-content:center;
+    width:34px;height:34px;border-radius:50%;
+    background:rgba(255,255,255,.06);color:var(--gold);
+    border:1px solid var(--card-border);
+    text-decoration:none;cursor:pointer;
+    transition:all .15s;
+  }
+  .btn-historico-icone:hover {
+    background:var(--gold);color:var(--darker);border-color:var(--gold);
+    transform:scale(1.05);
+  }
+  .btn-historico-icone svg { width:18px; height:18px; }
+  .container{max-width:1100px}
+  .toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:24px;flex-wrap:wrap}
+  .toolbar .busca{flex:1;min-width:260px;max-width:420px;position:relative}
+  .toolbar .busca input{width:100%;padding:12px 16px 12px 42px;background:var(--dark);border:1px solid var(--card-border);border-radius:10px;color:var(--white);font-family:inherit;font-size:14px;outline:none;transition:border-color .15s}
+  .toolbar .busca input:focus{border-color:var(--gold)}
+  .toolbar .busca::before{content:'';position:absolute;left:14px;top:50%;transform:translateY(-50%);width:14px;height:14px;border:1.5px solid var(--muted);border-radius:50%}
+  .toolbar .busca::after{content:'';position:absolute;left:25px;top:calc(50% + 4px);width:7px;height:1.5px;background:var(--muted);transform:rotate(45deg);transform-origin:left}
+  .resumo{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px}
+  @media(max-width:720px){.resumo{grid-template-columns:1fr}}
+  .resumo-card{background:linear-gradient(135deg,var(--card-bg),rgba(255,255,255,.01));border:1px solid var(--card-border);border-radius:12px;padding:18px 20px;position:relative;overflow:hidden}
+  .resumo-card::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:var(--gold)}
+  .resumo-card.success::before{background:var(--success)}
+  .resumo-card.warning::before{background:var(--warning)}
+  .resumo-card label{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);font-weight:600;display:block;margin-bottom:8px}
+  .resumo-card .valor{font-size:24px;font-weight:700;color:var(--white)}
+  .resumo-card.success .valor{color:var(--success)}
+  .resumo-card.warning .valor{color:var(--warning)}
+  .bar{height:6px;background:rgba(37,99,235,.1);border-radius:3px;overflow:hidden;margin-top:6px}
+  .bar-fill{height:100%;background:linear-gradient(90deg,var(--gold-dark),var(--gold-light));border-radius:3px;transition:width .3s}
+  .pct-text{font-size:11px;color:var(--muted);margin-top:4px}
+
+  /* Tabs */
+  .tabs{display:flex;gap:0;border-bottom:1px solid var(--card-border);margin-bottom:24px}
+  .tabs{flex-wrap:wrap}
+  .tab-btn{background:transparent;border:0;border-bottom:3px solid transparent;color:var(--muted);font-family:inherit;font-size:13px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;padding:13px 12px;cursor:pointer;transition:all .15s;white-space:nowrap}
+  .tab-btn:hover{color:var(--gold)}
+  .tab-btn.ativa{color:var(--gold);border-bottom-color:var(--gold)}
+  .aba{display:none}
+  .aba.ativa{display:block}
+
+  /* Filtros consultas */
+  .filtros{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:18px}
+  .filtros .filtro{display:flex;flex-direction:column;gap:4px}
+  .filtros .filtro label{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--gold);font-weight:600}
+  .filtros .filtro input,.filtros .filtro select{padding:9px 12px;border-radius:8px;border:1px solid var(--card-border);background:#fff;color:#1e293b;font-family:inherit;font-size:13px;min-width:140px}
+  .filtros .btn-limpar{background:transparent;border:1px solid var(--card-border);color:var(--text);border-radius:8px;padding:9px 14px;font-family:inherit;font-size:12px;cursor:pointer;height:38px}
+  .filtros .btn-limpar:hover{border-color:var(--gold);color:var(--gold)}
+  /* Consultas: filtros compactos pra tudo (inclusive Limpar) caber numa linha */
+  #aba-consultas .filtros .filtro select,
+  #aba-consultas .filtros .filtro input{min-width:0}
+  #aba-consultas .filtros #cMesBotao{min-width:138px}
+  #aba-consultas .filtros #cDataDe,
+  #aba-consultas .filtros #cDataAte{width:130px}
+  #aba-consultas .filtros #cStatus{width:118px}
+  #aba-consultas .filtros #cMedico{width:120px}
+  /* Toggle no cabeçalho da 1ª coluna: alterna Data do serviço ↔ Data de lançamento */
+  .th-toggle{background:transparent;border:none;font:inherit;font-weight:inherit;color:inherit;cursor:pointer;padding:0;display:inline-flex;align-items:center;gap:5px;text-transform:inherit;letter-spacing:inherit}
+  .th-toggle .tsw{font-size:12px;color:var(--gold);opacity:.7;transition:opacity .12s}
+  .th-toggle:hover .tsw{opacity:1}
+  .th-toggle.modo-lanc{color:var(--gold)}
+  /* Detalhe financeiro expansível por paciente (consultas) */
+  tr.linha-exp{cursor:pointer}
+  tr.linha-exp .caret{display:inline-block;width:12px;color:var(--gold);transition:transform .12s;font-size:11px}
+  tr.fin-aberto .caret{transform:rotate(90deg)}
+  tr.fin-aberto > td{background:rgba(37,99,235,.06)}
+  .fin-detalhe > td{background:rgba(37,99,235,.04);padding:12px 16px !important}
+  .fin-titulo{font-weight:700;color:#1e293b;margin-bottom:8px;font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+  .fin-tab{width:100%;border-collapse:collapse;font-size:12.5px}
+  .fin-tab th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--gold);font-weight:600;padding:4px 12px 4px 0}
+  .fin-tab td{padding:5px 12px 5px 0;color:#334155;border-top:1px solid rgba(148,163,184,.2)}
+  .fin-tot{margin-top:8px;font-weight:600;color:#1e293b;font-size:12.5px}
+  .fin-load,.fin-vazio{color:var(--muted);font-style:italic;font-size:12.5px}
+  /* Dropdown multi-select de Mês (mesmo padrão do form-listar-entradas) */
+  .filtro-multi{position:relative}
+  .filtro-multi-btn{padding:9px 12px;border-radius:8px;border:1px solid var(--card-border);background:#fff;color:#1e293b;font-family:inherit;font-size:13px;min-width:180px;cursor:pointer;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px;height:38px;transition:border-color .12s}
+  .filtro-multi-btn:hover,.filtro-multi-btn[aria-expanded="true"]{border-color:var(--gold)}
+  .filtro-multi-btn .seta{color:var(--muted);font-size:9px;flex-shrink:0;transition:transform .15s}
+  .filtro-multi-btn[aria-expanded="true"] .seta{transform:rotate(180deg)}
+  .filtro-multi-drop{display:none;position:absolute;top:calc(100% + 4px);left:0;background:#fff;border:1px solid var(--card-border);border-radius:10px;box-shadow:0 8px 24px rgba(30,41,59,.10);min-width:220px;max-height:320px;overflow-y:auto;z-index:50;padding:6px 0}
+  .filtro-multi-drop.open{display:block}
+  .filtros .filtro .filtro-multi-item{display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;font-size:13px;color:#1e293b;user-select:none;transition:background .1s;text-transform:none;letter-spacing:normal;font-weight:400;margin:0;white-space:nowrap}
+  .filtros .filtro .filtro-multi-item span{flex:1;text-align:left}
+  .filtros .filtro .filtro-multi-item:hover{background:rgba(37,99,235,.06)}
+  .filtros .filtro .filtro-multi-item input[type="checkbox"]{cursor:pointer;width:14px;height:14px;accent-color:var(--gold);margin:0;flex-shrink:0;padding:0;min-width:0;border-radius:3px}
+  .filtros .filtro .filtro-multi-item.especial{border-bottom:1px solid var(--card-border);font-weight:600;color:var(--gold-dark);font-size:13px}
+  /* Filtro de Período (presets + calendário), popover estilo do print */
+  .periodo-pop{display:none;padding:0;overflow:visible;min-width:0}
+  .periodo-pop.open{display:flex}
+  .periodo-presets{display:flex;flex-direction:column;padding:8px;gap:2px;border-right:1px solid var(--card-border);min-width:150px}
+  .periodo-presets button{text-align:left;background:transparent;border:0;padding:9px 12px;border-radius:8px;font-family:inherit;font-size:13px;color:#334155;cursor:pointer;white-space:nowrap;transition:background .1s}
+  .periodo-presets button:hover{background:rgba(37,99,235,.08);color:var(--gold-dark)}
+  .periodo-range{display:flex;flex-direction:column;gap:10px;padding:14px}
+  .periodo-range .pr-campo{display:flex;flex-direction:column;gap:4px}
+  .periodo-range .pr-campo label{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--gold);font-weight:600}
+  .periodo-range .pr-campo input{padding:8px 10px;border-radius:8px;border:1px solid var(--card-border);font-family:inherit;font-size:13px;color:#1e293b;background:#fff}
+  .periodo-aplicar{margin-top:2px;background:var(--gold);color:#fff;border:0;border-radius:8px;padding:9px 12px;font-family:inherit;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;cursor:pointer}
+  .periodo-aplicar:hover{filter:brightness(.94)}
+
+  /* Ações por linha (✏️ editar, 🗑️ cancelar) */
+  .acoes-cell{white-space:nowrap;text-align:center}
+  .btn-acao{background:transparent;border:1px solid var(--card-border);border-radius:6px;padding:6px 9px;cursor:pointer;font-size:13px;line-height:1;margin:0 2px;transition:all .12s;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}
+.btn-acao svg{display:block}
+.btn-acao:hover svg{stroke:var(--gold)}
+.btn-acao.danger:hover svg{stroke:var(--danger)}
+  .btn-acao:hover{background:var(--card-bg);border-color:var(--gold)}
+  .btn-acao.danger:hover{border-color:var(--danger);color:var(--danger)}
+
+  /* Modais (editar / confirmar cancelamento) */
+  .modal-overlay{position:fixed;inset:0;background:rgba(30,58,138,.5);display:none;align-items:center;justify-content:center;z-index:200;padding:20px}
+  .modal-overlay.show{display:flex}
+  .modal{background:#fff;border:1px solid var(--gold-dark);border-radius:14px;padding:24px;max-width:500px;width:100%}
+  .modal h3{font-family:inherit;font-size:18px;color:#1e293b;font-weight:600;margin-bottom:6px}
+  .modal-sub{font-size:13px;color:var(--muted);margin-bottom:18px}
+  .modal .field{margin-bottom:14px}
+  .modal .field label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--gold);font-weight:600;margin-bottom:5px}
+  .modal .field input,.modal .field select{width:100%;padding:10px 12px;border:1px solid var(--card-border);border-radius:8px;font-family:inherit;font-size:14px;background:#fff;color:#1e293b}
+  .modal-row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .modal-actions{display:flex;gap:10px;margin-top:18px;justify-content:flex-end}
+  .modal-actions button{padding:10px 16px;border-radius:8px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;border:0;letter-spacing:.04em;text-transform:uppercase}
+  .modal-actions .btn-cancel{background:transparent;color:#1e293b;border:1px solid var(--card-border)}
+  .modal-actions .btn-primary{background:#1e293b;color:#fff}
+  .modal-actions .btn-danger{background:var(--danger);color:#fff}
+
+  /* === LIGHT THEME OVERRIDES === */
+  select, .filter-select, .field select { background-color:#ffffff !important; color:#1e293b !important; border:1px solid rgba(37,99,235,.20); padding:10px 36px 10px 14px; border-radius:8px; font-family:inherit; font-size:14px; cursor:pointer; -webkit-appearance:none; -moz-appearance:none; appearance:none; background-image:url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%231e293b' d='M0 0l6 8 6-8z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; background-size:10px; transition:border-color .15s,box-shadow .15s; }
+  select:focus, .filter-select:focus, .field select:focus { outline:none; border-color:#1e293b !important; box-shadow:0 0 0 3px rgba(30,41,59,.12); }
+  select option { background:#ffffff; color:#1e293b; }
+  .field input[type="text"], .field input[type="number"], .field input[type="date"], .field input[type="tel"], .field input[type="password"], .field input[type="email"], .field textarea { background-color:#ffffff !important; color:#1e293b !important; border:1px solid rgba(37,99,235,.20); }
+  .field input:focus, .field textarea:focus { border-color:#1e293b !important; box-shadow:0 0 0 3px rgba(30,41,59,.12) !important; }
+
+</style>
+<style>
+:root, html, body { color-scheme: light !important; }
+select, .filter-select { color-scheme: light !important; background-color: #ffffff !important; color: #1e293b !important; }
+select option, select optgroup { background-color: #ffffff !important; color: #1e293b !important; }
+</style>
+  <!-- App icons / PWA (logo Clínica Pinhabel) -->
+  <link rel="icon" href="/icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pinhabel">
+</head>
+<body>
+
+<header class="topbar">
+  <a href="index.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title">
+    <strong>Painel Central</strong>
+    <small>Financeiro · Visão geral de pagamentos</small>
+  </div>
+  <div class="topbar-op">
+    <span>Logado: <strong id="opNome">,</strong></span>
+    <!-- Resumo Financeiro: só admin enxerga (controlado por body.is-admin) -->
+    <a class="btn-historico-icone admin-only" href="form-resumo-financeiro.html" title="Resumo Financeiro" aria-label="Resumo Financeiro">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <polyline points="12 6 12 12 16 14"/>
+      </svg>
+    </a>
+  </div>
+</header>
+
+<div class="container">
+  <div class="acesso-bloqueado" id="acessoBloqueado" style="display:none">
+    <h2>Acesso restrito</h2>
+    <p>Você precisa entrar pelo <a href="index.html">painel principal</a> primeiro.</p>
+  </div>
+
+  <div id="conteudo">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:18px;flex-wrap:wrap">
+      <h2 style="margin:0">Painel Central</h2>
+      <div style="display:flex;align-items:center;gap:8px">
+        <label for="filtroConsultora" style="font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em">Consultora</label>
+        <select id="filtroConsultora" style="padding:7px 12px;border:1px solid #e2e8f0;border-radius:7px;background:#fff;font-size:14px;font-weight:600;color:#334155;min-width:160px;cursor:pointer">
+          <option value="">Todas</option>
+        </select>
+      </div>
+    </div>
+    <p id="filtroConsultoraAviso" style="display:none;margin:-10px 0 14px;font-size:13px;color:var(--muted)">Mostrando apenas registros vinculados a <strong id="filtroConsultoraNome" style="color:#1e3a8a"></strong>. Mounjaro não filtra (sem consultora na planilha).</p>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn ativa" data-aba="cirurgias">Cirurgias</button>
+      <button type="button" class="tab-btn" data-aba="consultas">Consultas</button>
+      <button type="button" class="tab-btn" data-aba="produtos">Vendas de Produto</button>
+      <button type="button" class="tab-btn" data-aba="protocolos">Vendas de Protocolo</button>
+      <button type="button" class="tab-btn" data-aba="mounjaro">Aplicações Mounjaro</button>
+      <button type="button" class="tab-btn" data-aba="solicitacoes">Solicitações Cirurgias</button>
+    </div>
+
+    <!-- ABA: CIRURGIAS (mantida como estava) -->
+    <div class="aba ativa" id="aba-cirurgias">
+      <p class="lead" style="margin-top:-8px">Quanto cada paciente já pagou e o saldo em aberto. Use a busca pra filtrar.</p>
+
+      <div class="resumo">
+        <div class="resumo-card">
+          <label>Previsão total</label>
+          <div class="valor" id="totalFaturado">,</div>
+        </div>
+        <div class="resumo-card success">
+          <label>Total recebido</label>
+          <div class="valor" id="totalPago">,</div>
+          <div class="bar"><div class="bar-fill" id="barFill" style="width:0%"></div></div>
+          <div class="pct-text" id="pctText">,</div>
+        </div>
+        <div class="resumo-card warning">
+          <label>Em aberto</label>
+          <div class="valor" id="totalAberto">,</div>
+        </div>
+      </div>
+
+      <div class="filtros">
+        <input type="hidden" id="cirDataDe">
+        <input type="hidden" id="cirDataAte">
+        <!-- Multi-select de mês filtra por data_cirurgia. "Sem data" mostra
+             cirurgias pré-cadastradas que ainda não têm data marcada. -->
+        <div class="filtro filtro-multi">
+          <label>Mês</label>
+          <button type="button" id="cirMesBotao" class="filtro-multi-btn" aria-expanded="false"><span id="cirMesLabel">Todos</span><span class="seta">▼</span></button>
+          <div id="cirMesDropdown" class="filtro-multi-drop"><div id="cirMesOpcoes"></div></div>
+          <select id="cirMes" multiple style="display:none"><option value="ALL" selected>, Todos os meses,</option></select>
+        </div>
+        <div class="filtro">
+          <label for="cirStatus">Status</label>
+          <select id="cirStatus">
+            <option value="__aberto__" selected>Em aberto</option>
+            <option value="">Todos</option>
+            <option value="Quitado">Quitado</option>
+            <option value="Proporcional">Proporcional</option>
+            <option value="Reserva">Reserva</option>
+            <option value="Pendente">Pendente</option>
+            <option value="__canceladas__">Canceladas</option>
+          </select>
+        </div>
+        <div class="filtro" style="flex:1;min-width:200px">
+          <label for="busca">Paciente ou ID</label>
+          <input type="text" id="busca" placeholder="Buscar por nome ou ID da cirurgia…" autocomplete="off">
+        </div>
+        <button type="button" class="btn-limpar" id="cirLimpar">Limpar</button>
+      </div>
+
+      <div class="toolbar">
+        <div style="font-size:12px;color:var(--muted)" id="totalCount">0 cirurgias</div>
+      </div>
+
+      <div class="card" style="padding:0">
+        <div class="tabela-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="col-data"><button type="button" class="th-toggle" id="cirToggleData" title="Alternar entre data da cirurgia e data de lançamento (fechamento)"><span id="cirToggleLabel">Data cirurgia</span> <span class="tsw">⇄</span></button></th>
+                <th>Paciente</th>
+                <th class="col-valor">Valor Cirurgia</th>
+                <th class="col-valor">Total Pago</th>
+                <th class="col-valor">Em Aberto</th>
+                <th>Status</th>
+                <th class="acoes-cell">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tbody">
+              <tr><td colspan="7" class="empty-state">Carregando…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABA: CONSULTAS (nova, status pagamento = coluna Reserva) -->
+    <div class="aba" id="aba-consultas">
+      <p class="lead" style="margin-top:-8px">Status de pagamento (Reserva) de cada consulta agendada. Filtre por período.</p>
+      <div class="resumo">
+        <div class="resumo-card"><label>Previsão total</label><div class="valor" id="consPrevisao">,</div></div>
+        <div class="resumo-card success"><label>Total recebido</label><div class="valor" id="consRecebido">,</div><div class="bar"><div class="bar-fill" id="consBar" style="width:0%"></div></div><div class="pct-text" id="consPct">,</div></div>
+        <div class="resumo-card warning"><label>Em aberto</label><div class="valor" id="consAberto">,</div></div>
+      </div>
+
+      <div class="filtros">
+        <div class="filtro filtro-multi">
+          <label>Período</label>
+          <button type="button" id="cPeriodoBtn" class="filtro-multi-btn" aria-expanded="false"><span id="cPeriodoLabel">Hoje</span><span class="seta">▼</span></button>
+          <div id="cPeriodoPop" class="filtro-multi-drop periodo-pop">
+            <div class="periodo-presets">
+              <button type="button" data-p="todos">Todos</button>
+              <button type="button" data-p="hoje">Hoje</button>
+              <button type="button" data-p="ontem">Ontem</button>
+              <button type="button" data-p="este-mes">Este mês</button>
+              <button type="button" data-p="mes-passado">Mês passado</button>
+            </div>
+            <div class="periodo-range">
+              <div class="pr-campo"><label for="cDataDe">De</label><input type="date" id="cDataDe"></div>
+              <div class="pr-campo"><label for="cDataAte">Até</label><input type="date" id="cDataAte"></div>
+              <button type="button" id="cPeriodoAplicar" class="periodo-aplicar">Aplicar</button>
+            </div>
+          </div>
+        </div>
+        <div class="filtro">
+          <label for="cStatus">Pagamento</label>
+          <select id="cStatus">
+            <option value="">Todos</option>
+            <option value="quitado">Quitado</option>
+            <option value="parcial">Parcial</option>
+            <option value="em_aberto">Em aberto</option>
+            <option value="__canceladas__">Canceladas</option>
+          </select>
+        </div>
+        <div class="filtro">
+          <label for="cMedico">Médico</label>
+          <select id="cMedico">
+            <option value="">Todos</option>
+            <option value="rodrigo">Dr. Rodrigo</option>
+            <option value="livia">Dra. Livia</option>
+          </select>
+        </div>
+        <div class="filtro" style="flex:1;min-width:150px">
+          <label for="cBusca">Paciente</label>
+          <input type="text" id="cBusca" placeholder="Buscar por nome…" autocomplete="off">
+        </div>
+        <button type="button" class="btn-limpar" id="cLimpar">Limpar</button>
+      </div>
+
+      <div class="toolbar">
+        <div style="font-size:12px;color:var(--muted)" id="cTotalCount">0 consultas</div>
+      </div>
+
+      <div class="card" style="padding:0">
+        <div class="tabela-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="col-data"><button type="button" class="th-toggle" id="cToggleData" title="Alternar entre data da consulta e data de lançamento"><span id="cToggleLabel">Data consulta</span> <span class="tsw">⇄</span></button></th>
+                <th>Paciente</th>
+                <th>Tipo de consulta</th>
+                <th>Consultora</th>
+                <th class="col-valor">Valor Total</th>
+                <th class="col-valor">Pago</th>
+                <th class="col-valor">Em Aberto</th>
+                <th class="acoes-cell">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="cTbody">
+              <tr><td colspan="8" class="empty-state">Selecione um filtro pra carregar.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═════════ ABA: VENDAS DE PRODUTO ═════════ -->
+    <div class="aba" id="aba-produtos">
+      <p class="lead" style="margin-top:-8px">Vendas de produtos registradas. Use os ícones de cada linha pra editar ou cancelar.</p>
+      <div class="resumo">
+        <div class="resumo-card"><label>Valor de venda</label><div class="valor" id="prodVenda">,</div></div>
+      </div>
+      <div class="filtros">
+        <div class="filtro filtro-multi">
+          <label>Período</label>
+          <button type="button" id="pPeriodoBtn" class="filtro-multi-btn" aria-expanded="false"><span id="pPeriodoLabel">Hoje</span><span class="seta">▼</span></button>
+          <div id="pPeriodoPop" class="filtro-multi-drop periodo-pop">
+            <div class="periodo-presets">
+              <button type="button" data-p="todos">Todos</button>
+              <button type="button" data-p="hoje">Hoje</button>
+              <button type="button" data-p="ontem">Ontem</button>
+              <button type="button" data-p="este-mes">Este mês</button>
+              <button type="button" data-p="mes-passado">Mês passado</button>
+            </div>
+            <div class="periodo-range">
+              <div class="pr-campo"><label for="pDataDe">De</label><input type="date" id="pDataDe"></div>
+              <div class="pr-campo"><label for="pDataAte">Até</label><input type="date" id="pDataAte"></div>
+              <button type="button" id="pPeriodoAplicar" class="periodo-aplicar">Aplicar</button>
+            </div>
+          </div>
+        </div>
+        <div class="filtro" style="flex:1;min-width:200px"><label for="pBusca">Paciente / Produto</label><input type="text" id="pBusca" placeholder="Buscar…" autocomplete="off"></div>
+        <button type="button" class="btn-limpar" id="pLimpar">Limpar</button>
+      </div>
+      <div class="toolbar"><div style="font-size:12px;color:var(--muted)" id="pTotalCount">0 vendas</div></div>
+      <div class="card" style="padding:0">
+        <div class="tabela-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="col-data">Data</th>
+                <th>Paciente</th>
+                <th>Produto</th>
+                <th>Numeração</th>
+                <th class="col-valor">Valor</th>
+                <th>Forma</th>
+                <th>Status</th>
+                <th class="acoes-cell">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="pTbody"><tr><td colspan="8" class="empty-state">Carregando…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═════════ ABA: VENDAS DE PROTOCOLO ═════════ -->
+    <div class="aba" id="aba-protocolos">
+      <p class="lead" style="margin-top:-8px">Vendas de protocolos registradas. Use os ícones de cada linha pra editar ou cancelar.</p>
+      <div class="resumo">
+        <div class="resumo-card"><label>Valor de venda</label><div class="valor" id="protVenda">,</div></div>
+      </div>
+      <div class="filtros">
+        <div class="filtro filtro-multi">
+          <label>Período</label>
+          <button type="button" id="prPeriodoBtn" class="filtro-multi-btn" aria-expanded="false"><span id="prPeriodoLabel">Hoje</span><span class="seta">▼</span></button>
+          <div id="prPeriodoPop" class="filtro-multi-drop periodo-pop">
+            <div class="periodo-presets">
+              <button type="button" data-p="todos">Todos</button>
+              <button type="button" data-p="hoje">Hoje</button>
+              <button type="button" data-p="ontem">Ontem</button>
+              <button type="button" data-p="este-mes">Este mês</button>
+              <button type="button" data-p="mes-passado">Mês passado</button>
+            </div>
+            <div class="periodo-range">
+              <div class="pr-campo"><label for="prDataDe">De</label><input type="date" id="prDataDe"></div>
+              <div class="pr-campo"><label for="prDataAte">Até</label><input type="date" id="prDataAte"></div>
+              <button type="button" id="prPeriodoAplicar" class="periodo-aplicar">Aplicar</button>
+            </div>
+          </div>
+        </div>
+        <div class="filtro" style="flex:1;min-width:200px"><label for="prBusca">Paciente / Protocolo</label><input type="text" id="prBusca" placeholder="Buscar…" autocomplete="off"></div>
+        <button type="button" class="btn-limpar" id="prLimpar">Limpar</button>
+      </div>
+      <div class="toolbar"><div style="font-size:12px;color:var(--muted)" id="prTotalCount">0 vendas</div></div>
+      <div class="card" style="padding:0">
+        <div class="tabela-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="col-data">Data</th>
+                <th>Paciente</th>
+                <th>Protocolo</th>
+                <th class="col-valor">Valor</th>
+                <th>Forma</th>
+                <th>NF</th>
+                <th>Status</th>
+                <th class="acoes-cell">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="prTbody"><tr><td colspan="8" class="empty-state">Carregando…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═════════ ABA: APLICAÇÕES MOUNJARO ═════════ -->
+    <div class="aba" id="aba-mounjaro">
+      <p class="lead" style="margin-top:-8px">Aplicações de Mounjaro registradas. Use os ícones de cada linha pra editar ou cancelar.</p>
+      <div class="filtros">
+        <div class="filtro filtro-multi">
+          <label>Período</label>
+          <button type="button" id="mPeriodoBtn" class="filtro-multi-btn" aria-expanded="false"><span id="mPeriodoLabel">Hoje</span><span class="seta">▼</span></button>
+          <div id="mPeriodoPop" class="filtro-multi-drop periodo-pop">
+            <div class="periodo-presets">
+              <button type="button" data-p="todos">Todos</button>
+              <button type="button" data-p="hoje">Hoje</button>
+              <button type="button" data-p="ontem">Ontem</button>
+              <button type="button" data-p="este-mes">Este mês</button>
+              <button type="button" data-p="mes-passado">Mês passado</button>
+            </div>
+            <div class="periodo-range">
+              <div class="pr-campo"><label for="mDataDe">De</label><input type="date" id="mDataDe"></div>
+              <div class="pr-campo"><label for="mDataAte">Até</label><input type="date" id="mDataAte"></div>
+              <button type="button" id="mPeriodoAplicar" class="periodo-aplicar">Aplicar</button>
+            </div>
+          </div>
+        </div>
+        <div class="filtro" style="flex:1;min-width:200px"><label for="mBusca">Paciente</label><input type="text" id="mBusca" placeholder="Buscar…" autocomplete="off"></div>
+        <button type="button" class="btn-limpar" id="mLimpar">Limpar</button>
+      </div>
+      <div class="toolbar"><div style="font-size:12px;color:var(--muted)" id="mTotalCount">0 aplicações</div></div>
+      <div class="card" style="padding:0">
+        <div class="tabela-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="col-data">Data</th>
+                <th>Paciente</th>
+                <th>Quantidade</th>
+                <th>Lote</th>
+                <th>Status</th>
+                <th class="acoes-cell">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="mTbody"><tr><td colspan="6" class="empty-state">Carregando…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="aba" id="aba-solicitacoes">
+      <p class="lead" style="margin-top:-8px">Pedidos cirúrgicos registrados pela consultora e o status de cada convênio.</p>
+      <div class="filtros">
+        <div class="filtro"><label for="sStatus">Status</label>
+          <select id="sStatus">
+            <option value="">Todos</option>
+            <option value="Aguardando aprovação">Aguardando aprovação</option>
+            <option value="Aguardando honorários">Aguardando honorários</option>
+            <option value="Autorizado parcialmente">Autorizado parcialmente</option>
+            <option value="Aprovado">Aprovado</option>
+            <option value="Negado">Negado</option>
+          </select>
+        </div>
+        <div class="filtro"><label for="sSituacao">Situação</label>
+          <select id="sSituacao">
+            <option value="">Todos</option>
+            <option value="pendentes">Pendentes</option>
+            <option value="concluidos">Concluídos</option>
+          </select>
+        </div>
+        <div class="filtro" style="flex:1;min-width:200px"><label for="sBusca">Paciente</label><input type="text" id="sBusca" placeholder="Buscar…" autocomplete="off"></div>
+        <button type="button" class="btn-limpar" id="sLimpar">Limpar</button>
+      </div>
+      <div class="toolbar"><div style="font-size:12px;color:var(--muted)" id="sTotalCount">0 solicitações</div></div>
+      <div class="card" style="padding:0">
+        <div class="tabela-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="col-data">Data do pedido</th>
+                <th>Paciente</th>
+                <th>Convênio</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="sTbody"><tr><td colspan="4" class="empty-state">Carregando…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAIS DE EDIÇÃO E CANCELAMENTO -->
+<div class="modal-overlay" id="mEditCirurgia">
+  <div class="modal" style="max-width:560px">
+    <h3>Editar cirurgia</h3>
+    <p class="modal-sub" id="mEditCirurgiaSub">,</p>
+    <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;font-weight:700;margin:6px 0 8px">Fechamento (financeiro)</div>
+    <div class="modal-row-2">
+      <div class="field"><label>Valor da cirurgia (R$)</label><input type="number" id="eCirValor" min="0" step="0.01"></div>
+      <div class="field"><label>Status</label><select id="eCirStatus"><option value="Fechada">Fechada</option><option value="Aguardando reserva">Aguardando reserva</option><option value="Realizada">Realizada</option><option value="Cancelada">Cancelada</option></select></div>
+    </div>
+    <div class="modal-row-2">
+      <div class="field"><label>Data do fechamento</label><input type="date" id="eCirDataFech"></div>
+      <div class="field"><label>Consultora</label><select id="eCirConsultora"><option value="">, manter,</option></select></div>
+    </div>
+    <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;font-weight:700;margin:14px 0 8px">Reagendar (agenda + Calendar)</div>
+    <div class="modal-row-2">
+      <div class="field"><label>Data prevista</label><input type="date" id="eCirDataCir"></div>
+      <div class="field"><label>Horário</label><input type="time" id="eCirHorario"></div>
+    </div>
+    <div class="modal-row-2">
+      <div class="field"><label>Hospital</label><select id="eCirHospital"><option value="">, manter,</option></select></div>
+      <div class="field"><label>Procedimento</label><select id="eCirProcedimento"><option value="">, manter,</option></select></div>
+    </div>
+    <div class="modal-row-2">
+      <div class="field"><label>Médico</label><select id="eCirMedico"><option value="">, manter,</option></select></div>
+      <div class="field"><label>Telefone paciente</label><input type="tel" id="eCirTelefone" placeholder="(00) 00000-0000"></div>
+    </div>
+    <div class="field"><label>Descrição</label><input type="text" id="eCirDescricao" placeholder="Ex: cirurgia bilateral, com implante..."></div>
+    <div class="field"><label>Observações</label><textarea id="eCirObservacoes" rows="2" placeholder="Ex: paciente com dieta específica, medicamentos..."></textarea></div>
+    <div style="font-size:11px;color:var(--muted);margin:4px 0 0">Qualquer mudança acima é sincronizada na Agenda Cirúrgica + evento do Google Calendar.</div>
+
+    <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;font-weight:700;margin:14px 0 8px">Nota Fiscal</div>
+    <div id="eCirNFBloco"></div>
+
+    <div class="modal-actions">
+      <button type="button" class="btn-cancel" data-fechar-modal="mEditCirurgia">Cancelar</button>
+      <button type="button" class="btn-primary" id="bEditCirSalvar">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="mCancelCirurgia">
+  <div class="modal">
+    <h3>Cancelar cirurgia?</h3>
+    <p class="modal-sub" id="mCancelCirurgiaSub">,</p>
+    <p style="font-size:13px;color:var(--text);margin-bottom:18px">Isso vai marcar o Fechamento como <strong>Cancelada</strong>, marcar a Agenda Cirúrgica como <strong>Cancelada</strong> e <strong>excluir o evento</strong> no Google Calendar. <strong>Não mexe</strong> na reserva financeira (não é reembolsável).</p>
+    <div class="modal-actions">
+      <button type="button" class="btn-cancel" data-fechar-modal="mCancelCirurgia">Não, voltar</button>
+      <button type="button" class="btn-danger" id="bCancelCirConfirmar">Sim, cancelar cirurgia</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="mEditConsulta">
+  <div class="modal" style="max-width:560px">
+    <h3>Editar consulta</h3>
+    <p class="modal-sub" id="mEditConsultaSub">,</p>
+
+    <div class="field"><label>Paciente</label><input type="text" id="eConsPaciente"></div>
+
+    <div class="modal-row-2">
+      <div class="field"><label>Data do agendamento</label><input type="date" id="eConsDataAg"></div>
+      <div class="field"><label>Data da consulta</label><input type="date" id="eConsData"></div>
+    </div>
+
+    <div class="modal-row-2">
+      <div class="field"><label>Consultora</label><select id="eConsConsultora"><option value="">, manter,</option></select></div>
+      <div class="field"><label>Médico</label><input type="text" id="eConsMedico"></div>
+    </div>
+
+    <div class="modal-row-2">
+      <div class="field"><label>Tipo de atendimento</label><select id="eConsTipo"><option value="">, selecionar,</option></select></div>
+      <div class="field"><label>Tipo de consulta</label><select id="eConsTipoConsulta"><option value="">, selecionar,</option></select></div>
+    </div>
+
+    <div class="modal-row-2">
+      <div class="field"><label>Valor da consulta (R$)</label><input type="number" id="eConsValor" min="0" step="0.01" placeholder="Ex: 700"></div>
+      <div class="field">
+        <label>Reserva</label>
+        <select id="eConsReserva">
+          <option value="">, sem reserva,</option>
+          <option value="Reserva paga">Reserva paga</option>
+          <option value="Aguardando">Aguardando</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field"><label>Local</label><input type="text" id="eConsLocal"></div>
+
+    <div class="field">
+      <label>Status</label>
+      <select id="eConsStatus">
+        <option value="">, ativa,</option>
+        <option value="Realizada">Realizada</option>
+        <option value="Cancelada">Cancelada</option>
+      </select>
+    </div>
+
+    <div id="eConsNFBloco"></div>
+
+    <div style="font-size:11px;color:var(--muted);margin:4px 0 0">Mudar Status pra "Cancelada" tem o mesmo efeito do botão de cancelar, pode também restaurar uma consulta deixando vazio.</div>
+
+    <div class="modal-actions">
+      <button type="button" class="btn-cancel" data-fechar-modal="mEditConsulta">Cancelar</button>
+      <button type="button" class="btn-primary" id="bEditConsSalvar">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="mCancelConsulta">
+  <div class="modal">
+    <h3>Cancelar consulta?</h3>
+    <p class="modal-sub" id="mCancelConsultaSub">,</p>
+    <p style="font-size:13px;color:var(--text);margin-bottom:18px">Isso vai marcar a consulta como <strong>Cancelada</strong> na aba Agendamentos.</p>
+    <div class="modal-actions">
+      <button type="button" class="btn-cancel" data-fechar-modal="mCancelConsulta">Não, voltar</button>
+      <button type="button" class="btn-danger" id="bCancelConsConfirmar">Sim, cancelar consulta</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ MODAL EDITAR VENDA DE PRODUTO ════ -->
+<div class="modal-overlay" id="mEditProduto">
+  <div class="modal" style="max-width:560px">
+    <h3>Editar venda de produto</h3>
+    <p class="modal-sub" id="mEditProdutoSub">,</p>
+    <div class="modal-row-2">
+      <div class="field"><label>Data</label><input type="date" id="eProdData"></div>
+      <div class="field"><label>Valor (R$)</label><input type="number" id="eProdValor" min="0" step="0.01"></div>
+    </div>
+    <div class="field"><label>Paciente</label><input type="text" id="eProdPaciente"></div>
+    <div class="field"><label>Produto</label><input type="text" id="eProdProduto"></div>
+    <div class="modal-row-2">
+      <div class="field"><label>Numeração</label><input type="text" id="eProdNumeracao"></div>
+      <div class="field"><label>Consultora</label><select id="eProdConsultora"><option value="">, manter,</option></select></div>
+    </div>
+    <div class="modal-row-2">
+      <div class="field"><label>Forma de pagamento</label><input type="text" id="eProdForma"></div>
+      <div class="field"><label>Comissão (R$)</label><input type="number" id="eProdComissao" min="0" step="0.01"></div>
+    </div>
+    <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;font-weight:700;margin:14px 0 8px">Nota Fiscal</div>
+    <div id="eProdNFBloco"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-cancel" data-fechar-modal="mEditProduto">Cancelar</button>
+      <button type="button" class="btn-primary" id="bEditProdSalvar">Salvar</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="mCancelProduto">
+  <div class="modal">
+    <h3>Cancelar venda de produto?</h3>
+    <p class="modal-sub" id="mCancelProdutoSub">,</p>
+    <p style="font-size:13px;color:var(--text);margin-bottom:18px">A linha fica como <strong>Cancelada</strong> mas não é apagada.</p>
+    <div class="modal-actions">
+      <button type="button" class="btn-cancel" data-fechar-modal="mCancelProduto">Não, voltar</button>
+      <button type="button" class="btn-danger" id="bCancelProdConfirmar">Sim, cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ MODAL EDITAR VENDA DE PROTOCOLO ════ -->
+<div class="modal-overlay" id="mEditProtocolo">
+  <div class="modal" style="max-width:560px">
+    <h3>Editar venda de protocolo</h3>
+    <p class="modal-sub" id="mEditProtocoloSub">,</p>
+    <div class="modal-row-2">
+      <div class="field"><label>Data</label><input type="date" id="ePrData"></div>
+      <div class="field"><label>Valor (R$)</label><input type="number" id="ePrValor" min="0" step="0.01"></div>
+    </div>
+    <div class="field"><label>Paciente</label><input type="text" id="ePrPaciente"></div>
+    <div class="field"><label>Protocolo</label><input type="text" id="ePrProtocolo"></div>
+    <div class="field"><label>Consultora</label><select id="ePrConsultora"><option value="">, manter,</option></select></div>
+    <div class="modal-row-2">
+      <div class="field"><label>Forma de pagamento</label><input type="text" id="ePrForma"></div>
+      <div class="field"><label>Comissão (R$)</label><input type="number" id="ePrComissao" min="0" step="0.01"></div>
+    </div>
+    <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;font-weight:700;margin:14px 0 8px">Nota Fiscal</div>
+    <div id="ePrNFBloco"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-cancel" data-fechar-modal="mEditProtocolo">Cancelar</button>
+      <button type="button" class="btn-primary" id="bEditPrSalvar">Salvar</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="mCancelProtocolo">
+  <div class="modal">
+    <h3>Cancelar venda de protocolo?</h3>
+    <p class="modal-sub" id="mCancelProtocoloSub">,</p>
+    <p style="font-size:13px;color:var(--text);margin-bottom:18px">A linha fica como <strong>Cancelada</strong> mas não é apagada.</p>
+    <div class="modal-actions">
+      <button type="button" class="btn-cancel" data-fechar-modal="mCancelProtocolo">Não, voltar</button>
+      <button type="button" class="btn-danger" id="bCancelPrConfirmar">Sim, cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ MODAL EDITAR APLICAÇÃO MOUNJARO ════ -->
+<div class="modal-overlay" id="mEditMounjaro">
+  <div class="modal" style="max-width:520px">
+    <h3>Editar aplicação Mounjaro</h3>
+    <p class="modal-sub" id="mEditMounjaroSub">,</p>
+    <div class="modal-row-2">
+      <div class="field"><label>Data</label><input type="date" id="eMjData"></div>
+      <div class="field"><label>Quantidade (mg)</label><input type="text" id="eMjQuantidade" placeholder="Ex: 2.5"></div>
+    </div>
+    <div class="field"><label>Paciente</label><input type="text" id="eMjPaciente"></div>
+    <div class="field"><label>Lote</label><input type="text" id="eMjLote"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-cancel" data-fechar-modal="mEditMounjaro">Cancelar</button>
+      <button type="button" class="btn-primary" id="bEditMjSalvar">Salvar</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="mCancelMounjaro">
+  <div class="modal">
+    <h3>Cancelar aplicação Mounjaro?</h3>
+    <p class="modal-sub" id="mCancelMounjaroSub">,</p>
+    <p style="font-size:13px;color:var(--text);margin-bottom:18px">A linha fica como <strong>Cancelada</strong> mas não é apagada.</p>
+    <div class="modal-actions">
+      <button type="button" class="btn-cancel" data-fechar-modal="mCancelMounjaro">Não, voltar</button>
+      <button type="button" class="btn-danger" id="bCancelMjConfirmar">Sim, cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+window.__MOCK_HANDLERS__ = window.__MOCK_HANDLERS__ || {};
+window.__MOCK_HANDLERS__.listarControlePagamentos = async function () {
+  var nomes = ['Mauricio de Oliveira', 'Thiago Solli Reina', 'Paciente Exemplo', 'Cidvaldo Pedro',
+               'Otaide Farina', 'Maria Silva', 'Carlos Mendes', 'Beatriz Rocha'];
+  var dados = nomes.map(function (n, i) {
+    var valor = 8000 + Math.floor(Math.random() * 20000);
+    var pago = Math.floor(valor * (i % 4 === 0 ? 1.0 : i % 3 === 0 ? 0 : (0.2 + Math.random() * 0.7)));
+    return {
+      id_cirurgia: 'C00' + (i + 1).toString().padStart(2, '0'),
+      paciente: n, valor_cirurgia: valor, total_pago: pago, total_aberto: valor - pago,
+    };
+  });
+  return { itens: dados, simulado: true };
+};
+window.__MOCK_HANDLERS__.listarControlePagamentosConsultas = async function () {
+  return { itens: [
+    { paciente:'Paciente Exemplo', data:'2026-05-19', consultora:'Luana', tipo_consulta:'Consulta', tipo_atendimento:'Particular', status_pagamento:'Reserva paga' },
+    { paciente:'Maria Silva',   data:'2026-05-20', consultora:'Patricia', tipo_consulta:'Retorno', tipo_atendimento:'Particular', status_pagamento:'Reserva em aberto' },
+  ], simulado:true };
+};
+window.__MOCK_HANDLERS__.financeiroDaReferencia = async function () {
+  return { ok:true, itens:[
+    { data:'2026-07-08', valor:350, origem:'Maria', forma_pagamento:'Pix', parcelas:1, tipo_lancamento:'Reserva consulta' },
+    { data:'2026-07-12', valor:350, origem:'', forma_pagamento:'Crédito', parcelas:2, tipo_lancamento:'Restante consulta' },
+  ], simulado:true };
+};
+
+var op = Op.getOperadorAtual();
+if (!op.hash || !op.nome) {
+  document.getElementById('acessoBloqueado').style.display = 'block';
+  document.getElementById('conteudo').style.display = 'none';
+} else {
+  document.getElementById('opNome').textContent = op.nome;
+  // Marca body.is-admin se a operadora é gestão, libera o ícone de Resumo Financeiro.
+  // Defesa em profundidade: além do CSS (display:none), REMOVE do DOM os elementos
+  // .admin-only quando não é admin. Garante que nem inspecionando o HTML elas veem.
+  var ehAdmin = Op.ehAdminSeguro(op);
+  if (ehAdmin) {
+    document.body.classList.add('is-admin');
+  } else {
+    document.querySelectorAll('.admin-only').forEach(function (el) {
+      if (el.parentNode) el.parentNode.removeChild(el);
+    });
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// FILTRO GLOBAL POR CONSULTORA
+// Pré-seleciona o nome da consultora logada (Luana/Patricia). Admin abre
+// em "Todas". Dropdown é populado dinâmicamente conforme abas carregam.
+// ═══════════════════════════════════════════════════════════════════════
+var CONSULTORAS_VISTAS = new Set();  // acumula nomes únicos de TODAS as abas
+var selConsultora = document.getElementById('filtroConsultora');
+var avisoConsultora = document.getElementById('filtroConsultoraAviso');
+var avisoConsultoraNome = document.getElementById('filtroConsultoraNome');
+
+function _normTxt(s) { return String(s || '').trim().toLowerCase(); }
+function _itemPassaFiltroConsultora(it) {
+  var alvo = _normTxt(selConsultora.value);
+  if (!alvo) return true;                   // "Todas"
+  return _normTxt(it.consultora) === alvo;
+}
+// Whitelist de consultoras válidas, carregada DINAMICAMENTE do backend
+// (tabela operadores, campo `consultora` não-vazio). Assim quando a admin
+// adiciona uma consultora nova pela engrenagem, ela já aparece no filtro
+// sem precisar mexer no código. Enquanto não carrega, usa Patricia/Luana.
+var CONSULTORAS_VALIDAS = ['Patricia', 'Luana'];
+(async function _carregarConsultorasValidas() {
+  try {
+    var res = await Op.callApi('listarOperadores', {});
+    var ops = (res && res.operadores) || [];
+    var lista = [];
+    ops.forEach(function (o) {
+      var c = String(o.consultora || '').trim();
+      // Entra quem tem consultora vinculada. NÃO filtra por !admin: as
+      // consultoras reais (Luana, Patricia) são admin=true no banco; a gestora
+      // pura (Patricia Pinhabel) tem consultora vazia e já fica de fora.
+      if (c && lista.indexOf(c) < 0) lista.push(c);
+    });
+    if (lista.length > 0) CONSULTORAS_VALIDAS = lista;
+    // Reprocessa o dropdown se os dados já foram carregados
+    if (typeof DADOS !== 'undefined' && DADOS) _atualizarDropdownConsultoras(DADOS);
+  } catch (e) { /* fail-soft: mantém default */ }
+})();
+function _consultoraValida(nome) {
+  var n = String(nome || '').trim().toLowerCase();
+  return CONSULTORAS_VALIDAS.some(function (c) { return c.toLowerCase() === n; });
+}
+function _atualizarDropdownConsultoras(itens) {
+  if (!itens) return;
+  var antes = CONSULTORAS_VISTAS.size;
+  itens.forEach(function (it) {
+    var c = String(it.consultora || '').trim();
+    if (c && _consultoraValida(c)) CONSULTORAS_VISTAS.add(c);
+  });
+  if (CONSULTORAS_VISTAS.size === antes) return;  // nada novo
+  // Garante que a consultora logada apareça (só se for válida)
+  if (op.consultora && _consultoraValida(op.consultora)) CONSULTORAS_VISTAS.add(String(op.consultora).trim());
+  var atual = selConsultora.value;
+  // Limpa exceto o "Todas" base
+  while (selConsultora.children.length > 1) selConsultora.removeChild(selConsultora.lastChild);
+  Array.from(CONSULTORAS_VISTAS).sort(function (a, b) {
+    return a.localeCompare(b, 'pt-BR', { sensitivity: 'base' });
+  }).forEach(function (nome) {
+    var opt = document.createElement('option');
+    opt.value = nome; opt.textContent = nome;
+    selConsultora.appendChild(opt);
+  });
+  selConsultora.value = atual;  // preserva seleção
+}
+function _atualizarAvisoConsultora() {
+  if (selConsultora.value) {
+    avisoConsultoraNome.textContent = selConsultora.value;
+    avisoConsultora.style.display = 'block';
+  } else {
+    avisoConsultora.style.display = 'none';
+  }
+}
+// Pré-seleciona: consultora vê só o que é dela; admin abre em "Todas"
+// Só pré-seleciona se for uma consultora da whitelist (ignora Rodrigo/etc.)
+if (op.consultora && String(op.consultora).trim() && _consultoraValida(op.consultora)) {
+  var nomeOp = String(op.consultora).trim();
+  CONSULTORAS_VISTAS.add(nomeOp);
+  var opt = document.createElement('option');
+  opt.value = nomeOp; opt.textContent = nomeOp;
+  selConsultora.appendChild(opt);
+  selConsultora.value = nomeOp;
+}
+_atualizarAvisoConsultora();
+// Re-renderiza todas as abas já carregadas quando troca a consultora
+selConsultora.addEventListener('change', function () {
+  _atualizarAvisoConsultora();
+  if (typeof DADOS !== 'undefined' && DADOS && DADOS.length) atualizarCirurgias();
+  if (typeof CONSULTAS !== 'undefined' && CONSULTAS) renderConsultas();
+  if (typeof PRODUTOS !== 'undefined' && PRODUTOS) renderProdutos();
+  if (typeof PROTOCOLOS !== 'undefined' && PROTOCOLOS) renderProtocolos();
+  // Mounjaro não tem consultora, ignora
+});
+
+// Helper: linha de estado vazio/erro (substitui innerHTML)
+function setTbodyMessage(tbody, msg, colspan) {
+  while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+  var tr = document.createElement('tr');
+  var td = document.createElement('td');
+  td.colSpan = colspan;
+  td.className = 'empty-state';
+  td.textContent = msg;
+  tr.appendChild(td); tbody.appendChild(tr);
+}
+
+// ─────────────────────────────────────────────────────────────
+// Tabs
+// ─────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var aba = b.dataset.aba;
+    document.querySelectorAll('.tab-btn').forEach(function (x) { x.classList.toggle('ativa', x === b); });
+    document.querySelectorAll('.aba').forEach(function (x) {
+      x.classList.toggle('ativa', x.id === 'aba-' + aba);
+    });
+    if (aba === 'consultas' && CONSULTAS === null) carregarConsultas();
+    if (aba === 'produtos'  && PRODUTOS   === null) carregarProdutos();
+    if (aba === 'protocolos'&& PROTOCOLOS === null) carregarProtocolos();
+    if (aba === 'mounjaro'  && MOUNJARO   === null) carregarMounjaro();
+    if (aba === 'solicitacoes' && SOLICITACOES === null) carregarSolicitacoes();
+  });
+});
+
+// ─────────────────────────────────────────────────────────────
+// CIRURGIAS (mantido)
+// ─────────────────────────────────────────────────────────────
+var DADOS = [];
+
+// Modo da 1ª coluna (toggle): 'servico' = data da cirurgia/consulta;
+// 'lancamento' = data de fechamento (cirurgia) / agendamento (consulta).
+var MODO_DATA_CIR = 'servico';
+var MODO_DATA_CONS = 'servico';
+(function _bindTogglesData() {
+  var bCir = document.getElementById('cirToggleData');
+  if (bCir) bCir.addEventListener('click', function () {
+    MODO_DATA_CIR = (MODO_DATA_CIR === 'servico') ? 'lancamento' : 'servico';
+    document.getElementById('cirToggleLabel').textContent = (MODO_DATA_CIR === 'lancamento') ? 'Data lançamento' : 'Data cirurgia';
+    bCir.classList.toggle('modo-lanc', MODO_DATA_CIR === 'lancamento');
+    if (typeof DADOS !== 'undefined' && DADOS) atualizarCirurgias();
+  });
+  var bCons = document.getElementById('cToggleData');
+  if (bCons) bCons.addEventListener('click', function () {
+    MODO_DATA_CONS = (MODO_DATA_CONS === 'servico') ? 'lancamento' : 'servico';
+    document.getElementById('cToggleLabel').textContent = (MODO_DATA_CONS === 'lancamento') ? 'Data lançamento' : 'Data consulta';
+    bCons.classList.toggle('modo-lanc', MODO_DATA_CONS === 'lancamento');
+    if (typeof CONSULTAS !== 'undefined' && CONSULTAS) renderConsultas();
+  });
+})();
+// Preserva a posição do scroll ao recarregar uma aba, assim cancelar/editar
+// não joga a página pro topo. Restaura em vários momentos (imediato + frames +
+// timeout) porque o re-render muda a altura da página.
+function _preservaScroll() {
+  var y = window.scrollY || window.pageYOffset || 0;
+  return function () {
+    window.scrollTo(0, y);
+    requestAnimationFrame(function () { window.scrollTo(0, y); requestAnimationFrame(function () { window.scrollTo(0, y); }); });
+    setTimeout(function () { window.scrollTo(0, y); }, 80);
+  };
+}
+
+async function carregarCirurgias() {
+  var _rs = _preservaScroll();
+  try {
+    var res = await Op.callApi('listarControlePagamentos', {});
+    DADOS = (res && res.itens) || [];
+    if (res && res.simulado) Op.toast('Carregado em modo offline', 'aviso');
+    _atualizarDropdownConsultoras(DADOS);
+    atualizarCirurgias();
+  } catch (err) { Op.toast('Erro ao carregar: ' + err.message, 'erro'); }
+  _rs();
+}
+// Status baseado em VALOR RESERVA:
+// - Pendente: pagou menos que a reserva (incluindo 0)
+// - Reserva: pagou exatamente o valor da reserva
+// - Proporcional: pagou ALÉM da reserva, mas não quitou
+// - Quitado: pagou tudo (>= valor_cirurgia)
+// Tolerância de R$0,01 pra evitar problemas de arredondamento.
+function statusBadgeCirurgia(item) {
+  // Registro cancelado tem prioridade, mostra "Cancelada" em vez do status de
+  // pagamento (senão uma cancelada com R$0 pago apareceria como "Pendente").
+  if (String(item.status || '').toLowerCase() === 'cancelada') return { txt: 'Cancelada', cls: 'badge-muted' };
+  var v = item.valor_cirurgia || 0;
+  var p = item.total_pago || 0;
+  var r = item.valor_reserva || 0;
+  if (v === 0) return { txt: ',', cls: 'badge-muted' };
+  if (p + 0.01 >= v) return { txt: 'Quitado', cls: 'badge-success' };
+  if (r > 0 && Math.abs(p - r) < 0.01) return { txt: 'Reserva', cls: 'badge-warning' };
+  if (p > r + 0.01) return { txt: 'Proporcional', cls: 'badge-info' };
+  // p == 0 ou p < reserva
+  return { txt: 'Pendente', cls: 'badge-danger' };
+}
+// Aplica filtros (mês/status/busca/consultora) sobre DADOS.
+// Filtro de mês segue o TOGGLE: data_cirurgia (serviço) ou data_fechamento
+// (lançamento), pra não filtrar por um campo e exibir outro. 'NONE' = sem data.
+function aplicarFiltrosCirurgias() {
+  var status = document.getElementById('cirStatus').value;
+  var busca = Op.normalizar(document.getElementById('busca').value);
+  var selM = document.getElementById('cirMes');
+  var meses = selM ? Array.from(selM.selectedOptions).map(function (o) { return o.value; }).filter(Boolean) : [];
+  var todos = meses.indexOf('ALL') >= 0;
+  var aceitaSemData = meses.indexOf('NONE') >= 0;
+  var mesesYM = meses.filter(function (v) { return v !== 'ALL' && v !== 'NONE'; });
+  return DADOS.filter(function (d) {
+    if (!_itemPassaFiltroConsultora(d)) return false;
+    // Canceladas ficam ESCONDIDAS por padrão, só aparecem no filtro "Canceladas".
+    var cancelada = String(d.status || '').toLowerCase() === 'cancelada';
+    if (status === '__canceladas__') { if (!cancelada) return false; }
+    else if (cancelada) return false;
+    if (!todos && meses.length > 0) {
+      var dc = (MODO_DATA_CIR === 'lancamento' ? d.data_fechamento : d.data_cirurgia) || '';
+      if (!dc) {
+        // Sem data, só passa se "Sem data" estiver marcado
+        if (!aceitaSemData) return false;
+      } else {
+        // Tem data, precisa bater com algum mês marcado
+        var ym = dc.slice(0, 7);
+        if (mesesYM.indexOf(ym) < 0) return false;
+      }
+    }
+    if (status !== '__canceladas__') {
+      if (status === '__aberto__') {
+        // "Em aberto" = qualquer status que NÃO seja Quitado (saldo > 0)
+        if (statusBadgeCirurgia(d).txt === 'Quitado') return false;
+      } else if (status) {
+        if (statusBadgeCirurgia(d).txt !== status) return false;
+      }
+    }
+    if (busca && Op.normalizar(d.paciente).indexOf(busca) < 0
+              && Op.normalizar(d.id_cirurgia).indexOf(busca) < 0) return false;
+    return true;
+  });
+}
+function renderResumo(itens) {
+  var fat = itens.reduce(function (s, d) { return s + (Number(d.valor_cirurgia) || 0); }, 0);
+  var pago = itens.reduce(function (s, d) { return s + (Number(d.total_pago) || 0); }, 0);
+  var aberto = fat - pago;
+  document.getElementById('totalFaturado').textContent = Op.fmtMoeda(fat);
+  document.getElementById('totalPago').textContent = Op.fmtMoeda(pago);
+  document.getElementById('totalAberto').textContent = Op.fmtMoeda(aberto);
+  var pct = fat > 0 ? (pago / fat) * 100 : 0;
+  document.getElementById('barFill').style.width = pct.toFixed(1) + '%';
+  document.getElementById('pctText').textContent = pct.toFixed(1).replace('.', ',') + '% recebido';
+}
+// Resumo genérico das outras abas: Previsão total / Total recebido / Em aberto.
+// Produtos/Protocolos/Mounjaro são pagos na venda → recebido = previsão (aberto 0).
+function pintarResumo(prefix, previsao, recebido) {
+  var aberto = previsao - recebido;
+  var set = function (id, txt) { var el = document.getElementById(id); if (el) el.textContent = txt; };
+  set(prefix + 'Previsao', Op.fmtMoeda(previsao));
+  set(prefix + 'Recebido', Op.fmtMoeda(recebido));
+  set(prefix + 'Aberto', Op.fmtMoeda(aberto < 0.005 ? 0 : aberto));
+  var pct = previsao > 0 ? (recebido / previsao) * 100 : 0;
+  var bar = document.getElementById(prefix + 'Bar'); if (bar) bar.style.width = pct.toFixed(1) + '%';
+  set(prefix + 'Pct', pct.toFixed(1).replace('.', ',') + '% recebido');
+}
+function renderTabelaCirurgias(itens) {
+  var tbody = document.getElementById('tbody');
+  // Canceladas ficam escondidas por padrão; o contador reflete o que está na lista.
+  var ativas = itens.length;
+  document.getElementById('totalCount').textContent =
+    ativas + ' ' + (ativas === 1 ? 'cirurgia' : 'cirurgias');
+  while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+  if (itens.length === 0) { setTbodyMessage(tbody, 'Nenhuma cirurgia no filtro.', 7); return; }
+  // Modo lançamento → ordena por data de fechamento (mais recente 1º) pra agrupar o dia.
+  // Modo cirurgia → mantém a ordem por saldo em aberto (maior devedor 1º).
+  var ordenados = itens.slice().sort(MODO_DATA_CIR === 'lancamento'
+    ? function (a, b) { return (b.data_fechamento || '').localeCompare(a.data_fechamento || ''); }
+    : function (a, b) { return (b.total_aberto || 0) - (a.total_aberto || 0); });
+  ordenados.forEach(function (item) {
+      var tr = document.createElement('tr');
+      var st = statusBadgeCirurgia(item);
+      var dataColCir = MODO_DATA_CIR === 'lancamento' ? item.data_fechamento : item.data_cirurgia;
+      var cells = [
+        [dataColCir ? Op.fmtData(dataColCir) : ',', 'col-data'],
+        [item.paciente || ','],
+        [Op.fmtMoeda(item.valor_cirurgia), 'col-valor'],
+        [Op.fmtMoeda(item.total_pago), 'col-valor'],
+        [Op.fmtMoeda(item.total_aberto), 'col-valor'],
+        ['__badge__', '', st],
+      ];
+      cells.forEach(function (c) {
+        var td = document.createElement('td');
+        if (c[1]) td.className = c[1];
+        if (c[0] === '__badge__') {
+          var sp = document.createElement('span');
+          sp.className = 'badge ' + c[2].cls; sp.textContent = c[2].txt;
+          td.appendChild(sp);
+        } else { td.textContent = c[0]; }
+        tr.appendChild(td);
+      });
+      // Célula de ações (✏️ editar, 🗑️ cancelar)
+      var tdA = document.createElement('td');
+      tdA.className = 'acoes-cell';
+      var bEdit = document.createElement('button');
+      bEdit.type = 'button'; bEdit.className = 'btn-acao'; bEdit.title = 'Editar'; bEdit.appendChild(Op.iconEditar());
+      bEdit.addEventListener('click', function () { abrirEditarCirurgia(item); });
+      var bDel = document.createElement('button');
+      bDel.type = 'button'; bDel.className = 'btn-acao danger'; bDel.title = 'Cancelar cirurgia'; bDel.appendChild(Op.iconLixo());
+      bDel.addEventListener('click', function () { abrirCancelarCirurgia(item); });
+      tdA.appendChild(bEdit); tdA.appendChild(bDel);
+      tr.appendChild(tdA);
+      // Linha expansível: clicar (fora das ações) abre o financeiro do paciente.
+      tr.classList.add('linha-exp');
+      tr.title = 'Ver financeiro do paciente';
+      var caret = document.createElement('span');
+      caret.className = 'caret'; caret.textContent = '▸';
+      var tdPac = tr.children[1];
+      if (tdPac) tdPac.insertBefore(caret, tdPac.firstChild);
+      tr.addEventListener('click', function (ev) {
+        if (ev.target.closest('.btn-acao') || ev.target.closest('.acoes-cell')) return;
+        toggleFinanceiro(tr, item.id_cirurgia, item.paciente, 7);
+      });
+      tbody.appendChild(tr);
+    });
+}
+function atualizarCirurgias() {
+  var filtrados = aplicarFiltrosCirurgias();
+  renderResumo(filtrados);
+  renderTabelaCirurgias(filtrados);
+}
+['cirDataDe','cirDataAte','cirStatus','busca'].forEach(function (id) {
+  document.getElementById(id).addEventListener('input', atualizarCirurgias);
+  document.getElementById(id).addEventListener('change', atualizarCirurgias);
+});
+document.getElementById('cirLimpar').addEventListener('click', function () {
+  document.getElementById('cirDataDe').value = '';
+  document.getElementById('cirDataAte').value = '';
+  // Volta ao padrão "Em aberto" (não "Todos"), é o estado que abre a tela.
+  document.getElementById('cirStatus').value = '__aberto__';
+  document.getElementById('busca').value = '';
+  atualizarCirurgias();
+});
+
+// ─────────────────────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════════════════
+// FILTRO MÊS, utilitário compartilhado entre as 4 abas (Consultas, Produtos,
+// Protocolos, Mounjaro). Popula 18 meses + "Todos os meses". Quando marca,
+// preenche De/Até com primeiro→último dia do range OU limpa (Todos = sem filtro).
+// `ids` = { sel, botao, label, drop, opcoes, dataDe, dataAte }
+// `onChange` = callback chamado depois de atualizar De/Até.
+// ═══════════════════════════════════════════════════════════════════════════
+var _MESES_NOMES_CP = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+function _fmtYmdCp(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+// Filtro de Período (presets + calendário), substitui o Mês + De + Até por um
+// controle só. Usa os inputs {prefix}DataDe/{prefix}DataAte como fonte da verdade.
+function setupPeriodo(prefix, onChange, padrao) {
+  var btn = document.getElementById(prefix + 'PeriodoBtn');
+  var pop = document.getElementById(prefix + 'PeriodoPop');
+  var lbl = document.getElementById(prefix + 'PeriodoLabel');
+  var de = document.getElementById(prefix + 'DataDe');
+  var ate = document.getElementById(prefix + 'DataAte');
+  var aplicar = document.getElementById(prefix + 'PeriodoAplicar');
+  if (!btn || !pop || !de || !ate) return;
+  var iso = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  var brDia = function (s) { if (!s) return '…'; var p = s.split('-'); return p[2] + '/' + p[1]; };
+  function fechar() { pop.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
+  function atualizarLabel() {
+    if (!de.value && !ate.value) { lbl.textContent = 'Todos'; return; }
+    var h = new Date();
+    var hj = iso(h);
+    var o = new Date(h); o.setDate(o.getDate() - 1); var oi = iso(o);
+    var pm = iso(new Date(h.getFullYear(), h.getMonth(), 1)), fm = iso(new Date(h.getFullYear(), h.getMonth() + 1, 0));
+    var pmp = iso(new Date(h.getFullYear(), h.getMonth() - 1, 1)), fmp = iso(new Date(h.getFullYear(), h.getMonth(), 0));
+    if (de.value === hj && ate.value === hj) lbl.textContent = 'Hoje';
+    else if (de.value === oi && ate.value === oi) lbl.textContent = 'Ontem';
+    else if (de.value === pm && ate.value === fm) lbl.textContent = 'Este mês';
+    else if (de.value === pmp && ate.value === fmp) lbl.textContent = 'Mês passado';
+    else lbl.textContent = brDia(de.value) + ', ' + brDia(ate.value);
+  }
+  function aplicaPreset(p) {
+    var h = new Date();
+    if (p === 'todos') { de.value = ''; ate.value = ''; }
+    else if (p === 'hoje') { de.value = iso(h); ate.value = iso(h); }
+    else if (p === 'ontem') { var o = new Date(h); o.setDate(o.getDate() - 1); de.value = iso(o); ate.value = iso(o); }
+    else if (p === 'este-mes') { de.value = iso(new Date(h.getFullYear(), h.getMonth(), 1)); ate.value = iso(new Date(h.getFullYear(), h.getMonth() + 1, 0)); }
+    else if (p === 'mes-passado') { de.value = iso(new Date(h.getFullYear(), h.getMonth() - 1, 1)); ate.value = iso(new Date(h.getFullYear(), h.getMonth(), 0)); }
+    atualizarLabel(); fechar();
+    if (typeof onChange === 'function') onChange();
+  }
+  pop.querySelectorAll('[data-p]').forEach(function (b) {
+    b.addEventListener('click', function () { aplicaPreset(b.getAttribute('data-p')); });
+  });
+  if (aplicar) aplicar.addEventListener('click', function () { atualizarLabel(); fechar(); if (typeof onChange === 'function') onChange(); });
+  [de, ate].forEach(function (inp) { inp.addEventListener('change', function () { atualizarLabel(); if (typeof onChange === 'function') onChange(); }); });
+  btn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var abrindo = !pop.classList.contains('open');
+    pop.classList.toggle('open', abrindo);
+    btn.setAttribute('aria-expanded', abrindo ? 'true' : 'false');
+  });
+  document.addEventListener('click', function (e) { if (!pop.contains(e.target) && !btn.contains(e.target)) fechar(); });
+  // Padrão inicial (ex: 'hoje') já no load da página, senão o rótulo nasce "Todos".
+  if (padrao && !de.value && !ate.value) aplicaPreset(padrao);
+  else atualizarLabel();
+}
+
+function setupMesDropdown(prefix, dataDeId, dataAteId, onChange) {
+  var sel = document.getElementById(prefix + 'Mes');
+  var botao = document.getElementById(prefix + 'MesBotao');
+  var label = document.getElementById(prefix + 'MesLabel');
+  var drop = document.getElementById(prefix + 'MesDropdown');
+  var opcoesDiv = document.getElementById(prefix + 'MesOpcoes');
+  var inpDe = document.getElementById(dataDeId);
+  var inpAte = document.getElementById(dataAteId);
+  if (!sel || !botao) return;
+
+  // Popula select escondido + dropdown visual.
+  // Inclui 6 meses futuros (pra agendamentos futuros: cirurgias/consultas
+  // marcadas pra próximo mês) + mês vigente + 11 meses passados = 18 total.
+  // Mês vigente pré-marcado.
+  var hoje = new Date();
+  var mesVig = hoje.getFullYear() + '-' + String(hoje.getMonth() + 1).padStart(2,'0');
+  var iniciosMeses = [];
+  for (var fi = 6; fi >= 1; fi--) iniciosMeses.push(new Date(hoje.getFullYear(), hoje.getMonth() + fi, 1));
+  for (var pi = 0; pi < 12; pi++) iniciosMeses.push(new Date(hoje.getFullYear(), hoje.getMonth() - pi, 1));
+  iniciosMeses.forEach(function (d) {
+    var ym = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2,'0');
+    var opt = document.createElement('option');
+    opt.value = ym; opt.textContent = _MESES_NOMES_CP[d.getMonth()] + ' / ' + d.getFullYear();
+    if (ym === mesVig) opt.selected = true;
+    sel.appendChild(opt);
+  });
+  function criarLinha(value, txt, especial) {
+    var lin = document.createElement('label');
+    lin.className = 'filtro-multi-item' + (especial ? ' especial' : '');
+    var chk = document.createElement('input');
+    chk.type = 'checkbox'; chk.value = value;
+    chk.addEventListener('change', function () { aoMudarCheckbox(value, chk.checked); });
+    lin.appendChild(chk);
+    var sp = document.createElement('span'); sp.textContent = txt;
+    lin.appendChild(sp);
+    opcoesDiv.appendChild(lin);
+  }
+  criarLinha('ALL', ', Todos os meses,', true);
+  Array.from(sel.options).forEach(function (o) {
+    if (o.value && o.value !== 'ALL') criarLinha(o.value, o.textContent, false);
+  });
+
+  function sincronizarCheckboxes() {
+    var marcados = {};
+    Array.from(sel.selectedOptions).forEach(function (o) { marcados[o.value] = true; });
+    opcoesDiv.querySelectorAll('input[type=checkbox]').forEach(function (chk) {
+      chk.checked = !!marcados[chk.value];
+    });
+  }
+  function atualizarLabel() {
+    var marcados = Array.from(sel.selectedOptions).map(function (o) { return o.value; }).filter(Boolean);
+    if (marcados.indexOf('ALL') >= 0) label.textContent = 'Todos os meses';
+    else if (marcados.length === 0) label.textContent = ', selecionar,';
+    else if (marcados.length === 1) {
+      var opt = sel.querySelector('option[value="' + marcados[0] + '"]');
+      label.textContent = opt ? opt.textContent : marcados[0];
+    } else label.textContent = marcados.length + ' meses selecionados';
+  }
+  function aoMudarCheckbox(value, marcado) {
+    if (value === 'ALL' && marcado) {
+      Array.from(sel.options).forEach(function (o) { o.selected = (o.value === 'ALL'); });
+    } else if (value !== 'ALL' && marcado) {
+      var optAll = sel.querySelector('option[value="ALL"]');
+      if (optAll) optAll.selected = false;
+      var opt = sel.querySelector('option[value="' + value + '"]');
+      if (opt) opt.selected = true;
+    } else {
+      var opt2 = sel.querySelector('option[value="' + value + '"]');
+      if (opt2) opt2.selected = false;
+    }
+    sincronizarCheckboxes();
+    atualizarLabel();
+    sel.dispatchEvent(new Event('change'));
+  }
+  sel.addEventListener('change', function () {
+    var marcados = Array.from(sel.selectedOptions).map(function (o) { return o.value; }).filter(Boolean);
+    if (marcados.indexOf('ALL') >= 0) {
+      inpDe.value = ''; inpAte.value = '';
+    } else if (marcados.length > 0) {
+      marcados.sort();
+      var p1 = marcados[0].split('-');
+      var p2 = marcados[marcados.length - 1].split('-');
+      var fim = new Date(+p2[0], +p2[1], 0);
+      inpDe.value = p1[0] + '-' + p1[1] + '-01';
+      inpAte.value = _fmtYmdCp(fim);
+    }
+    if (typeof onChange === 'function') onChange();
+  });
+  // Botão abre/fecha
+  botao.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var abrindo = !drop.classList.contains('open');
+    drop.classList.toggle('open', abrindo);
+    botao.setAttribute('aria-expanded', abrindo ? 'true' : 'false');
+  });
+  // Click fora fecha
+  document.addEventListener('click', function (e) {
+    if (!drop.contains(e.target) && !botao.contains(e.target)) {
+      drop.classList.remove('open');
+      botao.setAttribute('aria-expanded', 'false');
+    }
+  });
+  // De/Até manual desmarca o select
+  [inpDe, inpAte].forEach(function (inp) {
+    inp.addEventListener('change', function () {
+      Array.from(sel.options).forEach(function (o) { o.selected = false; });
+      sincronizarCheckboxes();
+      atualizarLabel();
+    });
+  });
+  sincronizarCheckboxes();
+  atualizarLabel();
+  // Expõe pra Limpar zerar sem mexer no select diretamente
+  sel._limpar = function () {
+    Array.from(sel.options).forEach(function (o) { o.selected = false; });
+    sincronizarCheckboxes(); atualizarLabel();
+  };
+}
+
+// ─────────────────────────────────────────────────────────────
+// CONSULTAS (nova), status pagamento = coluna Reserva
+// ─────────────────────────────────────────────────────────────
+var CONSULTAS = null;  // null = ainda não carregado
+
+// O padrão inicial ("Hoje") é aplicado pelo setupPeriodo já no load da página.
+// Aqui não faz mais nada, assim as recargas (cancelar/editar) preservam o
+// período que as meninas escolheram, sem resetar.
+function _aplicarDataPadraoConsultas() {}
+
+// Fallback em cascata: mês vigente → 4 semanas → todas as futuras.
+// Cada nível só dispara se o anterior voltou vazio, pra evitar tela vazia
+// quando a clínica tem um gap de agenda.
+function _expandirPadraoSeVazio() {
+  if (!CONSULTAS || CONSULTAS.length === 0) return;
+  var iso = function (d) {
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  };
+  var de = document.getElementById('cDataDe').value;
+  var ate = document.getElementById('cDataAte').value;
+  var noIntervalo = CONSULTAS.filter(function (c) { return c.data >= de && (!ate || c.data <= ate); });
+  if (noIntervalo.length > 0) return;
+  // Nível 1: amplia até hoje + 28 dias
+  var hoje = new Date();
+  var hoje28 = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + 28);
+  document.getElementById('cDataAte').value = iso(hoje28);
+  var nivel1 = CONSULTAS.filter(function (c) { return c.data >= de && c.data <= iso(hoje28); });
+  if (nivel1.length > 0) {
+    Op.toast('Sem consultas no mês corrente, mostrando próximas 4 semanas.', 'aviso');
+    renderConsultas();
+    return;
+  }
+  // Nível 2: todas as futuras (limpa o "Até")
+  document.getElementById('cDataAte').value = '';
+  Op.toast('Sem consultas nas próximas 4 semanas, mostrando todas as agendadas a partir de hoje.', 'aviso');
+  renderConsultas();
+}
+
+async function carregarConsultas() {
+  var _rs = _preservaScroll();
+  _aplicarDataPadraoConsultas();
+  var tbody = document.getElementById('cTbody');
+  setTbodyMessage(tbody, 'Carregando…', 6);
+  try {
+    var res = await Op.callApi('listarControlePagamentosConsultas', {});
+    CONSULTAS = (res && res.itens) || [];
+    if (res && res.simulado) Op.toast('Consultas em modo offline', 'aviso');
+    _atualizarDropdownConsultoras(CONSULTAS);
+    renderConsultas();
+  } catch (err) {
+    CONSULTAS = [];
+    Op.toast('Erro ao carregar consultas: ' + err.message, 'erro');
+    setTbodyMessage(tbody, 'Erro ao carregar.', 6);
+  }
+  _rs();
+}
+function statusBadgeConsulta(s) {
+  if (!s) return { txt: ',', cls: 'badge-muted' };
+  var n = String(s).toLowerCase();
+  if (n.indexOf('paga') >= 0) return { txt: s, cls: 'badge-success' };
+  if (n.indexOf('aberto') >= 0) return { txt: s, cls: 'badge-warning' };
+  return { txt: s, cls: 'badge-info' };
+}
+function fmtDataBR(iso) {
+  if (!iso) return ',';
+  var m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? (m[3] + '/' + m[2] + '/' + m[1]) : iso;
+}
+// Prioridade: dropdown multi-mês (se algo marcado) > campos De/Até.
+// Se dropdown tem ALL → sem filtro de data. Se tem meses → range do mais
+// antigo ao mais recente. Se nada marcado → usa De/Até manual.
+function _resolverDeAte(prefix) {
+  var selMes = document.getElementById(prefix + 'Mes');
+  if (selMes) {
+    var marcados = Array.from(selMes.selectedOptions).map(function (o) { return o.value; }).filter(Boolean);
+    if (marcados.indexOf('ALL') >= 0) return { de: '', ate: '' };
+    var especificos = marcados.filter(function (v) { return v !== 'ALL' && v !== 'NONE'; });
+    if (especificos.length > 0) {
+      especificos.sort();
+      var p1 = especificos[0].split('-');
+      var p2 = especificos[especificos.length - 1].split('-');
+      var fim = new Date(+p2[0], +p2[1], 0);
+      var iso = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+      return { de: p1[0] + '-' + p1[1] + '-01', ate: iso(fim) };
+    }
+  }
+  return {
+    de: (document.getElementById(prefix + 'DataDe') || {}).value || '',
+    ate: (document.getElementById(prefix + 'DataAte') || {}).value || '',
+  };
+}
+function renderConsultas() {
+  if (CONSULTAS === null) return;
+  var _r = _resolverDeAte('c');
+  var de = _r.de, ate = _r.ate;
+  var status = document.getElementById('cStatus').value;
+  var medico = document.getElementById('cMedico').value;
+  var busca = Op.normalizar(document.getElementById('cBusca').value);
+  var filtrados = CONSULTAS.filter(function (c) {
+    if (!_itemPassaFiltroConsultora(c)) return false;
+    // Canceladas ficam ESCONDIDAS por padrão, só aparecem no filtro "Canceladas".
+    var cancelada = String(c.status || '').toLowerCase() === 'cancelada';
+    if (status === '__canceladas__') { if (!cancelada) return false; }
+    else if (cancelada) return false;
+    // Filtra pela MESMA data que o toggle exibe (consulta ou lançamento/agendamento).
+    var cData = (MODO_DATA_CONS === 'lancamento' ? c.data_agendamento : c.data) || '';
+    if (de && (!cData || cData < de)) return false;
+    if (ate && (!cData || cData > ate)) return false;
+    var pago = Number(c.valor_pago) || 0;
+    var aberto = Number(c.valor_aberto) || 0;
+    var total = Number(c.valor_consulta) || 0;
+    if (status === 'quitado'   && !(total > 0 && aberto <= 0.01))      return false;
+    if (status === 'parcial'   && !(pago > 0 && aberto > 0.01))         return false;
+    if (status === 'em_aberto' && !(pago === 0 && total > 0))           return false;
+    // Médico: livia = nome contém "livia"; rodrigo = TUDO QUE NÃO É livia
+    // (cobre "Pinhabel", "Dr. Rodrigo", vazio, Rodrigo é o default histórico)
+    if (medico) {
+      var ehLivia = Op.normalizar(c.medico || '').indexOf('livia') >= 0;
+      if (medico === 'livia' && !ehLivia) return false;
+      if (medico === 'rodrigo' && ehLivia) return false;
+    }
+    if (busca && Op.normalizar(c.paciente).indexOf(busca) < 0) return false;
+    return true;
+  });
+  // Ordena pela data que está sendo exibida (mais recente primeiro)
+  filtrados.sort(function (a, b) {
+    var da = (MODO_DATA_CONS === 'lancamento' ? a.data_agendamento : a.data) || '';
+    var db = (MODO_DATA_CONS === 'lancamento' ? b.data_agendamento : b.data) || '';
+    return db.localeCompare(da);
+  });
+  pintarResumo('cons',
+    filtrados.reduce(function (s, c) { return s + (Number(c.valor_consulta) || 0); }, 0),
+    filtrados.reduce(function (s, c) { return s + (Number(c.valor_pago) || 0); }, 0));
+  var tbody = document.getElementById('cTbody');
+  var cAtivas = filtrados.length;
+  document.getElementById('cTotalCount').textContent =
+    cAtivas + ' ' + (cAtivas === 1 ? 'consulta' : 'consultas');
+  while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+  if (filtrados.length === 0) { setTbodyMessage(tbody, 'Nenhuma consulta no filtro.', 8); return; }
+  filtrados.forEach(function (c) {
+    var tr = document.createElement('tr');
+    var cancelada = String(c.status || '').toLowerCase() === 'cancelada';
+    if (cancelada) tr.style.opacity = '0.55';
+    var valorTotal = Number(c.valor_consulta) || 0;
+    var valorPago = Number(c.valor_pago) || 0;
+    var valorAberto = Number(c.valor_aberto) || 0;
+    // 1ª coluna: data da consulta OU data de lançamento (agendamento), conforme o toggle
+    var dataCol = MODO_DATA_CONS === 'lancamento' ? c.data_agendamento : c.data;
+    var cells = [
+      [fmtDataBR(dataCol), 'col-data'],
+      [c.paciente || ','],
+      [c.tipo_consulta || c.tipo_atendimento || ','],
+      [c.consultora || ','],
+      [Op.fmtMoeda(valorTotal), 'col-valor'],
+    ];
+    cells.forEach(function (cell) {
+      var td = document.createElement('td');
+      if (cell[1]) td.className = cell[1];
+      td.textContent = cell[0];
+      if (cancelada) td.style.textDecoration = 'line-through';
+      tr.appendChild(td);
+    });
+    // Pago, verde se houve pagamento, neutra se zero
+    var tdPago = document.createElement('td');
+    tdPago.className = 'col-valor';
+    tdPago.textContent = Op.fmtMoeda(valorPago);
+    if (cancelada) tdPago.style.textDecoration = 'line-through';
+    else if (valorPago > 0) { tdPago.style.color = '#2ecc71'; tdPago.style.fontWeight = '700'; }
+    tr.appendChild(tdPago);
+    // Em Aberto, vermelho se > 0, verde quitado se zero E houve pagamento
+    var tdAberto = document.createElement('td');
+    tdAberto.className = 'col-valor';
+    tdAberto.textContent = Op.fmtMoeda(valorAberto);
+    if (cancelada) tdAberto.style.textDecoration = 'line-through';
+    else if (valorAberto > 0) { tdAberto.style.color = '#e74c3c'; tdAberto.style.fontWeight = '700'; }
+    else if (valorPago > 0) { tdAberto.style.color = '#2ecc71'; tdAberto.style.fontWeight = '700'; }
+    tr.appendChild(tdAberto);
+    // Ações, cancelada mostra badge "Cancelada" no lugar dos botões
+    var tdA = document.createElement('td');
+    tdA.className = 'acoes-cell';
+    if (cancelada) {
+      var b = badgeCancelada(c.status); if (b) tdA.appendChild(b);
+    } else {
+      var bEdit = document.createElement('button');
+      bEdit.type = 'button'; bEdit.className = 'btn-acao'; bEdit.title = 'Editar'; bEdit.appendChild(Op.iconEditar());
+      bEdit.addEventListener('click', function () { abrirEditarConsulta(c); });
+      var bDel = document.createElement('button');
+      bDel.type = 'button'; bDel.className = 'btn-acao danger'; bDel.title = 'Cancelar consulta'; bDel.appendChild(Op.iconLixo());
+      bDel.addEventListener('click', function () { abrirCancelarConsulta(c); });
+      tdA.appendChild(bEdit); tdA.appendChild(bDel);
+    }
+    tr.appendChild(tdA);
+    // Linha expansível: clicar (fora das ações) abre o financeiro do paciente.
+    if (!cancelada) {
+      tr.classList.add('linha-exp');
+      tr.title = 'Ver financeiro do paciente';
+      var caret = document.createElement('span');
+      caret.className = 'caret'; caret.textContent = '▸';
+      var tdPac = tr.children[1];
+      if (tdPac) tdPac.insertBefore(caret, tdPac.firstChild);
+      tr.addEventListener('click', function (ev) {
+        if (ev.target.closest('.btn-acao') || ev.target.closest('.acoes-cell')) return;
+        toggleFinanceiro(tr, c.id_consulta, c.paciente, 8);
+      });
+    }
+    tbody.appendChild(tr);
+  });
+}
+// ── Financeiro expansível por paciente (consultas E cirurgias) ──────────────
+function toggleFinanceiro(tr, ref, paciente, colspan) {
+  var next = tr.nextElementSibling;
+  if (next && next.classList.contains('fin-detalhe')) {
+    next.parentNode.removeChild(next);
+    tr.classList.remove('fin-aberto');
+    return;
+  }
+  var det = document.createElement('tr');
+  det.className = 'fin-detalhe';
+  var td = document.createElement('td');
+  td.colSpan = colspan || 8;
+  var load = document.createElement('div'); load.className = 'fin-load'; load.textContent = 'Carregando financeiro…';
+  td.appendChild(load);
+  det.appendChild(td);
+  tr.parentNode.insertBefore(det, tr.nextSibling);
+  tr.classList.add('fin-aberto');
+  carregarFinanceiro(ref, paciente, td);
+}
+async function carregarFinanceiro(ref, paciente, td) {
+  try {
+    var r = await Op.callApi('financeiroDaReferencia', { id_referencia: ref });
+    renderFinanceiroDetalhe(td, paciente, (r && r.itens) || []);
+  } catch (e) {
+    while (td.firstChild) td.removeChild(td.firstChild);
+    var er = document.createElement('div'); er.className = 'fin-load'; er.textContent = 'Erro ao carregar: ' + (e.message || e);
+    td.appendChild(er);
+  }
+}
+function renderFinanceiroDetalhe(td, paciente, itens) {
+  while (td.firstChild) td.removeChild(td.firstChild);
+  var tit = document.createElement('div'); tit.className = 'fin-titulo';
+  tit.textContent = 'Financeiro, ' + (paciente || '');
+  td.appendChild(tit);
+  if (!itens.length) {
+    var vz = document.createElement('div'); vz.className = 'fin-vazio';
+    vz.textContent = 'Sem lançamentos financeiros vinculados.';
+    td.appendChild(vz);
+    return;
+  }
+  var tab = document.createElement('table'); tab.className = 'fin-tab';
+  var thead = document.createElement('thead'); var htr = document.createElement('tr');
+  ['Data', 'Valor', 'Origem', 'Forma', 'Tipo'].forEach(function (h) {
+    var th = document.createElement('th'); th.textContent = h; htr.appendChild(th);
+  });
+  thead.appendChild(htr); tab.appendChild(thead);
+  var tb = document.createElement('tbody');
+  var total = 0;
+  itens.forEach(function (it) {
+    total += Number(it.valor) || 0;
+    var forma = it.forma_pagamento || ',';
+    if (Number(it.parcelas) > 1) forma += ' ' + it.parcelas + 'x';
+    var row = [fmtDataBR(it.data), Op.fmtMoeda(it.valor), it.origem || ',', forma, it.tipo_lancamento || it.tipo || ','];
+    var rtr = document.createElement('tr');
+    row.forEach(function (v) { var d = document.createElement('td'); d.textContent = v; rtr.appendChild(d); });
+    tb.appendChild(rtr);
+  });
+  tab.appendChild(tb); td.appendChild(tab);
+  var tot = document.createElement('div'); tot.className = 'fin-tot';
+  tot.textContent = 'Total pago: ' + Op.fmtMoeda(total);
+  td.appendChild(tot);
+}
+['cStatus','cMedico','cBusca'].forEach(function (id) {
+  document.getElementById(id).addEventListener('input', renderConsultas);
+  document.getElementById(id).addEventListener('change', renderConsultas);
+});
+document.getElementById('cLimpar').addEventListener('click', function () {
+  document.getElementById('cDataDe').value = '';
+  document.getElementById('cDataAte').value = '';
+  document.getElementById('cPeriodoLabel').textContent = 'Todos';   // período → Todos
+  document.getElementById('cStatus').value = '';
+  document.getElementById('cMedico').value = '';
+  document.getElementById('cBusca').value = '';
+  renderConsultas();
+});
+// Setup dedicado pra cirurgias: filtra por data_cirurgia (não pelos hidden inputs)
+// e tem opção extra "Sem data" pra cirurgias pré-cadastradas.
+(function setupMesDropdownCirurgias() {
+  var sel = document.getElementById('cirMes');
+  var botao = document.getElementById('cirMesBotao');
+  var label = document.getElementById('cirMesLabel');
+  var drop = document.getElementById('cirMesDropdown');
+  var opcoesDiv = document.getElementById('cirMesOpcoes');
+  if (!sel || !botao) return;
+
+  // Popula <select> escondido com mesma faixa de meses do padrão (6 futuros + 12 passados)
+  var hoje = new Date();
+  var iniciosMeses = [];
+  for (var fi = 6; fi >= 1; fi--) iniciosMeses.push(new Date(hoje.getFullYear(), hoje.getMonth() + fi, 1));
+  for (var pi = 0; pi < 12; pi++) iniciosMeses.push(new Date(hoje.getFullYear(), hoje.getMonth() - pi, 1));
+  iniciosMeses.forEach(function (d) {
+    var ym = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    var opt = document.createElement('option');
+    opt.value = ym; opt.textContent = _MESES_NOMES_CP[d.getMonth()] + ' / ' + d.getFullYear();
+    sel.appendChild(opt);
+  });
+
+  function criarLinha(value, txt, especial) {
+    var lin = document.createElement('label');
+    lin.className = 'filtro-multi-item' + (especial ? ' especial' : '');
+    var chk = document.createElement('input');
+    chk.type = 'checkbox'; chk.value = value;
+    chk.addEventListener('change', function () { aoMudarCheckbox(value, chk.checked); });
+    lin.appendChild(chk);
+    var sp = document.createElement('span'); sp.textContent = txt;
+    lin.appendChild(sp);
+    opcoesDiv.appendChild(lin);
+  }
+  criarLinha('ALL', ', Todos os meses,', true);
+  criarLinha('NONE', ', Sem data,', true);
+  Array.from(sel.options).forEach(function (o) {
+    if (o.value && o.value !== 'ALL' && o.value !== 'NONE') criarLinha(o.value, o.textContent, false);
+  });
+
+  function sincronizar() {
+    var marcados = {};
+    Array.from(sel.selectedOptions).forEach(function (o) { marcados[o.value] = true; });
+    opcoesDiv.querySelectorAll('input[type=checkbox]').forEach(function (chk) {
+      chk.checked = !!marcados[chk.value];
+    });
+  }
+  function atualizarLabel() {
+    var marcados = Array.from(sel.selectedOptions).map(function (o) { return o.value; }).filter(Boolean);
+    if (marcados.indexOf('ALL') >= 0) label.textContent = 'Todos';
+    else if (marcados.length === 0) label.textContent = ', selecionar,';
+    else if (marcados.length === 1) {
+      if (marcados[0] === 'NONE') label.textContent = 'Sem data';
+      else { var opt = sel.querySelector('option[value="' + marcados[0] + '"]'); label.textContent = opt ? opt.textContent : marcados[0]; }
+    } else label.textContent = marcados.length + ' selecionados';
+  }
+  function aoMudarCheckbox(value, marcado) {
+    if (value === 'ALL' && marcado) {
+      Array.from(sel.options).forEach(function (o) { o.selected = (o.value === 'ALL'); });
+    } else if (value !== 'ALL' && marcado) {
+      var optAll = sel.querySelector('option[value="ALL"]'); if (optAll) optAll.selected = false;
+      // Garante que existe a <option> pra NONE
+      if (value === 'NONE' && !sel.querySelector('option[value="NONE"]')) {
+        var optNone = document.createElement('option'); optNone.value = 'NONE'; sel.appendChild(optNone);
+      }
+      var opt = sel.querySelector('option[value="' + value + '"]'); if (opt) opt.selected = true;
+    } else {
+      var opt2 = sel.querySelector('option[value="' + value + '"]'); if (opt2) opt2.selected = false;
+    }
+    sincronizar(); atualizarLabel();
+    atualizarCirurgias();
+  }
+  botao.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var abrindo = !drop.classList.contains('open');
+    drop.classList.toggle('open', abrindo);
+    botao.setAttribute('aria-expanded', abrindo ? 'true' : 'false');
+  });
+  document.addEventListener('click', function (e) {
+    if (!drop.contains(e.target) && !botao.contains(e.target)) {
+      drop.classList.remove('open'); botao.setAttribute('aria-expanded', 'false');
+    }
+  });
+  sincronizar(); atualizarLabel();
+})();
+
+setupPeriodo('c', renderConsultas, 'hoje');
+
+// ═══════════════════════════════════════════════════════════════════════════
+// EDITAR / CANCELAR, cirurgia e consulta (modais)
+// ═══════════════════════════════════════════════════════════════════════════
+function fecharModal(id) { var el = document.getElementById(id); if (el) el.classList.remove('show'); }
+document.querySelectorAll('[data-fechar-modal]').forEach(function (b) {
+  b.addEventListener('click', function () { fecharModal(b.getAttribute('data-fechar-modal')); });
+});
+
+var ctxCir = null;   // { id_cirurgia, paciente }
+var ctxCons = null;  // { id_consulta, paciente }
+var NF_IDS_EDIT_CIR = null;  // lazy, injetado quando abre o modal de editar cirurgia
+
+async function abrirEditarCirurgia(item) {
+  if (!item.id_cirurgia) { Op.toast('Essa cirurgia não tem ID, não dá pra editar pelo painel.', 'erro'); return; }
+  ctxCir = item;
+  document.getElementById('mEditCirurgiaSub').textContent = item.id_cirurgia + ' · ' + (item.paciente || '');
+  document.getElementById('eCirValor').value = item.valor_cirurgia || '';
+  document.getElementById('eCirStatus').value = item.status || 'Fechada';
+  document.getElementById('eCirDataCir').value = item.data_cirurgia || '';
+  document.getElementById('eCirDataFech').value = item.data_fechamento || '';
+  await _popularSelectConsultora('eCirConsultora', item.consultora);
+  // Zera campos de reagendar enquanto carrega
+  document.getElementById('eCirHorario').value = '';
+  document.getElementById('eCirTelefone').value = '';
+  document.getElementById('eCirDescricao').value = '';
+  document.getElementById('eCirObservacoes').value = '';
+  // Popula selects de hospital, procedimento, médico (do catálogo)
+  var selH = document.getElementById('eCirHospital');
+  var selP = document.getElementById('eCirProcedimento');
+  var selM = document.getElementById('eCirMedico');
+  while (selH.firstChild) selH.removeChild(selH.firstChild);
+  var optH0 = document.createElement('option'); optH0.value = ''; optH0.textContent = ', manter,'; selH.appendChild(optH0);
+  while (selP.firstChild) selP.removeChild(selP.firstChild);
+  var optP0 = document.createElement('option'); optP0.value = ''; optP0.textContent = ', manter,'; selP.appendChild(optP0);
+  while (selM.firstChild) selM.removeChild(selM.firstChild);
+  var optM0 = document.createElement('option'); optM0.value = ''; optM0.textContent = ', manter,'; selM.appendChild(optM0);
+  // Bloco NF (injeta uma vez, preenche a cada abertura)
+  if (!NF_IDS_EDIT_CIR) {
+    NF_IDS_EDIT_CIR = Op.injetarBlocoNF('eCirNFBloco', 'eCirNF');
+    Op.bindNFCascata(NF_IDS_EDIT_CIR);
+  }
+  Op.preencherNF(NF_IDS_EDIT_CIR, item);
+  document.getElementById('mEditCirurgia').classList.add('show');
+  try {
+    // popular selects + buscar agendamento ligado em paralelo
+    var [_h, _p, _m, ag] = await Promise.all([
+      Op.popularSelect(selH, 'hospitais', { placeholder: ', manter,' }),
+      Op.popularSelect(selP, 'procedimentos', { placeholder: ', manter,' }),
+      Op.popularSelect(selM, 'medicos', { placeholder: ', manter,' }),
+      Op.callApi('buscarAgendamentoLigado', { id_cirurgia: item.id_cirurgia }),
+    ]);
+    // Pre-preenche com os dados atuais do agendamento (se achou)
+    if (ag && ag.encontrado) {
+      if (ag.data)         document.getElementById('eCirDataCir').value = document.getElementById('eCirDataCir').value || ag.data;
+      if (ag.horario)      document.getElementById('eCirHorario').value = ag.horario.length >= 4 ? ag.horario : '';
+      if (ag.hospital)     selH.value = ag.hospital;
+      if (ag.procedimento) selP.value = ag.procedimento;
+      if (ag.medico)       selM.value = ag.medico;
+      if (ag.telefone)     document.getElementById('eCirTelefone').value = ag.telefone;
+      if (ag.descricao)    document.getElementById('eCirDescricao').value = ag.descricao;
+      if (ag.observacoes)  document.getElementById('eCirObservacoes').value = ag.observacoes;
+    } else if (ag && !ag.encontrado) {
+      Op.toast('Sem agendamento ligado, só o fechamento será editado', 'aviso');
+    }
+  } catch (e) { /* falha silenciosa, modal já abriu, operador edita o que dá */ }
+}
+function abrirCancelarCirurgia(item) {
+  if (!item.id_cirurgia) { Op.toast('Essa cirurgia não tem ID, não dá pra cancelar pelo painel.', 'erro'); return; }
+  ctxCir = item;
+  document.getElementById('mCancelCirurgiaSub').textContent = item.id_cirurgia + ' · ' + (item.paciente || '');
+  document.getElementById('mCancelCirurgia').classList.add('show');
+}
+// Cache das consultoras (carregado 1x, reusa em todos os selects de edição)
+var _CONSULTORAS_CACHE = null;
+async function _popularSelectConsultora(selectId, valorAtual) {
+  var sel = document.getElementById(selectId);
+  if (!sel) return;
+  if (!_CONSULTORAS_CACHE) {
+    try {
+      var res = await Op.callApi('listarOperadores', {});
+      var ops = (res && res.operadores) || [];
+      // Consultora = quem tem `consultora` vinculada. NÃO filtra por !admin:
+      // no banco as consultoras (Luana, Patricia) são admin=true; a gestora
+      // pura (Patricia Pinhabel) é quem tem consultora vazia, e já cai fora aqui.
+      _CONSULTORAS_CACHE = ops
+        .filter(function (o) { return o.consultora; })
+        .map(function (o) { return String(o.consultora).trim(); })
+        .filter(function (v, i, a) { return v && a.indexOf(v) === i; })
+        .sort();
+    } catch (e) { _CONSULTORAS_CACHE = ['Patricia', 'Luana']; }
+  }
+  // Proteção: se vier vazio (dados estranhos), não deixa o select sem opções.
+  if (!_CONSULTORAS_CACHE || !_CONSULTORAS_CACHE.length) _CONSULTORAS_CACHE = ['Patricia', 'Luana'];
+  // Reset (mantém option ", manter,")
+  while (sel.options.length > 1) sel.remove(1);
+  _CONSULTORAS_CACHE.forEach(function (nome) {
+    var opt = document.createElement('option');
+    opt.value = nome; opt.textContent = nome;
+    sel.appendChild(opt);
+  });
+  if (valorAtual && _CONSULTORAS_CACHE.indexOf(valorAtual) < 0) {
+    var opt2 = document.createElement('option');
+    opt2.value = valorAtual; opt2.textContent = valorAtual + ' (fora do cadastro)';
+    sel.appendChild(opt2);
+  }
+  sel.value = valorAtual || '';
+}
+
+// Cache de catálogos por tipo (evita chamar API a cada abertura de modal)
+var _CATALOGOS_CACHE = {};
+async function _popularSelectCatalogo(selectId, tipoCat, valorAtual) {
+  var sel = document.getElementById(selectId);
+  if (!sel) return;
+  var itens = _CATALOGOS_CACHE[tipoCat];
+  if (!itens) {
+    try {
+      var res = await Op.callApi('listarCatalogo', { tipo: tipoCat });
+      itens = (res && res.itens) || [];
+      _CATALOGOS_CACHE[tipoCat] = itens;
+    } catch (e) { itens = []; }
+  }
+  // Reset (mantém a option placeholder inicial)
+  while (sel.options.length > 1) sel.remove(1);
+  itens.forEach(function (nome) {
+    var opt = document.createElement('option');
+    opt.value = nome; opt.textContent = nome;
+    sel.appendChild(opt);
+  });
+  // Se o valor atual não estiver no catálogo (legado), adiciona pra não perder
+  if (valorAtual && !itens.some(function (n) { return n === valorAtual; })) {
+    var opt2 = document.createElement('option');
+    opt2.value = valorAtual; opt2.textContent = valorAtual + ' (fora do catálogo)';
+    sel.appendChild(opt2);
+  }
+}
+
+async function abrirEditarConsulta(c) {
+  if (!c.id_consulta) { Op.toast('Essa consulta não tem ID, não dá pra editar pelo painel.', 'erro'); return; }
+  ctxCons = c;
+  document.getElementById('mEditConsultaSub').textContent = c.id_consulta + ' · ' + (c.paciente || '');
+  // Popula selects de Tipo (só a 1ª vez, cache) via catálogo, garantindo
+  // o valor atual como opção mesmo se saiu do catálogo (ex: valor legado)
+  await _popularSelectCatalogo('eConsTipo', 'tipos_atendimento', c.tipo_atendimento);
+  await _popularSelectCatalogo('eConsTipoConsulta', 'tipos_consulta', c.tipo_consulta);
+  await _popularSelectConsultora('eConsConsultora', c.consultora);
+  // Pré-preenche TODOS os campos a partir do que listarControlePagamentosConsultas devolveu
+  document.getElementById('eConsPaciente').value      = c.paciente || '';
+  document.getElementById('eConsDataAg').value        = c.data_agendamento || '';
+  document.getElementById('eConsData').value          = c.data || '';
+  // consultora já preenchida via _popularSelectConsultora acima
+  document.getElementById('eConsMedico').value        = c.medico || '';
+  document.getElementById('eConsTipo').value          = c.tipo_atendimento || '';
+  document.getElementById('eConsTipoConsulta').value  = c.tipo_consulta || '';
+  document.getElementById('eConsValor').value         = c.valor_consulta || '';
+  document.getElementById('eConsLocal').value         = c.local || '';
+  document.getElementById('eConsReserva').value       = c.reserva || c.status_pagamento || '';
+  document.getElementById('eConsStatus').value        = c.status || '';
+  // Bloco NF, injetado uma vez e preenchido a cada abertura
+  if (!NF_IDS_EDIT_CONS) {
+    NF_IDS_EDIT_CONS = Op.injetarBlocoNF('eConsNFBloco', 'eConsNF');
+    Op.bindNFCascata(NF_IDS_EDIT_CONS);
+  }
+  Op.preencherNF(NF_IDS_EDIT_CONS, c);
+  document.getElementById('mEditConsulta').classList.add('show');
+}
+var NF_IDS_EDIT_CONS = null;  // lazy, injeta só quando abrir o modal a 1ª vez
+function abrirCancelarConsulta(c) {
+  if (!c.id_consulta) { Op.toast('Essa consulta não tem ID, não dá pra cancelar pelo painel.', 'erro'); return; }
+  ctxCons = c;
+  document.getElementById('mCancelConsultaSub').textContent = c.id_consulta + ' · ' + (c.paciente || '');
+  document.getElementById('mCancelConsulta').classList.add('show');
+}
+
+// SALVAR edição de cirurgia (Fechamento + Agenda + Calendar)
+document.getElementById('bEditCirSalvar').addEventListener('click', async function () {
+  if (!ctxCir) return;
+  var btn = this; btn.disabled = true; btn.textContent = 'Salvando…';
+  try {
+    var payload = { id_cirurgia: ctxCir.id_cirurgia };
+    var v = document.getElementById('eCirValor').value;
+    if (v !== '') payload.valor = Number(v);
+    var dc = document.getElementById('eCirDataCir').value;
+    if (dc) payload.data_cirurgia = dc;
+    var df = document.getElementById('eCirDataFech').value;
+    if (df) payload.data_fechamento = df;
+    var cst = document.getElementById('eCirConsultora').value;
+    if (cst) payload.consultora = cst;
+    payload.status = document.getElementById('eCirStatus').value;
+    // Campos de reagendar (todos sincronizam com agenda_cirurgica + Calendar)
+    var hr = document.getElementById('eCirHorario').value;
+    if (hr) payload.horario = hr;
+    var hp = document.getElementById('eCirHospital').value;
+    if (hp) payload.hospital = hp;
+    var pr = document.getElementById('eCirProcedimento').value;
+    if (pr) payload.procedimento = pr;
+    var md = document.getElementById('eCirMedico').value;
+    if (md) payload.medico = md;
+    // Telefone/descrição/observações, sempre envia (permite limpar deixando vazio)
+    payload.telefone     = document.getElementById('eCirTelefone').value;
+    payload.descricao    = document.getElementById('eCirDescricao').value;
+    payload.observacoes  = document.getElementById('eCirObservacoes').value;
+    // Bloco NF (cascata)
+    if (NF_IDS_EDIT_CIR) Object.assign(payload, Op.coletarNF(NF_IDS_EDIT_CIR));
+    var res = await Op.callApi('atualizarCirurgia', payload);
+    if (res && res.ok) {
+      fecharModal('mEditCirurgia');
+      // Mensagem enxuta. Avisos do Calendar/Agenda só aparecem se algo deu errado.
+      var msgs = ['Alterações salvas'];
+      if (res.calendar && res.calendar.motivo && res.calendar.motivo !== 'sem sincronização' && !res.calendar.ok) msgs.push('· Calendar: ' + res.calendar.motivo);
+      if (res.agenda && res.agenda.aviso) msgs.push('· ' + res.agenda.aviso);
+      Op.toast(msgs.join(' '), 'sucesso');
+      carregarCirurgias();
+    } else throw new Error(res.erro || 'falha');
+  } catch (e) { Op.toast('Erro: ' + e.message, 'erro'); }
+  finally { btn.disabled = false; btn.textContent = 'Salvar'; }
+});
+
+// CONFIRMAR cancelar cirurgia
+document.getElementById('bCancelCirConfirmar').addEventListener('click', async function () {
+  if (!ctxCir) return;
+  var btn = this; btn.disabled = true; btn.textContent = 'Cancelando…';
+  try {
+    var res = await Op.callApi('cancelarCirurgia', { id_cirurgia: ctxCir.id_cirurgia });
+    // Aviso de valor pago: a cirurgia tem pagamento lançado. Confirma de novo.
+    if (res && res.precisa_confirmar) {
+      var ok2 = await Op.confirmar({
+        mensagem: res.aviso,
+        textoConfirmar: 'Cancelar mesmo assim',
+        textoCancelar: 'Voltar',
+      });
+      if (!ok2) { btn.disabled = false; btn.textContent = 'Sim, cancelar cirurgia'; return; }
+      res = await Op.callApi('cancelarCirurgia', { id_cirurgia: ctxCir.id_cirurgia, confirmar_pagamento: true });
+    }
+    if (res && res.ok) {
+      fecharModal('mCancelCirurgia');
+      var msg = 'Cirurgia cancelada.';
+      if (res.calendar && res.calendar.ok) msg += ' Evento Calendar excluído.';
+      else if (res.aviso) msg += ' ' + res.aviso;
+      Op.toast(msg, 'sucesso');
+      carregarCirurgias();
+    } else throw new Error(res.erro || 'falha');
+  } catch (e) { Op.toast('Erro: ' + e.message, 'erro'); }
+  finally { btn.disabled = false; btn.textContent = 'Sim, cancelar cirurgia'; }
+});
+
+// SALVAR edição de consulta
+document.getElementById('bEditConsSalvar').addEventListener('click', async function () {
+  if (!ctxCons) return;
+  var btn = this; btn.disabled = true; btn.textContent = 'Salvando…';
+  try {
+    var payload = { id_consulta: ctxCons.id_consulta };
+    // Campos OBRIGATÓRIOS preenchidos (só envia se tiver valor)
+    var pac = document.getElementById('eConsPaciente').value.trim();
+    if (pac) payload.paciente = pac;
+    var dAg = document.getElementById('eConsDataAg').value;
+    if (dAg) payload.data_agendamento = dAg;
+    var d = document.getElementById('eConsData').value;
+    if (d) payload.data_consulta = d;
+    var c = document.getElementById('eConsConsultora').value.trim();
+    if (c) payload.consultora = c;
+    var med = document.getElementById('eConsMedico').value.trim();
+    if (med) payload.medico = med;
+    var t = document.getElementById('eConsTipo').value.trim();
+    if (t) payload.tipo_atendimento = t;
+    // Campos OPCIONAIS (envia sempre, mesmo vazio, pra permitir limpar)
+    payload.tipo_consulta = document.getElementById('eConsTipoConsulta').value.trim();
+    var vVal = document.getElementById('eConsValor').value;
+    if (vVal !== '') payload.valor_consulta = Number(vVal);
+    payload.local         = document.getElementById('eConsLocal').value.trim();
+    payload.reserva       = document.getElementById('eConsReserva').value;
+    payload.status        = document.getElementById('eConsStatus').value;
+    if (NF_IDS_EDIT_CONS) Object.assign(payload, Op.coletarNF(NF_IDS_EDIT_CONS));
+    var res = await Op.callApi('atualizarConsulta', payload);
+    if (res && res.ok) {
+      fecharModal('mEditConsulta');
+      Op.toast('Alterações salvas', 'sucesso');
+      carregarConsultas();
+    } else throw new Error(res.erro || 'falha');
+  } catch (e) { Op.toast('Erro: ' + e.message, 'erro'); }
+  finally { btn.disabled = false; btn.textContent = 'Salvar'; }
+});
+
+// CONFIRMAR cancelar consulta
+document.getElementById('bCancelConsConfirmar').addEventListener('click', async function () {
+  if (!ctxCons) return;
+  var btn = this; btn.disabled = true; btn.textContent = 'Cancelando…';
+  try {
+    var res = await Op.callApi('cancelarConsulta', { id_consulta: ctxCons.id_consulta });
+    if (res && res.ok) {
+      fecharModal('mCancelConsulta');
+      Op.toast('Consulta cancelada.', 'sucesso');
+      carregarConsultas();
+    } else throw new Error(res.erro || 'falha');
+  } catch (e) { Op.toast('Erro: ' + e.message, 'erro'); }
+  finally { btn.disabled = false; btn.textContent = 'Sim, cancelar consulta'; }
+});
+
+// ═══════════════════════════════════════════════════════════════════════
+// VENDAS DE PRODUTO / PROTOCOLO / MOUNJARO, listar, editar, cancelar.
+// Padrão: cada entidade tem variável de cache, função carregar(), render(),
+// aplicarFiltros(), e handlers de modal editar/cancelar.
+// ═══════════════════════════════════════════════════════════════════════
+var PRODUTOS = null, PROTOCOLOS = null, MOUNJARO = null, SOLICITACOES = null;
+var ctxProd = null, ctxPr = null, ctxMj = null;
+
+function fmtDataBR(iso) {
+  if (!iso) return ',';
+  var p = String(iso).split('-');
+  return p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : iso;
+}
+function badgeCancelada(status) {
+  if (String(status || '').toLowerCase() === 'cancelada') {
+    var sp = document.createElement('span');
+    sp.style.cssText = 'display:inline-block;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:700;background:rgba(231,76,60,.12);color:#e74c3c';
+    sp.textContent = 'Cancelada';
+    return sp;
+  }
+  return null;
+}
+function tbodyMsg(tbody, msg, colspan) {
+  while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+  var tr = document.createElement('tr');
+  var td = document.createElement('td');
+  td.colSpan = colspan; td.className = 'empty-state'; td.textContent = msg;
+  tr.appendChild(td); tbody.appendChild(tr);
+}
+
+// ─── PRODUTOS ───────────────────────────────────────────────────────────
+async function carregarProdutos() {
+  var _rs = _preservaScroll();
+  var tbody = document.getElementById('pTbody');
+  tbodyMsg(tbody, 'Carregando…', 8);
+  try {
+    var r = await Op.callApi('listarVendasProduto', {});
+    PRODUTOS = (r && r.itens) || [];
+    _atualizarDropdownConsultoras(PRODUTOS);
+    renderProdutos();
+  } catch (e) { Op.toast('Erro ao carregar produtos: ' + e.message, 'erro'); }
+  _rs();
+}
+function aplicarFiltrosProdutos() {
+  var _r = _resolverDeAte('p');
+  var de = _r.de, ate = _r.ate;
+  var q = Op.normalizar(document.getElementById('pBusca').value);  // ignora acento/caixa
+  return (PRODUTOS || []).filter(function (it) {
+    if (!_itemPassaFiltroConsultora(it)) return false;
+    if (de && it.data && it.data < de) return false;
+    if (ate && it.data && it.data > ate) return false;
+    if (q) {
+      var hay = Op.normalizar(it.paciente + ' ' + it.produto);
+      if (hay.indexOf(q) < 0) return false;
+    }
+    return true;
+  });
+}
+function renderProdutos() {
+  var tbody = document.getElementById('pTbody');
+  var itens = aplicarFiltrosProdutos();
+  var _vp = itens.filter(function (i) { return String(i.status || '').toLowerCase() !== 'cancelada'; });
+  var _tp = _vp.reduce(function (s, i) { return s + (Number(i.valor) || 0); }, 0);
+  var _elp = document.getElementById('prodVenda'); if (_elp) _elp.textContent = Op.fmtMoeda(_tp);
+  var pAtivas = _vp.length;
+  document.getElementById('pTotalCount').textContent = pAtivas + ' ' + (pAtivas === 1 ? 'venda' : 'vendas');
+  while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+  if (!itens.length) { tbodyMsg(tbody, 'Nenhuma venda.', 8); return; }
+  itens.forEach(function (it) {
+    var cancelada = String(it.status || '').toLowerCase() === 'cancelada';
+    var tr = document.createElement('tr');
+    if (cancelada) tr.style.opacity = '0.55';
+    var cells = [
+      fmtDataBR(it.data), it.paciente || ',', it.produto || ',',
+      it.numeracao || ',', Op.fmtMoeda(it.valor), it.forma_pagamento || ','
+    ];
+    cells.forEach(function (c, i) {
+      var td = document.createElement('td');
+      if (i === 4) td.className = 'col-valor';
+      td.textContent = c;
+      tr.appendChild(td);
+    });
+    var tdS = document.createElement('td');
+    var b = badgeCancelada(it.status); if (b) tdS.appendChild(b); else tdS.textContent = ',';
+    tr.appendChild(tdS);
+    var tdA = document.createElement('td'); tdA.className = 'acoes-cell';
+    if (!cancelada) {
+      var bE = document.createElement('button'); bE.type='button'; bE.className='btn-acao'; bE.title='Editar'; bE.appendChild(Op.iconEditar());
+      bE.addEventListener('click', function () { abrirEditarProduto(it); }); tdA.appendChild(bE);
+      var bC = document.createElement('button'); bC.type='button'; bC.className='btn-acao danger'; bC.title='Cancelar'; bC.appendChild(Op.iconLixo());
+      bC.addEventListener('click', function () { abrirCancelarProduto(it); }); tdA.appendChild(bC);
+    } else tdA.textContent = ',';
+    tr.appendChild(tdA);
+    tbody.appendChild(tr);
+  });
+}
+var NF_IDS_EDIT_PROD = null;  // lazy
+function abrirEditarProduto(it) {
+  ctxProd = it;
+  document.getElementById('mEditProdutoSub').textContent = (it.id_produto || 'L' + it.linha) + ' · ' + (it.paciente || '');
+  document.getElementById('eProdData').value = it.data || '';
+  document.getElementById('eProdValor').value = it.valor || '';
+  document.getElementById('eProdPaciente').value = it.paciente || '';
+  document.getElementById('eProdProduto').value = it.produto || '';
+  document.getElementById('eProdNumeracao').value = it.numeracao || '';
+  _popularSelectConsultora('eProdConsultora', it.consultora);
+  document.getElementById('eProdForma').value = it.forma_pagamento || '';
+  document.getElementById('eProdComissao').value = it.comissao || '';
+  // Bloco NF
+  if (!NF_IDS_EDIT_PROD) {
+    NF_IDS_EDIT_PROD = Op.injetarBlocoNF('eProdNFBloco', 'eProdNF');
+    Op.bindNFCascata(NF_IDS_EDIT_PROD);
+  }
+  Op.preencherNF(NF_IDS_EDIT_PROD, it);
+  document.getElementById('mEditProduto').classList.add('show');
+}
+function abrirCancelarProduto(it) {
+  ctxProd = it;
+  document.getElementById('mCancelProdutoSub').textContent = (it.id_produto || 'L' + it.linha) + ' · ' + (it.paciente || '') + ' · ' + Op.fmtMoeda(it.valor);
+  document.getElementById('mCancelProduto').classList.add('show');
+}
+document.getElementById('bEditProdSalvar').addEventListener('click', async function () {
+  if (!ctxProd) return;
+  var btn = this; btn.disabled = true; btn.textContent = 'Salvando…';
+  try {
+    var p = { linha: ctxProd.linha };
+    var v;
+    v = document.getElementById('eProdData').value;       if (v) p.data = v;
+    v = document.getElementById('eProdValor').value;      if (v !== '') p.valor = Number(v);
+    v = document.getElementById('eProdPaciente').value;   if (v.trim()) p.paciente = v.trim();
+    v = document.getElementById('eProdProduto').value;    if (v.trim()) p.produto = v.trim();
+    p.numeracao  = document.getElementById('eProdNumeracao').value.trim();
+    p.consultora = document.getElementById('eProdConsultora').value.trim();
+    v = document.getElementById('eProdForma').value;      if (v.trim()) p.forma_pagamento = v.trim();
+    v = document.getElementById('eProdComissao').value;   if (v !== '') p.comissao = Number(v);
+    if (NF_IDS_EDIT_PROD) Object.assign(p, Op.coletarNF(NF_IDS_EDIT_PROD));
+    var res = await Op.callApi('atualizarVendaProduto', p);
+    if (res && res.ok) {
+      document.getElementById('mEditProduto').classList.remove('show');
+      Op.toast('Alterações salvas', 'sucesso');
+      PRODUTOS = null; carregarProdutos();
+    } else throw new Error(res.erro || 'falha');
+  } catch (e) { Op.toast('Erro: ' + e.message, 'erro'); }
+  finally { btn.disabled = false; btn.textContent = 'Salvar'; }
+});
+document.getElementById('bCancelProdConfirmar').addEventListener('click', async function () {
+  if (!ctxProd) return;
+  var btn = this; btn.disabled = true; btn.textContent = 'Cancelando…';
+  try {
+    var res = await Op.callApi('cancelarVendaProduto', { linha: ctxProd.linha });
+    if (res && res.ok) {
+      document.getElementById('mCancelProduto').classList.remove('show');
+      Op.toast('Venda cancelada.', 'sucesso');
+      PRODUTOS = null; carregarProdutos();
+    } else throw new Error(res.erro || 'falha');
+  } catch (e) { Op.toast('Erro: ' + e.message, 'erro'); }
+  finally { btn.disabled = false; btn.textContent = 'Sim, cancelar'; }
+});
+document.getElementById('pBusca').addEventListener('input', renderProdutos);
+document.getElementById('pLimpar').addEventListener('click', function () {
+  document.getElementById('pDataDe').value = '';
+  document.getElementById('pDataAte').value = '';
+  document.getElementById('pPeriodoLabel').textContent = 'Todos';
+  document.getElementById('pBusca').value = '';
+  renderProdutos();
+});
+setupPeriodo('p', renderProdutos, 'hoje');
+
+// ─── PROTOCOLOS ──────────────────────────────────────────────────────────
+async function carregarProtocolos() {
+  var _rs = _preservaScroll();
+  var tbody = document.getElementById('prTbody');
+  tbodyMsg(tbody, 'Carregando…', 8);
+  try {
+    var r = await Op.callApi('listarVendasProtocolo', {});
+    PROTOCOLOS = (r && r.itens) || [];
+    _atualizarDropdownConsultoras(PROTOCOLOS);
+    renderProtocolos();
+  } catch (e) { Op.toast('Erro ao carregar protocolos: ' + e.message, 'erro'); }
+  _rs();
+}
+function aplicarFiltrosProtocolos() {
+  var _r = _resolverDeAte('pr');
+  var de = _r.de, ate = _r.ate;
+  var q = Op.normalizar(document.getElementById('prBusca').value);  // ignora acento/caixa
+  return (PROTOCOLOS || []).filter(function (it) {
+    if (!_itemPassaFiltroConsultora(it)) return false;
+    if (de && it.data && it.data < de) return false;
+    if (ate && it.data && it.data > ate) return false;
+    if (q) {
+      var hay = Op.normalizar(it.paciente + ' ' + it.protocolo);
+      if (hay.indexOf(q) < 0) return false;
+    }
+    return true;
+  });
+}
+function renderProtocolos() {
+  var tbody = document.getElementById('prTbody');
+  var itens = aplicarFiltrosProtocolos();
+  var _vpr = itens.filter(function (i) { return String(i.status || '').toLowerCase() !== 'cancelada'; });
+  var _tpr = _vpr.reduce(function (s, i) { return s + (Number(i.valor) || 0); }, 0);
+  var _elpr = document.getElementById('protVenda'); if (_elpr) _elpr.textContent = Op.fmtMoeda(_tpr);
+  var prAtivas = _vpr.length;
+  document.getElementById('prTotalCount').textContent = prAtivas + ' ' + (prAtivas === 1 ? 'venda' : 'vendas');
+  while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+  if (!itens.length) { tbodyMsg(tbody, 'Nenhuma venda.', 8); return; }
+  itens.forEach(function (it) {
+    var cancelada = String(it.status || '').toLowerCase() === 'cancelada';
+    var tr = document.createElement('tr');
+    if (cancelada) tr.style.opacity = '0.55';
+    var cells = [
+      fmtDataBR(it.data), it.paciente || ',', it.protocolo || ',',
+      Op.fmtMoeda(it.valor), it.forma_pagamento || ',', it.nota_fiscal || ','
+    ];
+    cells.forEach(function (c, i) {
+      var td = document.createElement('td');
+      if (i === 3) td.className = 'col-valor';
+      td.textContent = c;
+      tr.appendChild(td);
+    });
+    var tdS = document.createElement('td');
+    var b = badgeCancelada(it.status); if (b) tdS.appendChild(b); else tdS.textContent = ',';
+    tr.appendChild(tdS);
+    var tdA = document.createElement('td'); tdA.className = 'acoes-cell';
+    if (!cancelada) {
+      var bE = document.createElement('button'); bE.type='button'; bE.className='btn-acao'; bE.title='Editar'; bE.appendChild(Op.iconEditar());
+      bE.addEventListener('click', function () { abrirEditarProtocolo(it); }); tdA.appendChild(bE);
+      var bC = document.createElement('button'); bC.type='button'; bC.className='btn-acao danger'; bC.title='Cancelar'; bC.appendChild(Op.iconLixo());
+      bC.addEventListener('click', function () { abrirCancelarProtocolo(it); }); tdA.appendChild(bC);
+    } else tdA.textContent = ',';
+    tr.appendChild(tdA);
+    tbody.appendChild(tr);
+  });
+}
+var NF_IDS_EDIT_PR = null;  // lazy
+function abrirEditarProtocolo(it) {
+  ctxPr = it;
+  document.getElementById('mEditProtocoloSub').textContent = 'L' + it.linha + ' · ' + (it.paciente || '');
+  document.getElementById('ePrData').value = it.data || '';
+  document.getElementById('ePrValor').value = it.valor || '';
+  document.getElementById('ePrPaciente').value = it.paciente || '';
+  document.getElementById('ePrProtocolo').value = it.protocolo || '';
+  _popularSelectConsultora('ePrConsultora', it.consultora);
+  document.getElementById('ePrForma').value = it.forma_pagamento || '';
+  document.getElementById('ePrComissao').value = it.comissao || '';
+  if (!NF_IDS_EDIT_PR) {
+    NF_IDS_EDIT_PR = Op.injetarBlocoNF('ePrNFBloco', 'ePrNF');
+    Op.bindNFCascata(NF_IDS_EDIT_PR);
+  }
+  Op.preencherNF(NF_IDS_EDIT_PR, it);
+  document.getElementById('mEditProtocolo').classList.add('show');
+}
+function abrirCancelarProtocolo(it) {
+  ctxPr = it;
+  document.getElementById('mCancelProtocoloSub').textContent = 'L' + it.linha + ' · ' + (it.paciente || '') + ' · ' + Op.fmtMoeda(it.valor);
+  document.getElementById('mCancelProtocolo').classList.add('show');
+}
+document.getElementById('bEditPrSalvar').addEventListener('click', async function () {
+  if (!ctxPr) return;
+  var btn = this; btn.disabled = true; btn.textContent = 'Salvando…';
+  try {
+    var p = { linha: ctxPr.linha };
+    var v;
+    v = document.getElementById('ePrData').value;       if (v) p.data = v;
+    v = document.getElementById('ePrValor').value;      if (v !== '') p.valor = Number(v);
+    v = document.getElementById('ePrPaciente').value;   if (v.trim()) p.paciente = v.trim();
+    v = document.getElementById('ePrProtocolo').value;  if (v.trim()) p.protocolo = v.trim();
+    p.consultora  = document.getElementById('ePrConsultora').value.trim();
+    v = document.getElementById('ePrForma').value;      if (v.trim()) p.forma_pagamento = v.trim();
+    v = document.getElementById('ePrComissao').value;   if (v !== '') p.comissao = Number(v);
+    if (NF_IDS_EDIT_PR) Object.assign(p, Op.coletarNF(NF_IDS_EDIT_PR));
+    var res = await Op.callApi('atualizarVendaProtocolo', p);
+    if (res && res.ok) {
+      document.getElementById('mEditProtocolo').classList.remove('show');
+      Op.toast('Alterações salvas', 'sucesso');
+      PROTOCOLOS = null; carregarProtocolos();
+    } else throw new Error(res.erro || 'falha');
+  } catch (e) { Op.toast('Erro: ' + e.message, 'erro'); }
+  finally { btn.disabled = false; btn.textContent = 'Salvar'; }
+});
+document.getElementById('bCancelPrConfirmar').addEventListener('click', async function () {
+  if (!ctxPr) return;
+  var btn = this; btn.disabled = true; btn.textContent = 'Cancelando…';
+  try {
+    var res = await Op.callApi('cancelarVendaProtocolo', { linha: ctxPr.linha });
+    if (res && res.ok) {
+      document.getElementById('mCancelProtocolo').classList.remove('show');
+      Op.toast('Venda cancelada.', 'sucesso');
+      PROTOCOLOS = null; carregarProtocolos();
+    } else throw new Error(res.erro || 'falha');
+  } catch (e) { Op.toast('Erro: ' + e.message, 'erro'); }
+  finally { btn.disabled = false; btn.textContent = 'Sim, cancelar'; }
+});
+document.getElementById('prBusca').addEventListener('input', renderProtocolos);
+document.getElementById('prLimpar').addEventListener('click', function () {
+  document.getElementById('prDataDe').value = '';
+  document.getElementById('prDataAte').value = '';
+  document.getElementById('prPeriodoLabel').textContent = 'Todos';
+  document.getElementById('prBusca').value = '';
+  renderProtocolos();
+});
+setupPeriodo('pr', renderProtocolos, 'hoje');
+
+// ─── MOUNJARO ────────────────────────────────────────────────────────────
+async function carregarMounjaro() {
+  var _rs = _preservaScroll();
+  var tbody = document.getElementById('mTbody');
+  tbodyMsg(tbody, 'Carregando…', 6);
+  try {
+    var r = await Op.callApi('listarAplicacoesMounjaro', {});
+    MOUNJARO = (r && r.itens) || [];
+    renderMounjaro();
+  } catch (e) { Op.toast('Erro ao carregar Mounjaro: ' + e.message, 'erro'); }
+  _rs();
+}
+function aplicarFiltrosMounjaro() {
+  var _r = _resolverDeAte('m');
+  var de = _r.de, ate = _r.ate;
+  var q = Op.normalizar(document.getElementById('mBusca').value);  // ignora acento/caixa
+  return (MOUNJARO || []).filter(function (it) {
+    if (de && it.data && it.data < de) return false;
+    if (ate && it.data && it.data > ate) return false;
+    if (q && Op.normalizar(it.paciente).indexOf(q) < 0) return false;
+    return true;
+  });
+}
+function renderMounjaro() {
+  var tbody = document.getElementById('mTbody');
+  var itens = aplicarFiltrosMounjaro();
+  var mAtivas = itens.filter(function (i) { return String(i.status || '').toLowerCase() !== 'cancelada'; }).length;
+  document.getElementById('mTotalCount').textContent = mAtivas + ' ' + (mAtivas === 1 ? 'aplicação' : 'aplicações');
+  while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+  if (!itens.length) { tbodyMsg(tbody, 'Nenhuma aplicação.', 6); return; }
+  itens.forEach(function (it) {
+    var cancelada = String(it.status || '').toLowerCase() === 'cancelada';
+    var tr = document.createElement('tr');
+    if (cancelada) tr.style.opacity = '0.55';
+    var cells = [
+      fmtDataBR(it.data), it.paciente || ',', it.quantidade || ',', it.lote || ','
+    ];
+    cells.forEach(function (c) {
+      var td = document.createElement('td'); td.textContent = c; tr.appendChild(td);
+    });
+    var tdS = document.createElement('td');
+    var b = badgeCancelada(it.status); if (b) tdS.appendChild(b); else tdS.textContent = ',';
+    tr.appendChild(tdS);
+    var tdA = document.createElement('td'); tdA.className = 'acoes-cell';
+    if (!cancelada) {
+      var bE = document.createElement('button'); bE.type='button'; bE.className='btn-acao'; bE.title='Editar'; bE.appendChild(Op.iconEditar());
+      bE.addEventListener('click', function () { abrirEditarMounjaro(it); }); tdA.appendChild(bE);
+      var bC = document.createElement('button'); bC.type='button'; bC.className='btn-acao danger'; bC.title='Cancelar'; bC.appendChild(Op.iconLixo());
+      bC.addEventListener('click', function () { abrirCancelarMounjaro(it); }); tdA.appendChild(bC);
+    } else tdA.textContent = ',';
+    tr.appendChild(tdA);
+    tbody.appendChild(tr);
+  });
+}
+function abrirEditarMounjaro(it) {
+  ctxMj = it;
+  document.getElementById('mEditMounjaroSub').textContent = 'L' + it.linha + ' · ' + (it.paciente || '');
+  document.getElementById('eMjData').value = it.data || '';
+  document.getElementById('eMjQuantidade').value = String(it.quantidade || '').replace(/\s*UI\s*$/i, '');
+  document.getElementById('eMjPaciente').value = it.paciente || '';
+  document.getElementById('eMjLote').value = it.lote || '';
+  document.getElementById('mEditMounjaro').classList.add('show');
+}
+function abrirCancelarMounjaro(it) {
+  ctxMj = it;
+  document.getElementById('mCancelMounjaroSub').textContent = 'L' + it.linha + ' · ' + (it.paciente || '') + ' · ' + (it.quantidade || '');
+  document.getElementById('mCancelMounjaro').classList.add('show');
+}
+document.getElementById('bEditMjSalvar').addEventListener('click', async function () {
+  if (!ctxMj) return;
+  var btn = this; btn.disabled = true; btn.textContent = 'Salvando…';
+  try {
+    var p = { linha: ctxMj.linha };
+    var v;
+    v = document.getElementById('eMjData').value;       if (v) p.data = v;
+    v = document.getElementById('eMjQuantidade').value; if (v.trim()) p.quantidade = v.trim();
+    v = document.getElementById('eMjPaciente').value;   if (v.trim()) p.paciente = v.trim();
+    p.lote = document.getElementById('eMjLote').value.trim();
+    var res = await Op.callApi('atualizarAplicacaoMounjaro', p);
+    if (res && res.ok) {
+      document.getElementById('mEditMounjaro').classList.remove('show');
+      Op.toast('Alterações salvas', 'sucesso');
+      MOUNJARO = null; carregarMounjaro();
+    } else throw new Error(res.erro || 'falha');
+  } catch (e) { Op.toast('Erro: ' + e.message, 'erro'); }
+  finally { btn.disabled = false; btn.textContent = 'Salvar'; }
+});
+document.getElementById('bCancelMjConfirmar').addEventListener('click', async function () {
+  if (!ctxMj) return;
+  var btn = this; btn.disabled = true; btn.textContent = 'Cancelando…';
+  try {
+    var res = await Op.callApi('cancelarAplicacaoMounjaro', { linha: ctxMj.linha });
+    if (res && res.ok) {
+      document.getElementById('mCancelMounjaro').classList.remove('show');
+      Op.toast('Aplicação cancelada.', 'sucesso');
+      MOUNJARO = null; carregarMounjaro();
+    } else throw new Error(res.erro || 'falha');
+  } catch (e) { Op.toast('Erro: ' + e.message, 'erro'); }
+  finally { btn.disabled = false; btn.textContent = 'Sim, cancelar'; }
+});
+document.getElementById('mBusca').addEventListener('input', renderMounjaro);
+
+// ── Solicitações de cirurgia (visão da operação, somente leitura) ────────────
+function _solStatusStyle(s) {
+  s = String(s || '').toLowerCase();
+  if (s.indexOf('aprovado') >= 0 && s.indexOf('parcial') < 0) return 'background:rgba(46,204,113,.14);color:#16a34a';
+  if (s.indexOf('parcial') >= 0) return 'background:rgba(243,156,18,.15);color:#b7791f';
+  if (s.indexOf('negado') >= 0) return 'background:rgba(231,76,60,.13);color:#dc2626';
+  return 'background:rgba(148,163,184,.18);color:#64748b';
+}
+async function carregarSolicitacoes() {
+  var _rs = _preservaScroll();
+  var tbody = document.getElementById('sTbody');
+  try {
+    var r = await Op.callApi('listarPedidosCirurgia', {});
+    SOLICITACOES = (r && r.itens) || [];
+    renderSolicitacoes();
+  } catch (e) {
+    while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+    tbodyMsg(tbody, 'Erro: ' + (e.message || e), 4);
+  }
+  _rs();
+}
+function aplicarFiltrosSolicitacoes() {
+  var itens = (SOLICITACOES || []).slice();
+  var st = document.getElementById('sStatus').value;
+  var sit = document.getElementById('sSituacao').value;  // ''=todos | pendentes | concluidos
+  var q = Op.normalizar(document.getElementById('sBusca').value);  // ignora acento/caixa
+  if (st) itens = itens.filter(function (i) { return String(i.status || '') === st; });
+  if (sit === 'pendentes') itens = itens.filter(function (i) { return !i.concluido; });
+  else if (sit === 'concluidos') itens = itens.filter(function (i) { return !!i.concluido; });
+  if (q) itens = itens.filter(function (i) { return Op.normalizar(i.paciente).indexOf(q) >= 0; });
+  return itens;
+}
+function renderSolicitacoes() {
+  var tbody = document.getElementById('sTbody');
+  var itens = aplicarFiltrosSolicitacoes();
+  document.getElementById('sTotalCount').textContent = itens.length + ' ' + (itens.length === 1 ? 'solicitação' : 'solicitações');
+  while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+  if (!itens.length) { tbodyMsg(tbody, 'Nenhuma solicitação.', 4); return; }
+  itens.forEach(function (p) {
+    var tr = document.createElement('tr');
+    var td1 = document.createElement('td'); td1.textContent = fmtDataBR(p.data_pedido); tr.appendChild(td1);
+    var td2 = document.createElement('td'); var stg = document.createElement('strong'); stg.textContent = p.paciente || ','; td2.appendChild(stg);
+    if (p.observacoes) { var obs = document.createElement('div'); obs.setAttribute('style', 'font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.35'); obs.textContent = p.observacoes; td2.appendChild(obs); }
+    tr.appendChild(td2);
+    var td3 = document.createElement('td'); td3.textContent = p.convenio || ','; tr.appendChild(td3);
+    var td4 = document.createElement('td');
+    var badge = document.createElement('span');
+    badge.setAttribute('style', 'display:inline-block;padding:3px 10px;border-radius:6px;font-size:11.5px;font-weight:600;' + _solStatusStyle(p.status));
+    badge.textContent = p.status || ',';
+    td4.appendChild(badge); tr.appendChild(td4);
+    tbody.appendChild(tr);
+  });
+}
+document.getElementById('sBusca').addEventListener('input', renderSolicitacoes);
+document.getElementById('sStatus').addEventListener('change', renderSolicitacoes);
+document.getElementById('sSituacao').addEventListener('change', renderSolicitacoes);
+document.getElementById('sLimpar').addEventListener('click', function () {
+  document.getElementById('sStatus').value = '';
+  document.getElementById('sSituacao').value = '';
+  document.getElementById('sBusca').value = '';
+  renderSolicitacoes();
+});
+document.getElementById('mLimpar').addEventListener('click', function () {
+  document.getElementById('mDataDe').value = '';
+  document.getElementById('mDataAte').value = '';
+  document.getElementById('mPeriodoLabel').textContent = 'Todos';
+  document.getElementById('mBusca').value = '';
+  renderMounjaro();
+});
+setupPeriodo('m', renderMounjaro, 'hoje');
+
+// O padrão inicial de todas as abas com Período (Consultas, Produtos, Protocolos,
+// Mounjaro) é "Hoje", aplicado por cada setupPeriodo(prefix, render, 'hoje').
+
+// Boot
+carregarCirurgias();
+if (window.Op && Op.aplicarTitleCaseNaPagina) Op.aplicarTitleCaseNaPagina();
+</script>
+</body>
+</html>

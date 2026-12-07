@@ -1,33 +1,33 @@
 <?php
 
+use App\Modules\Acompanhamento\Telas;
+
+// Acompanhamento (ADR 0019): módulo próprio, com as cópias da produção de cada clínica como linhas de submódulos.
+// Linha Mychelle: o app de acompanhamento da Dra. Mychelle copiado da produção (ADR 0013). Ele usa a agenda,
+// o cadastro e o agendar da Operação · linha Mychelle, por isso a base da linha exige esses cards (needs).
+// A URL continua /operacao/acompanhamento para não quebrar links nem as telas copiadas.
 return [
     'slug' => 'acompanhamento',
     'name' => 'Acompanhamento',
-    'version' => '0.1.0',
-    'dependencies' => ['core'],
+    'version' => '1.0.0',
+    'dependencies' => ['core', 'operacao'],
     'default_enabled' => false,
-    'features' => [
-        'pacientes' => ['name' => 'Pacientes', 'default' => true],
-        'diario' => ['name' => 'Diário', 'default' => true],
-        'medidas' => ['name' => 'Medidas', 'default' => true],
-        'fotos' => ['name' => 'Fotos', 'default' => false],
-        'exames' => ['name' => 'Exames', 'default' => false],
-        'mensagens' => ['name' => 'Mensagens', 'default' => true],
-        'plano' => ['name' => 'Plano', 'default' => true],
-        'pagamentos' => ['name' => 'Pagamentos', 'default' => false],
+    'url' => 'operacao/acompanhamento',
+    'groups' => [
+        'mychelle' => ['name' => 'Linha Mychelle', 'description' => 'Cópia do Acompanhamento da Dra. Mychelle: pacientes em programa, atendimentos, ficha e configurações.'],
     ],
+    'features' => Telas::funcionalidades(),
     'permissions' => [
-        'acompanhamento.paciente.view' => ['description' => 'Ver pacientes', 'feature' => 'pacientes'],
-        'acompanhamento.paciente.create' => ['description' => 'Cadastrar pacientes', 'feature' => 'pacientes'],
-        'acompanhamento.paciente.update' => ['description' => 'Editar pacientes', 'feature' => 'pacientes'],
-        'acompanhamento.diario.view' => ['description' => 'Ver diário', 'feature' => 'diario'],
-        'acompanhamento.diario.create' => ['description' => 'Registrar diário', 'feature' => 'diario'],
-        'acompanhamento.exame.view' => ['description' => 'Ver exames', 'feature' => 'exames'],
-        'acompanhamento.exame.upload' => ['description' => 'Enviar exames', 'feature' => 'exames'],
-        'acompanhamento.mensagem.view' => ['description' => 'Ver mensagens', 'feature' => 'mensagens'],
-        'acompanhamento.mensagem.send' => ['description' => 'Enviar mensagens', 'feature' => 'mensagens'],
-        'acompanhamento.plano.view' => ['description' => 'Ver plano', 'feature' => 'plano'],
-        'acompanhamento.plano.edit' => ['description' => 'Editar plano', 'feature' => 'plano'],
-        'acompanhamento.pagamento.view' => ['description' => 'Ver pagamentos', 'feature' => 'pagamentos'],
+        'acompanhamento.painel.view' => ['description' => 'Acompanhamento: Início, agenda e pacientes', 'feature' => 'painel'],
+        'acompanhamento.pacientes.manage' => ['description' => 'Acompanhamento: cadastrar, arquivar e reativar pacientes', 'feature' => 'pacientes'],
+        'acompanhamento.atendimento.manage' => ['description' => 'Acompanhamento: criar atendimento e mexer nele pela ficha (anamnese, plano, queixas e próximas consultas)', 'feature' => 'atendimento'],
+        'acompanhamento.configuracoes.manage' => ['description' => 'Acompanhamento: Configurações (tipos, protocolos, molde da agenda, receituário e mensagens)', 'feature' => 'configuracoes'],
+    ],
+    // Antes do ADR 0019 o Acompanhamento era a funcionalidade operacao.acompanhamento: os perfis levam as permissões.
+    'renamed' => [
+        'operacao.acompanhamento.view' => 'acompanhamento.painel.view',
+        'operacao.acompanhamento_pacientes.manage' => 'acompanhamento.pacientes.manage',
+        'operacao.acompanhamento_atendimento.manage' => 'acompanhamento.atendimento.manage',
+        'operacao.acompanhamento_config.manage' => 'acompanhamento.configuracoes.manage',
     ],
 ];

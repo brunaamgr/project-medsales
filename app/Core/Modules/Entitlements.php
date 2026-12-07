@@ -41,10 +41,24 @@ final class Entitlements
     {
         $module = strstr($slug, '.', true);
 
-        return $module !== false
-            && $this->module($module)
-            && isset($this->registry->get($module)->features[$slug])
-            && in_array($slug, $this->load()['features'], true);
+        if ($module === false || ! $this->module($module) || ! isset($this->registry->get($module)->features[$slug])) {
+            return false;
+        }
+
+        $meta = $this->registry->get($module)->features[$slug];
+
+        if (! in_array($slug, $this->load()['features'], true) || ($meta['requires'] !== null && ! $this->feature($meta['requires']))) {
+            return false;
+        }
+
+        // ADR 0019: funcionalidade que exige outra de outro módulo só vale com ela ligada.
+        foreach ($meta['needs'] as $need) {
+            if (! $this->feature($need)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public function flush(): void

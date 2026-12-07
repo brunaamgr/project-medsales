@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#9b514c">
+<title>Saídas · Dra. Mychelle</title>
+<link rel="stylesheet" href="shared/fonts.css?v=1">
+<link rel="stylesheet" href="shared/form-style.css?v=9">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="shared/operacao.js?v=126"></script>
+<script src="shared/searchable-select.js?v=7"></script>
+<script src="shared/catalogo-despesas.js?v=11"></script>
+<script src="shared/beneficiario-combobox.js?v=7"></script>
+<link rel="stylesheet" href="shared/date-picker.css?v=1">
+<script src="shared/date-picker.js?v=3"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <a href="index.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title">
+    <strong>Saídas</strong>
+    <small>Financeiro · Controle de saída</small>
+  </div>
+  <div class="topbar-op">Logada: <strong id="opNome">—</strong></div>
+  <a href="form-despesas-fixas.html" class="topbar-historico" title="Despesas fixas — cadastro recorrente" aria-label="Despesas fixas">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+    </svg>
+  </a>
+  <a href="form-historico-saidas.html" class="topbar-historico" title="Histórico — ver e editar lançamentos anteriores" aria-label="Histórico">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+      <polyline points="3 3 3 8 8 8"/>
+      <polyline points="12 7 12 12 15 14"/>
+    </svg>
+  </a>
+</header>
+
+<style>
+  .topbar-historico{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid var(--card-border);border-radius:50%;text-decoration:none;color:var(--muted);transition:all .15s;margin-left:8px}
+  .topbar-historico:hover{border-color:var(--gold);color:var(--gold);background:var(--card-bg)}
+  .topbar-historico svg{display:block}
+</style>
+
+<div class="container">
+  <div class="acesso-bloqueado" id="acessoBloqueado" style="display:none">
+    <h2>Acesso restrito</h2>
+    <p>Você precisa entrar pelo <a href="index.html">painel principal</a> primeiro.</p>
+  </div>
+
+  <div id="formWrap">
+    <h2 style="margin-bottom:4px" id="formTitulo">Registrar despesa</h2>
+    <p class="lead" style="margin:0 0 16px" id="formSub">Lançamento de saída de caixa com categoria e forma de pagamento.</p>
+
+    <!-- Toggle entre form Despesa e form Antecipação -->
+    <div style="display:flex;background:#f0ede9;border-radius:10px;padding:4px;gap:2px;margin-bottom:18px;justify-content:center;max-width:360px;margin-left:auto;margin-right:auto">
+      <button type="button" class="toggle-tab active" data-tipo="despesa" id="tabDespesa"
+        style="flex:1;background:var(--gold);color:#fff;border:0;padding:9px 22px;border-radius:8px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer">Despesa</button>
+      <button type="button" class="toggle-tab" data-tipo="antecipacao" id="tabAntecipacao"
+        style="flex:1;background:transparent;color:var(--muted);border:0;padding:9px 22px;border-radius:8px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer">Antecipação</button>
+    </div>
+
+    <div class="card" id="paneDespesa">
+      <form id="formSaida">
+        <!-- Atalho: escolher uma despesa fixa preenche descrição+valor+subcategoria+forma -->
+        <div class="field" id="fixaWrap">
+          <label for="selectFixa">Despesa fixa cadastrada</label>
+          <select id="selectFixa">
+            <option value="">— Outros (preencher manual) —</option>
+          </select>
+          <div class="hint">Ao escolher uma cadastrada, os campos abaixo se preenchem.</div>
+        </div>
+        <div class="field">
+          <label for="descricao">Beneficiário *</label>
+          <input type="text" id="descricao" required placeholder="Ex.: Unimed, Iclinic, CRM">
+          <div class="hint">O nome de quem recebe (empresa, banco, pessoa).</div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="mesComp">Mês de competência *</label>
+            <input type="month" id="mesComp" required>
+          </div>
+          <div class="field">
+            <label for="data">Data de pagamento *</label>
+            <input type="date" id="data" required>
+          </div>
+        </div>
+
+        <!-- Data de vencimento é opcional — só faz sentido pra despesas com
+             vencimento (aluguel, salário, condomínio). Compras espontâneas
+             (mercado, farmácia, uber) não têm. Ao marcar, revela o campo. -->
+        <div class="field" style="margin-top:-6px">
+          <label style="display:inline-flex;align-items:center;gap:10px;font-weight:400;text-transform:none;letter-spacing:0;font-size:14px;color:var(--text);cursor:pointer;width:fit-content">
+            <input type="checkbox" id="temVencimento" style="flex-shrink:0;width:16px;height:16px;margin:0;accent-color:var(--gold)">
+            <span style="text-wrap:nowrap;white-space:nowrap">Essa despesa tem data de vencimento?</span>
+          </label>
+          <div class="hint" style="margin-top:2px">Marque só se for uma despesa com vencimento (aluguel, salário, imposto, plano de saúde).</div>
+          <div id="wrapDataVenc" style="display:none;margin-top:10px">
+            <label for="dataVenc">Data de vencimento</label>
+            <input type="date" id="dataVenc">
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="categoria">Categoria *</label>
+            <select id="categoria" required></select>
+          </div>
+          <div class="field">
+            <label for="subcategoria">Subcategoria *</label>
+            <select id="subcategoria" required disabled></select>
+          </div>
+        </div>
+
+        <div class="row-3">
+          <div class="field">
+            <label for="valor">Valor (R$) *</label>
+            <input type="number" id="valor" required min="0" step="0.01">
+          </div>
+          <div class="field">
+            <label for="formaPagamento">Forma de pagamento *</label>
+            <select id="formaPagamento" required></select>
+          </div>
+          <div class="field">
+            <label for="parcelas">Quantas parcelas</label>
+            <input type="number" id="parcelas" min="1" step="1" value="1">
+          </div>
+        </div>
+
+        <!-- Cartão de crédito: pergunta se a compra entra na fatura desse mês -->
+        <div class="field" id="fieldCaiEsteMes" style="display:none">
+          <label>Essa compra cai ainda na fatura desse mês?</label>
+          <div style="display:flex;gap:16px;padding:6px 0">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px;color:var(--text);font-weight:400;text-transform:none;letter-spacing:0">
+              <input type="radio" name="caiEsteMes" value="nao" checked style="accent-color:var(--gold);width:16px;height:16px;cursor:pointer">
+              Não — vai pra fatura do mês que vem
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:14px;color:var(--text);font-weight:400;text-transform:none;letter-spacing:0">
+              <input type="radio" name="caiEsteMes" value="sim" style="accent-color:var(--gold);width:16px;height:16px;cursor:pointer">
+              Sim — cai nessa fatura
+            </label>
+          </div>
+          <div class="hint">Depende da data de fechamento do cartão. Se marcar "Sim", a parcela 1 conta ainda nesse mês; se "Não", conta a partir do mês que vem.</div>
+        </div>
+
+        <div class="field">
+          <label for="observacao">Descrição</label>
+          <input type="text" id="observacao" placeholder="Ex.: Plano de saúde funcionárias, Conta de luz, Aluguel da sala">
+          <div class="hint">O que é a despesa — mantém padrão mesmo se o beneficiário mudar.</div>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn btn-secondary" onclick="location.href='index.html'">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSalvar">Registrar saída</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card" id="paneAntecipacao" style="display:none">
+      <form id="formAntecipacao">
+        <div class="row-2">
+          <div class="field">
+            <label for="antData">Data da antecipação *</label>
+            <input type="date" id="antData" required>
+          </div>
+          <div class="field">
+            <label for="antValor">Valor antecipado (R$) *</label>
+            <input type="number" id="antValor" required min="0" step="0.01" placeholder="Ex: 5000.00">
+            <div class="hint">Valor bruto que a Sicredi vai antecipar.</div>
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="antCusto">Custo da antecipação (R$)</label>
+            <input type="number" id="antCusto" min="0" step="0.01" placeholder="Ex: 150.00">
+            <div class="hint">Taxa cobrada pela Sicredi. Deixe em branco se não houver.</div>
+          </div>
+          <div class="field">
+            <label for="antObs">Observação (opcional)</label>
+            <input type="text" id="antObs" placeholder="Ex: Antecipação de 10 parcelas">
+          </div>
+        </div>
+        <div style="background:#f4f9f5;border:1px solid #cfe3d6;border-radius:8px;padding:14px 16px;margin:4px 0 16px;font-size:14px;color:#2b7a4b">
+          Valor líquido no caixa: <strong id="antLiquido">R$ 0,00</strong>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn btn-secondary" onclick="location.href='index.html'">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSalvarAnt" style="background:#2b7a4b;border-color:#2b7a4b">Registrar antecipação</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="sucesso-tela" id="sucessoTela">
+    <div class="sucesso-icon"></div>
+    <div class="sucesso-titulo">Saída registrada</div>
+    <div class="sucesso-sub"><strong id="sucessoTxt" style="color:var(--white)">—</strong></div>
+    <div class="sucesso-actions">
+      <button class="btn btn-secondary" onclick="resetar()" style="max-width:240px">+ Nova saída</button>
+      <button class="btn btn-primary" onclick="location.href='index.html'" style="max-width:240px">Voltar ao menu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+
+var op = Op.getOperadorAtual();
+if (!op.hash || !op.nome) {
+  document.getElementById('acessoBloqueado').style.display = 'block';
+  document.getElementById('formWrap').style.display = 'none';
+} else {
+  document.getElementById('opNome').textContent = op.nome;
+  // Gate de permissão: se a operadora não tem acesso a "saidas", volta pra home
+  Op.gateAcesso('saidas');
+}
+
+// Categorias vêm de shared/catalogo-despesas.js (fonte única). Se o banco
+// tiver dados, usa o banco (editável na tela de configurações); caso
+// contrário, semeia com o catálogo estático + fallback.
+var CATALOGO = window.CATALOGO_DESPESAS;
+
+function _mkOpt(v, t) { var o = document.createElement('option'); o.value = v; o.textContent = t; return o; }
+function _limparSelect(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+
+// Data de pagamento = hoje (default). Mês de competência e vencimento = hoje.
+document.getElementById('data').value = Op.hoje();
+document.getElementById('mesComp').value = Op.hoje().substring(0, 7);
+
+// Checkbox "tem vencimento" — revela/esconde o campo de data de vencimento.
+// Sem marcar, o campo não é enviado (a maioria das despesas não tem venc.).
+(function () {
+  var chk = document.getElementById('temVencimento');
+  var wrap = document.getElementById('wrapDataVenc');
+  var inp = document.getElementById('dataVenc');
+  chk.addEventListener('change', function () {
+    wrap.style.display = chk.checked ? '' : 'none';
+    if (chk.checked && !inp.value) inp.value = Op.hoje();
+    if (!chk.checked) inp.value = '';
+  });
+})();
+
+var selCategoria = document.getElementById('categoria');
+var selSubcategoria = document.getElementById('subcategoria');
+var catSubCtrl;
+(async function () {
+  await Op.getCatalogoDespesas();
+  CATALOGO = window.CATALOGO_DESPESAS;
+  selSubcategoria.disabled = false;
+  catSubCtrl = Op.setupCategoriaSubcategoria(selCategoria, selSubcategoria);
+})();
+
+// Combobox de Beneficiário — mostra os já cadastrados e permite criar novo.
+// Ao escolher um cadastrado, pré-preenche categoria/subcategoria se estiverem
+// vazias. Ao cadastrar novo, guarda a categoria/subcategoria atual como padrão.
+Op.setupBeneficiarioCombobox(document.getElementById('descricao'), {
+  getContexto: function () {
+    return {
+      categoria: catSubCtrl.getCategoria(),
+      subcategoria: catSubCtrl.getSubcategoria(),
+    };
+  },
+  onPick: function (info) {
+    if (!info) return;
+    if (info.semPadrao) return; // multi-categoria não pré-preenche
+    var catAtual = catSubCtrl.getCategoria();
+    var subAtual = catSubCtrl.getSubcategoria();
+    if (catAtual || subAtual) return;
+    if (info.categoriaPadrao && CATALOGO[info.categoriaPadrao]) {
+      selCategoria.value = info.categoriaPadrao;
+      selCategoria.dispatchEvent(new Event('change'));
+      if (info.subcategoriaPadrao && CATALOGO[info.categoriaPadrao].indexOf(info.subcategoriaPadrao) >= 0) {
+        selSubcategoria.value = info.categoriaPadrao + '|||' + info.subcategoriaPadrao;
+        selSubcategoria.dispatchEvent(new Event('change'));
+      }
+    }
+  },
+});
+
+Op.popularSelect(document.getElementById('formaPagamento'), 'formas_pagamento', { placeholder: '— selecionar —' });
+
+// Parcelas + "cai nessa fatura?" só fazem sentido em Cartão de crédito
+var fieldParcelas = document.getElementById('parcelas').closest('.field');
+var fieldCaiEsteMes = document.getElementById('fieldCaiEsteMes');
+var selFormaPag = document.getElementById('formaPagamento');
+function atualizarVisibilidadeParcelas() {
+  var ehCartao = (selFormaPag.value === 'Cartão de crédito' || selFormaPag.value === 'Crédito');
+  fieldParcelas.style.display = ehCartao ? '' : 'none';
+  fieldCaiEsteMes.style.display = ehCartao ? '' : 'none';
+  if (!ehCartao) {
+    document.getElementById('parcelas').value = 1;
+    // Reset pro default "Não" (parcela 1 = mês seguinte) quando sai do cartão
+    var nao = document.querySelector('input[name="caiEsteMes"][value="nao"]');
+    if (nao) nao.checked = true;
+  }
+}
+selFormaPag.addEventListener('change', atualizarVisibilidadeParcelas);
+atualizarVisibilidadeParcelas();
+
+// Popula dropdown de despesas fixas (só ativas) e preenche campos ao escolher
+var fixasCache = [];
+var selectFixa = document.getElementById('selectFixa');
+(async function () {
+  try {
+    var res = await Op.callApi('listarDespesasFixas', { somenteAtivas: true });
+    fixasCache = (res && res.despesasFixas) || [];
+    fixasCache.forEach(function (f) {
+      var o = document.createElement('option');
+      o.value = f.id;
+      o.textContent = f.nome + ' · ' + Op.fmtMoeda(f.valor) + ' · ' + (f.subcategoria || '—');
+      selectFixa.appendChild(o);
+    });
+  } catch (e) { /* sem fixas cadastradas ainda */ }
+})();
+selectFixa.addEventListener('change', function () {
+  var id = this.value;
+  if (!id) { return; } // "Outros" — deixa como está
+  var f = fixasCache.find(function (x) { return x.id === id; });
+  if (!f) return;
+  document.getElementById('descricao').value = f.nome;
+  document.getElementById('valor').value = f.valor;
+  // Preenche categoria + subcategoria da fixa. Se a fixa já tem categoria
+  // (registros novos), usa direto; senão procura no catálogo.
+  if (f.subcategoria) {
+    var cat = f.categoria || '';
+    if (!cat) {
+      Object.keys(CATALOGO).some(function (c) {
+        if (CATALOGO[c].indexOf(f.subcategoria) >= 0) { cat = c; return true; }
+        return false;
+      });
+    }
+    if (cat && CATALOGO[cat] && CATALOGO[cat].indexOf(f.subcategoria) >= 0) {
+      selSubcategoria.value = cat + '|||' + f.subcategoria;
+      selSubcategoria.dispatchEvent(new Event('change'));
+    }
+  }
+  var formaSel = document.getElementById('formaPagamento');
+  var achouF = Array.from(formaSel.options).some(function (o) { return o.value === f.formaPagamento; });
+  if (achouF) formaSel.value = f.formaPagamento;
+  // Despesa fixa tem vencimento por natureza (aluguel, salário, plano) — se
+  // a cadastrada tem dia_vencimento, marca o checkbox e propõe a data desse
+  // mês. Se não tem, deixa como está (a operadora ajusta manualmente).
+  if (f.diaVencimento && f.diaVencimento > 0) {
+    var chk = document.getElementById('temVencimento');
+    var wrap = document.getElementById('wrapDataVenc');
+    var inpV = document.getElementById('dataVenc');
+    chk.checked = true;
+    wrap.style.display = '';
+    var mc = document.getElementById('mesComp').value || Op.hoje().substring(0, 7);
+    var dia = String(Math.min(f.diaVencimento, 28)).padStart(2, '0');
+    inpV.value = mc + '-' + dia;
+  }
+  atualizarVisibilidadeParcelas();
+});
+
+document.getElementById('formSaida').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  var dados = {
+    descricao: document.getElementById('descricao').value.trim(),
+    observacao: document.getElementById('observacao').value.trim(),
+    data: document.getElementById('data').value,
+    dataVencimento: document.getElementById('dataVenc').value,
+    mesCompetencia: document.getElementById('mesComp').value,
+    categoria: catSubCtrl.getCategoria(),
+    subcategoria: catSubCtrl.getSubcategoria(),
+    valor: Number(document.getElementById('valor').value) || 0,
+    forma_pagamento: document.getElementById('formaPagamento').value,
+    parcelas: Number(document.getElementById('parcelas').value) || 1,
+    // "Cai na fatura desse mês?" — só relevante quando cartão de crédito.
+    // Se true, parcela 1 = data original; se false, parcela 1 = data + 1 mês.
+    parcela1EsteMes: (document.querySelector('input[name="caiEsteMes"]:checked') || {}).value === 'sim',
+    despesaFixaId: selectFixa.value || null,
+  };
+  if (!dados.descricao) { Op.toast('Preencha o beneficiário', 'erro'); return; }
+  if (!dados.categoria) { Op.toast('Escolha uma categoria', 'erro'); return; }
+  if (!dados.subcategoria) { Op.toast('Escolha uma subcategoria', 'erro'); return; }
+  if (!dados.mesCompetencia) { Op.toast('Preencha o mês de competência', 'erro'); return; }
+  // Data de vencimento é opcional (checkbox "tem vencimento"). Se não veio,
+  // manda null pra o backend não gravar string vazia.
+  if (!dados.dataVencimento) dados.dataVencimento = null;
+  var btn = document.getElementById('btnSalvar');
+  btn.disabled = true; btn.textContent = 'Salvando…';
+  try {
+    var res = await Op.callApi('despesa', dados);
+    // Se o beneficiário era antigo (sem padrão), guarda categoria/sub como padrão
+    Op.finalizarBeneficiario(dados.descricao, dados.categoria, dados.subcategoria);
+    if (res && res.ok) {
+      document.getElementById('sucessoTxt').textContent =
+        dados.descricao + ' · ' + Op.fmtMoeda(dados.valor) + ' · ' + dados.forma_pagamento;
+      document.getElementById('formWrap').style.display = 'none';
+      document.getElementById('sucessoTela').classList.add('show');
+      if (res.simulado) Op.toast('Registrado em modo offline', 'aviso');
+    } else throw new Error(res.erro || 'falha');
+  } catch (err) {
+    Op.toast('Erro: ' + err.message, 'erro');
+    btn.disabled = false; btn.textContent = 'Registrar saída';
+  }
+});
+
+function resetar() {
+  document.getElementById('formSaida').reset();
+  document.getElementById('data').value = Op.hoje();
+  document.getElementById('mesComp').value = Op.hoje().substring(0, 7);
+  document.getElementById('temVencimento').checked = false;
+  document.getElementById('wrapDataVenc').style.display = 'none';
+  document.getElementById('dataVenc').value = '';
+  document.getElementById('parcelas').value = '1';
+  // Reset dos dois selects — repopula pelo helper (subcategoria volta com todas)
+  Op.setupCategoriaSubcategoria(selCategoria, selSubcategoria);
+  Op.popularSelect(document.getElementById('formaPagamento'), 'formas_pagamento', { placeholder: '— selecionar —' });
+  atualizarVisibilidadeParcelas();
+  document.getElementById('sucessoTela').classList.remove('show');
+  document.getElementById('formWrap').style.display = 'block';
+  var btn = document.getElementById('btnSalvar');
+  btn.disabled = false; btn.textContent = 'Registrar saída';
+  document.getElementById('descricao').focus();
+}
+
+// ─── Toggle: alterna entre Despesa e Antecipação ───────────────────────────
+(function () {
+  var paneDespesa = document.getElementById('paneDespesa');
+  var paneAnt = document.getElementById('paneAntecipacao');
+  var tabDespesa = document.getElementById('tabDespesa');
+  var tabAnt = document.getElementById('tabAntecipacao');
+  var titulo = document.getElementById('formTitulo');
+  var sub = document.getElementById('formSub');
+
+  function ativar(tipo) {
+    var ehAnt = (tipo === 'antecipacao');
+    paneDespesa.style.display = ehAnt ? 'none' : '';
+    paneAnt.style.display = ehAnt ? '' : 'none';
+    tabDespesa.style.background = ehAnt ? 'transparent' : 'var(--gold)';
+    tabDespesa.style.color = ehAnt ? 'var(--muted)' : '#fff';
+    tabAnt.style.background = ehAnt ? 'var(--gold)' : 'transparent';
+    tabAnt.style.color = ehAnt ? '#fff' : 'var(--muted)';
+    titulo.textContent = ehAnt ? 'Registrar antecipação' : 'Registrar despesa';
+    sub.textContent = ehAnt
+      ? 'Antecipação de parcelas futuras do cartão. Soma no caixa e desconta do "A receber".'
+      : 'Lançamento de saída de caixa com categoria e forma de pagamento.';
+    sub.style.whiteSpace = ehAnt ? 'nowrap' : '';
+    if (ehAnt) {
+      document.getElementById('antData').value = Op.hoje();
+      setTimeout(function () { document.getElementById('antValor').focus(); }, 50);
+    }
+  }
+  tabDespesa.addEventListener('click', function () { ativar('despesa'); });
+  tabAnt.addEventListener('click', function () { ativar('antecipacao'); });
+
+  // Preview do valor líquido em tempo real
+  var inpValor = document.getElementById('antValor');
+  var inpCusto = document.getElementById('antCusto');
+  var elLiquido = document.getElementById('antLiquido');
+  function atualizarPreview() {
+    var v = Number(inpValor.value) || 0;
+    var c = Number(inpCusto.value) || 0;
+    elLiquido.textContent = Op.fmtMoeda(v - c);
+  }
+  inpValor.addEventListener('input', atualizarPreview);
+  inpCusto.addEventListener('input', atualizarPreview);
+
+  document.getElementById('formAntecipacao').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var dados = {
+      data: document.getElementById('antData').value,
+      valor: Number(inpValor.value) || 0,
+      custo: Number(inpCusto.value) || 0,
+      observacao: document.getElementById('antObs').value.trim(),
+    };
+    if (!(dados.valor > 0)) { Op.toast('Valor antecipado é obrigatório', 'erro'); return; }
+    var btn = document.getElementById('btnSalvarAnt');
+    btn.disabled = true; var old = btn.textContent; btn.textContent = 'Salvando…';
+    try {
+      var res = await Op.callApi('antecipacao', dados);
+      if (res && res.ok) {
+        Op.toast('Antecipação registrada: ' + Op.fmtMoeda(res.valorLiquido) + ' líquido no caixa', 'sucesso');
+        inpValor.value = ''; inpCusto.value = ''; document.getElementById('antObs').value = '';
+        atualizarPreview();
+      } else {
+        throw new Error(res && res.erro || 'falha');
+      }
+    } catch (err) {
+      Op.toast('Erro: ' + err.message, 'erro');
+    } finally {
+      btn.disabled = false; btn.textContent = old;
+    }
+  });
+})();
+</script>
+</body>
+</html>

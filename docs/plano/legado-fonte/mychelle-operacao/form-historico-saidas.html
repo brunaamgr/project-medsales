@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#9b514c">
+<title>Histórico de Saídas · Dra. Mychelle</title>
+<link rel="stylesheet" href="shared/fonts.css?v=1">
+<link rel="stylesheet" href="shared/form-style.css?v=9">
+<link rel="stylesheet" href="shared/date-picker.css?v=1">
+<script src="shared/date-picker.js?v=3"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="shared/operacao.js?v=126"></script>
+<script src="shared/edit-modal.js?v=3"></script>
+<script src="shared/date-filter.js?v=4"></script>
+<script src="shared/searchable-select.js?v=7"></script>
+<script src="shared/catalogo-despesas.js?v=11"></script>
+<script src="shared/beneficiario-combobox.js?v=7"></script>
+<style>
+  .container-wide{max-width:1180px;margin:0 auto;padding:20px 28px 70px}
+
+  .painel-header{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:14px;flex-wrap:wrap}
+  .painel-titulo{font-family:var(--serif);font-size:32px;font-weight:700;color:var(--gold);letter-spacing:-.01em;line-height:1}
+  .painel-sub{color:var(--muted);font-size:12px;text-align:right;font-style:italic;max-width:260px}
+
+  .kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}
+  @media(max-width:880px){.kpi-grid{grid-template-columns:1fr}}
+  .kpi-card{background:linear-gradient(135deg,#fff,#faf9f7);border:1px solid var(--card-border);border-radius:12px;padding:16px 20px;box-shadow:0 1px 3px rgba(0,0,0,.03);position:relative;overflow:hidden;border-left-width:4px;border-left-style:solid}
+  .kpi-card.vermelho{border-left-color:#e74c3c;background:linear-gradient(135deg,#fdf3f2,#fbe2df)}
+  .kpi-card.azul{border-left-color:#2c4e7c;background:linear-gradient(135deg,#f7fafd,#eef3fa)}
+  .kpi-card.laranja{border-left-color:#f39c12;background:linear-gradient(135deg,#fdf6ea,#fbeed7)}
+  .kpi-label{font-size:10px;text-transform:uppercase;letter-spacing:.16em;color:#5a6d85;font-weight:700;margin-bottom:6px}
+  .kpi-card.vermelho .kpi-label{color:#a53a2f}
+  .kpi-card.laranja .kpi-label{color:#8a6023}
+  .kpi-value{font-family:'Poppins',sans-serif;font-size:24px;font-weight:700;line-height:1.1;letter-spacing:-.01em;color:#2c4e7c}
+  .kpi-card.vermelho .kpi-value{color:#e74c3c}
+  .kpi-card.laranja .kpi-value{color:#f39c12}
+
+  .regime-tabs{display:flex;align-items:center;gap:0;margin-bottom:14px;flex-wrap:wrap}
+  .regime-tab{padding:8px 18px;border:1px solid var(--card-border);background:#fff;font-family:inherit;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;letter-spacing:.04em;transition:all .15s}
+  .regime-tab:first-of-type{border-radius:8px 0 0 8px;border-right-width:0}
+  .regime-tab:last-of-type{border-radius:0 8px 8px 0}
+  .regime-tab:hover{color:var(--gold)}
+  .regime-tab.active{background:var(--gold);color:#fff;border-color:var(--gold)}
+  .regime-hint{margin-left:14px;font-size:11.5px;color:var(--muted);font-style:italic;flex:1;min-width:200px}
+
+  .hist-toolbar{display:grid;grid-template-columns:1fr auto auto auto auto;gap:14px;margin-bottom:14px;align-items:end}
+  .hist-toolbar select{padding:9px 32px 9px 12px;border:1px solid var(--card-border);border-radius:8px;font-family:inherit;font-size:13px;background:#fff;color:var(--text);outline:none;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' fill='none' stroke='%239b514c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");background-repeat:no-repeat;background-position:right 12px center;background-size:10px 6px;height:38px}
+  .hist-search input{width:100%;padding:11px 14px;background:#fff;border:1px solid var(--card-border);border-radius:10px;color:var(--white);font-family:inherit;font-size:14px;outline:none}
+  .hist-search input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(155,81,76,.12)}
+  .hist-dates{display:flex;gap:8px;align-items:center}
+  .hist-dates label{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600;display:block;margin-bottom:4px}
+  .hist-dates input{padding:9px 12px;background:#fff;border:1px solid var(--card-border);border-radius:8px;font-family:inherit;font-size:13px;color:var(--white);outline:none}
+  .hist-dates input:focus{border-color:var(--gold)}
+  .btn-recarregar{background:transparent;border:1px solid var(--card-border);color:var(--muted);padding:10px 14px;border-radius:8px;font-family:inherit;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;height:38px}
+  .btn-recarregar:hover{border-color:var(--gold);color:var(--gold)}
+  .hist-summary{font-size:12px;color:var(--muted);margin:6px 0 18px}
+  .hist-summary strong{color:var(--gold);font-size:14px}
+
+  .hist-headers{display:grid;grid-template-columns:110px 1fr 160px 130px 120px;gap:12px;padding:10px 18px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;border-bottom:1px solid var(--card-border);margin-bottom:8px}
+  .hist-headers .hh-valor{text-align:right}
+
+  .hist-list{display:flex;flex-direction:column;gap:6px}
+  .hist-row{background:#fff;border:1px solid var(--card-border);border-radius:10px;padding:14px 18px;display:grid;grid-template-columns:110px 1fr 160px 130px 120px;gap:12px;align-items:center;box-shadow:0 1px 2px rgba(0,0,0,.03);transition:border-color .15s}
+  .hist-row.pendente{background:#fdf9f0;border-color:#f0d68a}
+  .hist-row.pendente:hover{border-color:#e6b73d}
+  .badge-pend{display:inline-block;padding:3px 10px;border-radius:999px;font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:#fef3d7;color:#a67a20;margin-left:6px;vertical-align:middle}
+  .badge-incompleto{display:inline-block;padding:3px 10px;border-radius:999px;font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:#fdf2d5;color:#8a6023;margin-left:6px;vertical-align:middle;cursor:pointer;border:1px solid #f0d68a}
+  .badge-incompleto:hover{background:#fbe9b6}
+  .hist-row.incompleto{border-left:3px solid #e6b73d}
+  .btn-icon.btn-approve{color:#2b7a4b}
+  .btn-icon.btn-approve:hover{border-color:#2b7a4b;color:#2b7a4b;background:#d7f0e2}
+  .hist-row:hover{border-color:var(--gold-light)}
+  .hist-data{font-size:13px;color:var(--muted);white-space:nowrap}
+  .hist-descr{font-weight:600;color:var(--white);font-size:14px}
+  .hist-descr small{display:block;font-size:11px;color:var(--muted);font-weight:400;margin-top:2px}
+  /* Código curto da compra (SA####), igual em todas as parcelas dela */
+  .hist-codigo{display:inline-block;font-family:'Poppins',sans-serif;font-size:10px;font-weight:600;letter-spacing:.06em;color:var(--muted);background:var(--card-bg);padding:2px 7px;border-radius:5px;margin-right:8px;vertical-align:middle;border:1px solid var(--card-border)}
+  .hist-forma{font-size:12px;color:var(--text)}
+  .hist-valor{color:var(--danger);font-weight:600;font-size:14px;text-align:right;white-space:nowrap}
+  .hist-acoes{display:flex;gap:6px;justify-content:flex-end}
+  .btn-icon{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;background:transparent;border:1px solid var(--card-border);color:var(--muted);cursor:pointer;transition:all .15s}
+  .btn-icon:hover{border-color:var(--gold);color:var(--gold);background:var(--card-bg)}
+  .btn-icon.btn-danger:hover{border-color:var(--danger);color:var(--danger);background:rgba(231,76,60,.06)}
+  .btn-icon svg{display:block}
+
+  .estado-vazio{background:#fff;border:1px dashed var(--card-border);border-radius:12px;padding:50px 30px;text-align:center;color:var(--muted)}
+  .estado-vazio strong{color:var(--gold);font-size:18px;display:block;margin-bottom:8px;font-family:var(--serif)}
+  .estado-vazio code{background:var(--card-bg);padding:2px 6px;border-radius:4px;color:var(--gold);font-size:12px}
+
+  @media(max-width:780px){
+    .hist-toolbar,.hist-headers,.hist-row{grid-template-columns:1fr;gap:6px;padding:14px}
+    .hist-headers{display:none}
+    .hist-valor,.hist-acoes{text-align:left;justify-content:flex-start}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a href="form-saidas.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title">
+    <strong>Histórico de Saídas</strong>
+    <small>Últimas despesas, editar ou remover</small>
+  </div>
+  <div class="topbar-op">Logada: <strong id="opNome">·</strong></div>
+</header>
+
+<div class="container-wide">
+  <div class="acesso-bloqueado" id="acessoBloqueado" style="display:none">
+    <h2>Acesso restrito</h2>
+    <p>Você precisa entrar pelo <a href="index.html">painel principal</a> primeiro.</p>
+  </div>
+
+  <div id="formWrap">
+    <div class="painel-header">
+      <div class="painel-titulo">Painel de Saídas</div>
+      <div class="painel-sub">Despesas do período. Use os filtros pra ver por mês ou categoria.</div>
+    </div>
+
+    <div class="regime-tabs">
+      <button type="button" class="regime-tab active" data-regime="caixa">Fluxo de caixa</button>
+      <button type="button" class="regime-tab" data-regime="competencia">Competência</button>
+      <div class="regime-hint" id="regimeHint">Filtro por data de pagamento, quando o dinheiro efetivamente saiu.</div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card vermelho">
+        <div class="kpi-label">Total gasto <small style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--muted)">(operacional)</small></div>
+        <div class="kpi-value" id="kpiTotal">R$ 0,00</div>
+      </div>
+      <div class="kpi-card azul">
+        <div class="kpi-label">Despesas</div>
+        <div class="kpi-value" id="kpiQtd">0</div>
+      </div>
+      <div class="kpi-card laranja">
+        <div class="kpi-label">Média por lançamento</div>
+        <div class="kpi-value" id="kpiMedia">R$ 0,00</div>
+      </div>
+    </div>
+
+    <div class="kpi-card" id="kpiSociosCard" style="display:none;margin-bottom:22px;border-left-color:#7a3f3b;background:linear-gradient(135deg,#faf5f4,#f2e7e5)">
+      <div class="kpi-label" style="color:#7a3f3b">Retiradas de sócios <small style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--muted)">, não contabilizado como despesa</small></div>
+      <div class="kpi-value" id="kpiSociosValor" style="color:#7a3f3b">R$ 0,00</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px" id="kpiSociosSub">0 lançamento(s)</div>
+    </div>
+
+    <div class="hist-toolbar">
+      <div id="filtroData"></div>
+      <div class="hist-search">
+        <label style="display:block;font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600;margin-bottom:4px">Buscar</label>
+        <input type="text" id="filtroBusca" placeholder="Filtrar por descrição ou subcategoria...">
+      </div>
+      <div>
+        <label style="display:block;font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600;margin-bottom:4px">Forma pagamento</label>
+        <select id="filtroForma">
+          <option value="">Todas</option>
+        </select>
+      </div>
+      <div>
+        <label style="display:block;font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600;margin-bottom:4px">Status</label>
+        <select id="filtroStatus">
+          <option value="" selected>Todas</option>
+          <option value="pendente">Pendentes de confirmação</option>
+          <option value="confirmado">Confirmadas</option>
+        </select>
+      </div>
+      <button type="button" class="btn-recarregar" id="btnRecarregar">↻ Recarregar</button>
+    </div>
+
+    <div class="hist-summary" id="resumo">Carregando...</div>
+
+    <div class="hist-headers">
+      <div>Data</div>
+      <div>Descrição</div>
+      <div>Forma pagamento</div>
+      <div class="hh-valor">Valor</div>
+      <div style="text-align:right">Ações</div>
+    </div>
+
+    <div id="conteudoWrap">
+      <div class="estado-vazio">
+        <strong>Buscando despesas...</strong>
+        <span>Lendo da aba Controle de Saída.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+
+var op = Op.getOperadorAtual();
+if (!op.hash || !op.nome) {
+  document.getElementById('acessoBloqueado').style.display = 'block';
+  document.getElementById('formWrap').style.display = 'none';
+} else {
+  document.getElementById('opNome').textContent = op.nome;
+  Op.gateAcesso('saidas');
+}
+
+var todos = [];
+// Categorias marcadas como "não-operacional" no banco (fix #10). Pré-carregado
+// no boot e usado em renderizar() de forma síncrona. Fallback: enquanto não
+// carregou, usa o hardcoded (Op.CATEGORIAS_NAO_OPERACIONAIS).
+var _catNaoOp = null;
+// Filtro de período pré-selecionado no mês atual (do dia 1 ao último do mês).
+var _hj = new Date();
+var _pDe = new Date(_hj.getFullYear(), _hj.getMonth(), 1);
+var _pAte = new Date(_hj.getFullYear(), _hj.getMonth() + 1, 0);
+function _iso(d) { return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+// regime: 'caixa' filtra por data de pagamento; 'competencia' filtra pelo mês
+// que a despesa REFERE (útil pra ver "quanto foi de agosto" mesmo se o pgto
+// caiu em setembro).
+var filtros = { busca: '', forma: '', status: '', regime: 'caixa', periodo: { preset: 'este_mes', de: _iso(_pDe), ate: _iso(_pAte) } };
+var dateFilter = null;
+
+function limpar(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+function makeEstadoVazio(titulo, sub) {
+  var box = document.createElement('div'); box.className = 'estado-vazio';
+  var t = document.createElement('strong'); t.textContent = titulo; box.appendChild(t);
+  if (typeof sub === 'string') { var s = document.createElement('span'); s.textContent = sub; box.appendChild(s); }
+  else if (sub) box.appendChild(sub);
+  return box;
+}
+
+async function carregar() {
+  var wrap = document.getElementById('conteudoWrap');
+  limpar(wrap);
+  wrap.appendChild(makeEstadoVazio('Buscando despesas...', 'Lendo da aba Controle de Saída.'));
+  document.getElementById('resumo').textContent = 'Carregando...';
+
+  try {
+    // Gera pendentes das despesas fixas que já venceram no período (últimos 60 dias)
+    // Silencioso, se falhar, segue o fluxo (não trava)
+    try {
+      var pend = await Op.callApi('gerarPendentesDespesasFixas', {});
+      if (pend && pend.criadas > 0) Op.toast(pend.criadas + ' despesa(s) fixa(s) aguarda(m) confirmação', 'aviso');
+    } catch (e) { /* silencioso */ }
+    // Carrega em paralelo: despesas + lista de categorias não-operacionais
+    // (Sócios etc, vem do banco pra funcionar mesmo se renomearem em Configurações).
+    var resPar = await Promise.all([
+      Op.callApi('listarDespesas', { limit: 200 }),
+      Op.getCategoriasNaoOperacionais().catch(function () { return null; }),
+      Op.getConfig().catch(function () { return null; }),
+    ]);
+    var res = resPar[0];
+    if (resPar[1]) _catNaoOp = resPar[1];
+    todos = (res && res.despesas) || [];
+    // Filtra categorias que a operadora logada não tem permissão de ver
+    // (ex.: Amanda não vê "Sócios e distribuição de lucros"). Aplica DEPOIS
+    // do fetch pra ficar transparente pro resto da tela, KPIs, filtros,
+    // paginação, tudo enxerga como se essas linhas não existissem.
+    try {
+      var ocultas = await Op.categoriasOcultasDaLogada();
+      if (ocultas && ocultas.length) {
+        todos = todos.filter(function (r) { return ocultas.indexOf(r.categoria || '') < 0; });
+      }
+    } catch (e) { /* silencioso, se falhar, mostra tudo (fail-open pra não travar) */ }
+    if (res && res.simulado) Op.toast('Mostrando dados simulados (backend offline)', 'aviso');
+    // Mostra TODAS as saídas por padrão. Se houver pendentes, só avisa com
+    // toast que ficam acessíveis via filtro, sem auto-filtrar (antes o filtro
+    // mudava pra "Pendentes" automático e a operadora não via o resto).
+    var _pendCount = todos.filter(function (x) { return x && x.pendenteConfirmacao === true; }).length;
+    if (_pendCount > 0) {
+      Op.toast(_pendCount + ' saída(s) aguardando conciliação. Use o filtro "Status" se quiser ver só elas.', 'aviso');
+    }
+    renderizar();
+  } catch (err) {
+    todos = [];
+    limpar(wrap);
+    var sub = document.createElement('div');
+    var p1 = document.createElement('p'); p1.textContent = err.message; p1.style.cssText = 'margin-bottom:12px';
+    var p2 = document.createElement('p'); p2.style.cssText = 'font-size:13px';
+    p2.appendChild(document.createTextNode('A ação backend '));
+    var c = document.createElement('code'); c.textContent = 'listarDespesas'; p2.appendChild(c);
+    p2.appendChild(document.createTextNode(' ainda não foi implementada em operacao-mychelle.gs (v3). Quando for, essa tela funciona sozinha.'));
+    sub.appendChild(p1); sub.appendChild(p2);
+    wrap.appendChild(makeEstadoVazio('Histórico ainda não disponível', sub));
+    document.getElementById('resumo').textContent = ',';
+  }
+}
+
+function renderizar() {
+  var wrap = document.getElementById('conteudoWrap');
+  limpar(wrap);
+
+  // Explode cada despesa parcelada em N itens virtuais (1 por parcela).
+  // Cada parcela vira uma linha com data mensal sequencial a partir da original.
+  // Ex: R$1.200 em 4x lançado em 15/07 → 4 linhas: 15/07, 15/08, 15/09, 15/10.
+  // Mantém referência à despesa mãe (r) pra editar/excluir.
+  function _addMeses(dataStr, meses) {
+    // dataStr é 'YYYY-MM-DD' (ou 'DD/MM/YYYY'). Volta 'YYYY-MM-DD' + N meses.
+    var s = String(dataStr || '');
+    var y, m, d;
+    var iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    var br = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+    if (iso) { y = +iso[1]; m = +iso[2]; d = +iso[3]; }
+    else if (br) { d = +br[1]; m = +br[2]; y = +br[3]; }
+    else return dataStr;
+    m += meses;
+    while (m > 12) { m -= 12; y += 1; }
+    while (m < 1) { m += 12; y -= 1; }
+    // Ajusta dia se o mês não tem esse dia (ex: 31/01 + 1mês = 28 ou 29 de fev)
+    var ultimoDiaMes = new Date(y, m, 0).getDate();
+    if (d > ultimoDiaMes) d = ultimoDiaMes;
+    return y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+  }
+  var expandidos = [];
+  todos.forEach(function (r) {
+    var parc = Number(r.parcelas) || 1;
+    var vTotal = Number(r.valor) || 0;
+    var vParc = parc > 0 ? vTotal / parc : vTotal;
+    // Regra da 1ª parcela, dia de corte do cartão (configurável em Cadastro):
+    //   • Não-cartão (Pix, Boleto, Dinheiro) → sempre data original.
+    //   • Cartão (1x ou N x): compra até o dia de corte → mês da compra;
+    //     depois do dia de corte → mês seguinte. `parcela1EsteMes` legado
+    //     força a parcela 1 no mês da compra mesmo passando do corte.
+    var ehCartao = /credito|crédito/i.test(String(r.formaPagamento || ''));
+    var offset = 0;
+    if (ehCartao && r.parcela1EsteMes !== true) {
+      var cfg = (window.Op && Op.getConfigSync && Op.getConfigSync()) || {};
+      var diaCorte = Number(cfg.dia_corte_cartao) || 8;
+      var diaCompra = Number(String(r.data || '').substring(8, 10)) || 1;
+      if (diaCompra > diaCorte) offset = 1;
+    }
+    for (var i = 0; i < parc; i++) {
+      expandidos.push({
+        __mae: r,
+        data: _addMeses(r.data, i + offset),
+        descricao: r.descricao,
+        subcategoria: r.subcategoria,
+        formaPagamento: r.formaPagamento,
+        parcelas: parc,
+        parcelaAtual: i + 1,
+        valor: vParc,          // valor DESSA parcela (usado em KPIs/filtros)
+        valorTotal: vTotal,     // compromisso original completo
+      });
+    }
+  });
+
+  var visiveis = expandidos.filter(function (r) {
+    if (filtros.busca) {
+      var f = Op.normalizar(filtros.busca);
+      if (Op.normalizar(r.descricao || '').indexOf(f) < 0 && Op.normalizar(r.subcategoria || '').indexOf(f) < 0) return false;
+    }
+    // Regime de caixa usa a data de pagamento (r.data). Regime de competência
+    // usa o mês de competência (mesCompetencia = 'YYYY-MM'). Antes normalizava
+    // pro dia 15 do mês, filtros custom estreitos (ex.: 01-10 de agosto)
+    // perdiam despesas cujo mês era agosto porque o "15" caía fora do range.
+    // Agora testamos QUALQUER dia do mês contra o intervalo, se qualquer dia
+    // do mês de competência intersecta o range, a despesa entra.
+    var mae = r.__mae || r;
+    var passaPeriodo;
+    if (filtros.regime === 'competencia' && mae.mesCompetencia) {
+      var ano = Number(String(mae.mesCompetencia).substring(0, 4));
+      var mes = Number(String(mae.mesCompetencia).substring(5, 7));
+      var primeiroDia = ano + '-' + String(mes).padStart(2, '0') + '-01';
+      var ultimoDia   = ano + '-' + String(mes).padStart(2, '0') + '-' + String(new Date(ano, mes, 0).getDate()).padStart(2, '0');
+      // Cobre 3 casos: dia dentro do range, range dentro do mês, ou range que abraça o mês
+      passaPeriodo = Op.dateFilter.dataNoIntervalo(primeiroDia, filtros.periodo)
+                  || Op.dateFilter.dataNoIntervalo(ultimoDia, filtros.periodo)
+                  || (filtros.periodo && filtros.periodo.de && filtros.periodo.de >= primeiroDia && filtros.periodo.de <= ultimoDia);
+    } else {
+      passaPeriodo = Op.dateFilter.dataNoIntervalo(r.data, filtros.periodo);
+    }
+    if (!passaPeriodo) return false;
+    if (filtros.forma && String(r.formaPagamento || '').trim() !== filtros.forma) return false;
+    var pend = (r.__mae || r).pendenteConfirmacao === true;
+    if (filtros.status === 'pendente' && !pend) return false;
+    if (filtros.status === 'confirmado' && pend) return false;
+    return true;
+  });
+  // Popula dropdown de forma com valores únicos dos itens carregados
+  _atualizarFiltroForma(expandidos);
+
+  // Ordena por data
+  visiveis.sort(function (a, b) { return String(b.data || '').localeCompare(String(a.data || '')); });
+
+  // Total gasto SÓ conta despesas já confirmadas, pendentes não somam no KPI.
+  // Além disso, categorias "não operacionais" (ex.: retirada de lucro) ficam
+  // FORA do total operacional, só entram no card separado.
+  var naoOp = _catNaoOp || (Op.CATEGORIAS_NAO_OPERACIONAIS || []);
+  function _ehNaoOp(r) { return naoOp.indexOf((r.__mae || r).categoria || '') >= 0; }
+  var confirmadas = visiveis.filter(function (r) { return (r.__mae || r).pendenteConfirmacao !== true; });
+  var pendentes = visiveis.filter(function (r) { return (r.__mae || r).pendenteConfirmacao === true; });
+  var confirmadasOp = confirmadas.filter(function (r) { return !_ehNaoOp(r); });
+  var socios = confirmadas.filter(_ehNaoOp);
+  var total = confirmadasOp.reduce(function (s, r) { return s + (Number(r.valor) || 0); }, 0);
+  var totalSocios = socios.reduce(function (s, r) { return s + (Number(r.valor) || 0); }, 0);
+  var totalPend = pendentes.reduce(function (s, r) { return s + (Number(r.valor) || 0); }, 0);
+  var media = confirmadasOp.length ? total / confirmadasOp.length : 0;
+  document.getElementById('kpiTotal').textContent = Op.fmtMoeda(total);
+  document.getElementById('kpiQtd').textContent = String(visiveis.length);
+  // Card de retiradas de sócios só aparece se houver alguma no período filtrado
+  var cardSocios = document.getElementById('kpiSociosCard');
+  if (socios.length) {
+    cardSocios.style.display = 'block';
+    document.getElementById('kpiSociosValor').textContent = Op.fmtMoeda(totalSocios);
+    document.getElementById('kpiSociosSub').textContent = socios.length + ' lançamento(s), só controle de caixa';
+  } else {
+    cardSocios.style.display = 'none';
+  }
+  document.getElementById('kpiMedia').textContent = Op.fmtMoeda(media);
+
+  var resumo = document.getElementById('resumo'); limpar(resumo);
+  var sN = document.createElement('strong'); sN.textContent = String(confirmadas.length); resumo.appendChild(sN);
+  resumo.appendChild(document.createTextNode(' confirmada(s) · '));
+  var sV = document.createElement('strong'); sV.textContent = Op.fmtMoeda(total); resumo.appendChild(sV);
+  resumo.appendChild(document.createTextNode(' gastos'));
+  if (pendentes.length) {
+    var sP = document.createElement('strong'); sP.style.color = '#a67a20';
+    sP.textContent = ' · ' + pendentes.length + ' pendente(s) (' + Op.fmtMoeda(totalPend) + ' aguardando)';
+    resumo.appendChild(sP);
+  }
+
+  if (visiveis.length === 0) {
+    wrap.appendChild(makeEstadoVazio(
+      todos.length === 0 ? 'Sem despesas ainda' : 'Nenhum resultado pros filtros',
+      todos.length === 0 ? 'Quando registrar saída, aparece aqui.' : 'Tente outro termo ou ajuste as datas.'
+    ));
+    return;
+  }
+
+  var list = document.createElement('div'); list.className = 'hist-list';
+  visiveis.forEach(function (r) { list.appendChild(renderRow(r)); });
+  wrap.appendChild(list);
+}
+
+function renderRow(r) {
+  var mae = r.__mae || r;
+  var pendente = mae.pendenteConfirmacao === true;
+  // Considera "incompleto" quando falta categoria (campo novo). Registros
+  // antigos vão pra ajuste rápido através do badge âmbar clicável.
+  var incompleto = !mae.categoria;
+  var row = document.createElement('div');
+  row.className = 'hist-row' + (pendente ? ' pendente' : '') + (incompleto && !pendente ? ' incompleto' : '');
+
+  var data = document.createElement('div'); data.className = 'hist-data';
+  data.textContent = Op.fmtData(r.data); row.appendChild(data);
+
+  var descr = document.createElement('div'); descr.className = 'hist-descr';
+  // Código curto da compra (SA####), igual em todas as parcelas da mesma compra.
+  // Permite identificar visualmente qual parcela pertence a qual compra.
+  if (mae.codigo) {
+    var badgeCod = document.createElement('span'); badgeCod.className = 'hist-codigo';
+    badgeCod.textContent = mae.codigo;
+    descr.appendChild(badgeCod);
+    descr.appendChild(document.createTextNode(' '));
+  }
+  descr.appendChild(document.createTextNode(r.descricao || ','));
+  if (pendente) {
+    var b = document.createElement('span'); b.className = 'badge-pend';
+    b.textContent = '⚠ Aguarda confirmação';
+    descr.appendChild(b);
+    // Duplicata: mesma data + mesmo valor bruto que outra despesa JÁ confirmada.
+    // Avisa antes da operadora confirmar em dobro. Compara com a MÃE, não com
+    // parcelas virtuais, evita falso positivo em compras parceladas.
+    var vRef = Number(mae.valor) || 0;
+    var dupl = todos.find(function (x) {
+      if (!x || x === mae) return false;
+      if (x.pendenteConfirmacao === true) return false;
+      return String(x.data) === String(mae.data) && Math.abs((Number(x.valor) || 0) - vRef) < 0.01;
+    });
+    if (dupl) {
+      var bd = document.createElement('span');
+      bd.style.cssText = 'display:inline-block;padding:3px 10px;border-radius:999px;font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:#fbe2df;color:#a53a2f;margin-left:6px;vertical-align:middle;cursor:help';
+      bd.textContent = '⚠ Duplicata?';
+      bd.title = 'Já existe uma despesa confirmada com mesma data e valor: ' + (dupl.codigo || '') + ' · ' + (dupl.descricao || '');
+      descr.appendChild(bd);
+    }
+  } else if (incompleto) {
+    var bInc = document.createElement('span'); bInc.className = 'badge-incompleto';
+    bInc.textContent = 'Faltam campos';
+    bInc.title = 'Clique pra ajustar (categoria, competência, etc.)';
+    bInc.addEventListener('click', function (e) { e.stopPropagation(); editar(mae); });
+    descr.appendChild(bInc);
+  }
+  // Mostra a Descrição (campo observacao) abaixo do beneficiário. Categoria e
+  // subcategoria continuam salvas no banco (usadas em filtros e nos totais),
+  // mas ficam ocultas visualmente pra deixar a linha mais limpa.
+  var textoSub = mae.observacao || '';
+  if (mae.despesaFixaId) textoSub = (textoSub ? textoSub + ' · ' : '') + 'fixa';
+  if (textoSub) {
+    var sub = document.createElement('small');
+    sub.textContent = textoSub;
+    descr.appendChild(sub);
+  }
+  row.appendChild(descr);
+
+  var forma = document.createElement('div'); forma.className = 'hist-forma';
+  var parc = Number(r.parcelas) || 1;
+  var parcAtual = Number(r.parcelaAtual) || 1;
+  forma.textContent = (r.formaPagamento || ',') + (parc > 1 ? ' · parcela ' + parcAtual + '/' + parc : '');
+  row.appendChild(forma);
+
+  var val = document.createElement('div'); val.className = 'hist-valor';
+  // valor da parcela em destaque; total do compromisso como legenda quando parcelado
+  var vParcela = Number(r.valor) || 0;
+  var vTotal = Number(r.valorTotal) || vParcela;
+  var linhaParc = document.createElement('div');
+  linhaParc.textContent = '- ' + Op.fmtMoeda(vParcela);
+  val.appendChild(linhaParc);
+  if (parc > 1) {
+    var subTot = document.createElement('small');
+    subTot.style.cssText = 'display:block;font-size:10px;color:var(--muted);font-weight:400;margin-top:2px;letter-spacing:.02em';
+    subTot.textContent = 'total ' + Op.fmtMoeda(vTotal) + ' · ' + parc + 'x';
+    val.appendChild(subTot);
+  }
+  row.appendChild(val);
+
+  // Editar/Excluir opera na despesa MÃE (não na parcela virtual).
+  // Pendente: mostra ✓ (confirmar) + ✎ (editar). Confirmada: mostra ✎ (editar) + 🗑 (excluir).
+  var acoes = document.createElement('div'); acoes.className = 'hist-acoes';
+  if (pendente) {
+    var btnConf = document.createElement('button'); btnConf.type = 'button'; btnConf.className = 'btn-icon btn-approve';
+    btnConf.title = 'Confirmar despesa (marca como paga com o valor sugerido)';
+    btnConf.setAttribute('aria-label', 'Confirmar');
+    btnConf.appendChild(_svgCheck());
+    btnConf.addEventListener('click', function () { confirmarPendente(mae); });
+    var btnEd1 = document.createElement('button'); btnEd1.type = 'button'; btnEd1.className = 'btn-icon';
+    btnEd1.title = 'Editar valor antes de confirmar'; btnEd1.setAttribute('aria-label', 'Editar');
+    btnEd1.appendChild(Op.makeIcon('pencil', { size: 16 }));
+    btnEd1.addEventListener('click', function () { editar(mae); });
+    acoes.appendChild(btnConf); acoes.appendChild(btnEd1);
+  } else {
+    var btnEdit = document.createElement('button'); btnEdit.type = 'button'; btnEdit.className = 'btn-icon';
+    btnEdit.title = 'Editar despesa completa'; btnEdit.setAttribute('aria-label', 'Editar');
+    btnEdit.appendChild(Op.makeIcon('pencil', { size: 16 }));
+    btnEdit.addEventListener('click', function () { editar(mae); });
+    var btnDel = document.createElement('button'); btnDel.type = 'button'; btnDel.className = 'btn-icon btn-danger';
+    btnDel.title = 'Excluir despesa completa (todas as parcelas)'; btnDel.setAttribute('aria-label', 'Excluir');
+    btnDel.appendChild(Op.makeIcon('trash', { size: 16 }));
+    btnDel.addEventListener('click', function () { excluir(mae); });
+    acoes.appendChild(btnEdit); acoes.appendChild(btnDel);
+  }
+  row.appendChild(acoes);
+
+  return row;
+}
+
+async function confirmarPendente(r) {
+  try {
+    await Op.callApi('atualizarDespesa', { linha: r.linha, pendenteConfirmacao: false });
+    Op.toast('Confirmada', 'sucesso');
+    r.pendenteConfirmacao = false;
+    renderizar();
+  } catch (err) { Op.toast('Erro: ' + err.message, 'erro'); }
+}
+
+// Ícone SVG de check pro botão de confirmar (mesmo estilo dos outros ícones)
+function _svgCheck() {
+  var svgNS = 'http://www.w3.org/2000/svg';
+  var svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('width', '16'); svg.setAttribute('height', '16');
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '2.2');
+  svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
+  var path = document.createElementNS(svgNS, 'polyline');
+  path.setAttribute('points', '20 6 9 17 4 12');
+  svg.appendChild(path);
+  return svg;
+}
+
+async function editar(r) {
+  var mesCompDefault = r.mesCompetencia || (r.data ? String(r.data).substring(0, 7) : '');
+  var vencDefault = r.dataVencimento || r.data || '';
+  var editCatSubCtrl = null;
+
+  Op.editModal.open({
+    titulo: 'Editar despesa',
+    subtitulo: (r.descricao || ',') + ' · ' + Op.fmtData(r.data),
+    campos: [
+      { id: 'descricao',      label: 'Beneficiário',        tipo: 'text',   value: r.descricao },
+      { id: 'categoria',      label: 'Categoria',           tipo: 'select', options: [], value: '' },
+      { id: 'subcategoria',   label: 'Subcategoria',        tipo: 'select', options: [], value: '' },
+      { id: 'mesCompetencia', label: 'Mês de competência',  tipo: 'month',  value: mesCompDefault },
+      { id: 'dataVencimento', label: 'Data de vencimento',  tipo: 'date',   value: vencDefault },
+      { id: 'data',           label: 'Data de pagamento',   tipo: 'date',   value: r.data },
+      { id: 'valor',          label: 'Valor (R$)',          tipo: 'number', value: r.valor, step: '0.01', min: 0 },
+      { id: 'formaPagamento', label: 'Forma de pagamento',  tipo: 'select', options: ['Pix','Cartão de crédito','Cartão de débito','Dinheiro','Transferência','Boleto'], value: r.formaPagamento },
+      { id: 'parcelas',       label: 'Nº parcelas',         tipo: 'number', value: r.parcelas || 1, min: 1, step: 1 },
+      { id: 'parcela1EsteMes', label: 'Cai na fatura desse mês? (cartão)', tipo: 'select',
+        options: [{value:'nao', label:'Não, vai pra fatura do próximo mês'}, {value:'sim', label:'Sim, cai nessa fatura'}],
+        value: r.parcela1EsteMes === true ? 'sim' : 'nao' },
+      { id: 'observacao',     label: 'Descrição (opcional)', tipo: 'text', value: r.observacao || '' },
+    ],
+    onOpen: function (inputs) {
+      editCatSubCtrl = Op.setupCategoriaSubcategoria(inputs.categoria, inputs.subcategoria, {
+        initialCategoria: r.categoria || '',
+        initialSubcategoria: r.subcategoria || '',
+      });
+      Op.searchableSelect(inputs.formaPagamento, { placeholder: '· selecionar ·', searchPlaceholder: 'Buscar' });
+      // Beneficiário com autocomplete + cadastrar novo (com defaults)
+      Op.setupBeneficiarioCombobox(inputs.descricao, {
+        getContexto: function () {
+          return { categoria: editCatSubCtrl.getCategoria(), subcategoria: editCatSubCtrl.getSubcategoria() };
+        },
+        onPick: function (info) {
+          if (!info) return;
+          if (info.semPadrao) return;
+          if (editCatSubCtrl.getCategoria() || editCatSubCtrl.getSubcategoria()) return;
+          var CAT = window.CATALOGO_DESPESAS || {};
+          if (info.categoriaPadrao && CAT[info.categoriaPadrao]) {
+            inputs.categoria.value = info.categoriaPadrao;
+            inputs.categoria.dispatchEvent(new Event('change'));
+            if (info.subcategoriaPadrao && CAT[info.categoriaPadrao].indexOf(info.subcategoriaPadrao) >= 0) {
+              inputs.subcategoria.value = info.categoriaPadrao + '|||' + info.subcategoriaPadrao;
+              inputs.subcategoria.dispatchEvent(new Event('change'));
+            }
+          }
+        },
+      });
+    },
+    onConfirm: async function (vals) {
+      var categoria = editCatSubCtrl ? editCatSubCtrl.getCategoria() : '';
+      var subcategoria = editCatSubCtrl ? editCatSubCtrl.getSubcategoria() : '';
+      // Não bloqueia se categoria/sub faltarem, a tag "Faltam campos" continua
+      // aparecendo na linha até você preencher tudo. Assim dá pra salvar edições
+      // parciais (só valor ou só data) sem precisar decidir a categoria agora.
+      // Se o beneficiário era antigo e categoria/sub foram preenchidos, guarda.
+      Op.finalizarBeneficiario(vals.descricao, categoria, subcategoria);
+      var parcela1EsteMesBool = vals.parcela1EsteMes === 'sim';
+      var res = await Op.callApi('atualizarDespesa', {
+        linha: r.linha,
+        data: vals.data,
+        dataVencimento: vals.dataVencimento,
+        mesCompetencia: vals.mesCompetencia,
+        descricao: vals.descricao,
+        observacao: vals.observacao,
+        categoria: categoria,
+        subcategoria: subcategoria,
+        valor: vals.valor,
+        formaPagamento: vals.formaPagamento,
+        parcelas: vals.parcelas,
+        parcela1EsteMes: parcela1EsteMesBool,
+      });
+      if (res && res.ok) {
+        Op.toast('Atualizado', 'sucesso');
+        // Merge dos vals (mas categoria/subcategoria vêm do ctrl, não do vals cru;
+        // parcela1EsteMes vem como 'sim'/'nao' no select, aqui vira bool)
+        Object.assign(r, vals, { categoria: categoria, subcategoria: subcategoria, parcela1EsteMes: parcela1EsteMesBool });
+        renderizar();
+      } else throw new Error((res && res.erro) || 'falha');
+    },
+    onDelete: async function () {
+      // Confirmação via modal (retorna Promise que resolve com true/false)
+      var querApagar = await new Promise(function (resolve) {
+        Op.confirmModal.open({
+          titulo: 'Excluir despesa?',
+          subtitulo: (r.descricao || ',') + ' · ' + Op.fmtMoeda(r.valor),
+          mensagem: 'Esta ação remove a linha da planilha e não pode ser desfeita.',
+          confirmLabel: 'Excluir',
+          perigo: true,
+          onConfirm: function () { resolve(true); },
+          onCancel:  function () { resolve(false); },
+        });
+      });
+      if (!querApagar) return false; // mantém o modal de edição aberto
+
+      var del = await Op.callApi('removerDespesa', { linha: r.linha });
+      if (!del || !del.ok) throw new Error((del && del.erro) || 'falha ao excluir');
+      Op.toast('Removido', 'sucesso');
+      todos = todos.filter(function (x) { return x.linha !== r.linha; });
+      renderizar();
+
+      // Se veio de uma despesa fixa cadastrada, pergunta se quer inativá-la também
+      var fixaId = (r.__mae || r).despesaFixaId;
+      if (fixaId) {
+        Op.confirmModal.open({
+          titulo: 'Desativar despesa fixa?',
+          subtitulo: r.descricao || ',',
+          mensagem: 'Essa despesa veio de uma fixa cadastrada. Quer inativá-la para parar de gerar novos lançamentos automáticos?',
+          confirmLabel: 'Sim, inativar',
+          cancelLabel: 'Não, manter',
+          perigo: true,
+          onConfirm: async function () {
+            try {
+              var upd = await Op.callApi('atualizarDespesaFixa', { id: fixaId, ativo: false });
+              if (upd && upd.ok) Op.toast('Despesa fixa inativada', 'sucesso');
+              else throw new Error((upd && upd.erro) || 'falha');
+            } catch (e) { Op.toast('Erro ao inativar: ' + e.message, 'erro'); }
+          },
+        });
+      }
+    },
+  });
+}
+
+function excluir(r) {
+  Op.confirmModal.open({
+    titulo: 'Excluir despesa?',
+    subtitulo: (r.descricao || ',') + ' · ' + Op.fmtMoeda(r.valor),
+    mensagem: 'Esta ação remove a linha da planilha e não pode ser desfeita.',
+    confirmLabel: 'Excluir',
+    perigo: true,
+    onConfirm: async function () {
+      var res = await Op.callApi('removerDespesa', { linha: r.linha });
+      if (res && res.ok) {
+        Op.toast('Removido', 'sucesso');
+        todos = todos.filter(function (x) { return x.linha !== r.linha; });
+        renderizar();
+      } else throw new Error((res && res.erro) || 'falha');
+    },
+  });
+}
+
+document.getElementById('btnRecarregar').addEventListener('click', carregar);
+document.getElementById('filtroBusca').addEventListener('input', function (e) { filtros.busca = e.target.value.trim(); renderizar(); });
+document.getElementById('filtroForma').addEventListener('change', function (e) { filtros.forma = e.target.value; renderizar(); });
+document.getElementById('filtroStatus').addEventListener('change', function (e) { filtros.status = e.target.value; renderizar(); });
+
+// Popula o dropdown "Forma pagamento" com valores únicos das despesas carregadas
+function _atualizarFiltroForma(itens) {
+  var sel = document.getElementById('filtroForma');
+  if (!sel) return;
+  var atual = filtros.forma || '';
+  var set = {};
+  (itens || []).forEach(function (i) {
+    var f = String(i.formaPagamento || '').trim();
+    if (f) set[f] = true;
+  });
+  var opts = Object.keys(set).sort();
+  while (sel.children.length > 1) sel.removeChild(sel.lastChild);
+  opts.forEach(function (f) {
+    var o = document.createElement('option'); o.value = f; o.textContent = f; sel.appendChild(o);
+  });
+  if (atual && opts.indexOf(atual) >= 0) sel.value = atual;
+  else { sel.value = ''; filtros.forma = ''; }
+}
+
+// Toggle Fluxo de caixa × Competência
+document.querySelectorAll('.regime-tab').forEach(function (b) {
+  b.addEventListener('click', function () {
+    document.querySelectorAll('.regime-tab').forEach(function (x) { x.classList.remove('active'); });
+    b.classList.add('active');
+    filtros.regime = b.dataset.regime;
+    document.getElementById('regimeHint').textContent = filtros.regime === 'competencia'
+      ? 'Filtro pelo mês que a despesa se refere, independente de quando o pagamento saiu.'
+      : 'Filtro por data de pagamento, quando o dinheiro efetivamente saiu.';
+    renderizar();
+  });
+});
+
+dateFilter = Op.dateFilter.setup({
+  container: document.getElementById('filtroData'),
+  label: 'Período',
+  defaultPreset: 'este_mes',
+  onChange: function (f) { filtros.periodo = f; renderizar(); },
+});
+
+// Carrega o catálogo em paralelo com o dado principal, o editar (que
+// precisa dele) só é acionado depois da lista renderizada, então dá tempo.
+Op.getCatalogoDespesas();
+carregar();
+// Recarrega quando OUTRA aba faz mutação
+if (Op.onMutacaoExterna) Op.onMutacaoExterna(function () { carregar(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Solicitar Cirurgia · Clínica Pinhabel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/form-style.css?v=3">
+<script src="shared/operacao.js?v=31"></script>
+<script src="shared/date-picker.js?v=3"></script>
+<style>
+  :root, html, body { color-scheme: light !important; }
+  .container{max-width:900px}
+  .grid-form{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:600px){.grid-form{grid-template-columns:1fr}}
+  .field{display:flex;flex-direction:column;gap:5px;margin-bottom:2px}
+  .field label{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--gold);font-weight:600}
+  .field input,.field select{padding:11px 13px;border-radius:9px;border:1px solid var(--card-border);background:#fff;color:#1e293b;font-family:inherit;font-size:14px}
+  .btn-p{background:var(--gold);color:#fff;border:none;border-radius:9px;padding:12px 20px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer}
+  .btn-p:hover{background:var(--gold-dark)}
+  .sec-tit{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--gold);font-weight:700;margin:26px 0 10px}
+  .empty{padding:32px;text-align:center;color:var(--muted);font-style:italic}
+  .b{display:inline-block;padding:3px 9px;border-radius:5px;font-size:11px;font-weight:600}
+  .st-sel{padding:6px 8px;border-radius:6px;border:1px solid var(--card-border);background:#fff;font-family:inherit;font-size:12.5px;color:#1e293b;font-weight:600}
+  .fped{padding:8px 14px;border-radius:8px;border:1px solid var(--card-border);background:#fff;color:#475569;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:all .12s}
+  .fped:hover{border-color:var(--gold);color:var(--gold)}
+  .fped.ativo{background:var(--gold);color:#fff;border-color:var(--gold)}
+  tr.pedido-concluido td{opacity:.55}
+  .chk-conc{width:20px;height:20px;cursor:pointer;accent-color:var(--gold)}
+  .code-gate{max-width:390px;margin:64px auto;text-align:center;background:#fff;border:1px solid var(--card-border);border-radius:14px;padding:36px 28px}
+  .code-gate h2{font-size:20px;color:#1e293b;margin-bottom:6px}
+  .code-gate p{color:var(--muted);font-size:13px;margin-bottom:22px}
+  .code-gate input{width:100%;padding:14px 16px;background:rgba(37,99,235,.05);border:1px solid var(--card-border);border-radius:10px;color:#1e293b;font-family:inherit;font-size:15px;text-align:center;letter-spacing:.06em;outline:none;margin-bottom:12px}
+  .code-gate .err{color:var(--danger);font-size:12px;margin-bottom:10px;display:none}
+  .code-gate button{width:100%;padding:13px;background:var(--gold);color:#fff;border:0;border-radius:10px;font-family:inherit;font-size:14px;font-weight:700;text-transform:uppercase;cursor:pointer}
+</style>
+  <!-- App icons / PWA (logo Clínica Pinhabel) -->
+  <link rel="icon" href="/icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pinhabel">
+</head>
+<body>
+<header class="topbar">
+  <a href="painel-consultora.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title"><strong>Solicitar Cirurgia</strong><small>Pedido cirúrgico · convênio</small></div>
+  <div class="topbar-op"><span>Logado: <strong id="opNome">—</strong></span></div>
+</header>
+
+<div class="page">
+  <div class="container">
+    <div class="code-gate" id="codeGate" style="display:none">
+      <h2>Solicitar Cirurgia</h2>
+      <p>Digite o código de acesso.</p>
+      <input type="password" id="gateCode" placeholder="Código de acesso" autocomplete="off">
+      <div class="err" id="gateErr">Código não reconhecido.</div>
+      <button type="button" id="gateBtn">Entrar</button>
+    </div>
+
+    <div id="conteudo" style="display:none">
+      <div class="card">
+        <div class="grid-form">
+          <div class="field"><label>Data do pedido</label><input type="date" id="fData"></div>
+          <div class="field"><label>Paciente *</label><input type="text" id="fPaciente" data-titlecase placeholder="Digite para buscar…" autocomplete="off"></div>
+          <div class="field"><label>Convênio</label><select id="fConvenio"><option value="">Carregando…</option></select></div>
+          <div class="field"><label>Status</label>
+            <select id="fStatus">
+              <option>Aguardando aprovação</option>
+              <option>Aguardando honorários</option>
+              <option>Autorizado parcialmente</option>
+              <option>Aprovado</option>
+              <option>Agendado</option>
+              <option>Negado</option>
+            </select>
+          </div>
+        </div>
+        <div class="field" style="margin-top:14px">
+          <label>Observações</label>
+          <textarea id="fObs" rows="2" placeholder="Algo específico sobre esse pedido (opcional)…" style="padding:11px 13px;border-radius:9px;border:1px solid var(--card-border);background:#fff;color:#1e293b;font-family:inherit;font-size:14px;resize:vertical"></textarea>
+        </div>
+        <div style="text-align:right;margin-top:16px"><button type="button" class="btn-p" id="btnSalvar">Registrar pedido</button></div>
+      </div>
+
+      <div class="sec-tit">Pedidos registrados</div>
+      <div id="filtroPedidos" style="display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap">
+        <button type="button" class="fped ativo" data-f="pendentes">Pendentes <span id="cntPend"></span></button>
+        <button type="button" class="fped" data-f="concluidos">Concluídos <span id="cntConc"></span></button>
+        <button type="button" class="fped" data-f="todos">Todos</button>
+      </div>
+      <div style="margin-bottom:12px">
+        <input type="text" id="fBuscaPed" placeholder="Buscar paciente nos pedidos…" autocomplete="off" style="width:100%;box-sizing:border-box;padding:11px 13px;border-radius:9px;border:1px solid var(--card-border);background:#fff;color:#1e293b;font-family:inherit;font-size:14px">
+      </div>
+      <div class="card" style="padding:0">
+        <div class="tabela-wrap">
+          <table>
+            <thead><tr>
+              <th class="col-data">Data</th><th>Paciente</th><th style="text-align:center">Convênio</th><th style="text-align:center">Status</th><th style="text-align:center">Concluído</th>
+            </tr></thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MINI-MODAL: gerenciar convênios (adicionar + remover) -->
+<div class="modal-ov" id="convModal" style="display:none;position:fixed;inset:0;background:rgba(30,58,138,.5);align-items:center;justify-content:center;z-index:300;padding:20px">
+  <div style="background:#fff;border:1px solid var(--card-border);border-radius:14px;padding:26px 24px;width:100%;max-width:380px">
+    <h3 style="font-size:17px;color:#1e293b;margin-bottom:6px">Convênios</h3>
+    <p style="color:var(--muted);font-size:12.5px;margin-bottom:14px">Adicione um novo convênio ou remova um que você cadastrou.</p>
+    <div style="display:flex;gap:8px;margin-bottom:14px">
+      <input type="text" id="convNome" placeholder="Nome do convênio" data-titlecase autocomplete="off" style="flex:1;padding:11px 13px;border-radius:9px;border:1px solid var(--card-border);background:#fff;color:#1e293b;font-family:inherit;font-size:14px">
+      <button type="button" class="btn-p" id="convSalvar" style="padding:11px 16px">Adicionar</button>
+    </div>
+    <div id="convLista" style="max-height:220px;overflow-y:auto;margin-bottom:8px"></div>
+    <div style="display:flex;justify-content:flex-end">
+      <button type="button" id="convCancelar" style="background:transparent;border:1px solid var(--card-border);color:var(--muted);border-radius:9px;padding:9px 16px;font-family:inherit;font-size:13px;cursor:pointer">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+function el(tag, props, kids) {
+  var e = document.createElement(tag);
+  if (props) Object.keys(props).forEach(function (k) {
+    if (k === 'class') e.className = props[k];
+    else if (k === 'text') e.textContent = props[k];
+    else if (k.slice(0,2) === 'on') e.addEventListener(k.slice(2).toLowerCase(), props[k]);
+    else e.setAttribute(k, props[k]);
+  });
+  (kids || []).forEach(function (c) { if (c) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+  return e;
+}
+function limpar(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+function fmtData(iso) { if (!iso) return '—'; var p = String(iso).slice(0,10).split('-'); return p.length === 3 ? p[2]+'/'+p[1]+'/'+p[0] : iso; }
+function hojeYmd() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+// Fallback; a lista oficial vem do catálogo (Configurações → Status de solicitação).
+var STATUS_OPÇOES = ['Aguardando aprovação', 'Aguardando honorários', 'Autorizado parcialmente', 'Aprovado', 'Agendado', 'Negado'];
+(async function carregarStatusDoCatalogo() {
+  try {
+    var r = await Op.callApi('listarCatalogo', { tipo: 'status_solicitacao' });
+    if (r && Array.isArray(r.itens) && r.itens.length) {
+      STATUS_OPÇOES = r.itens.slice();
+      // Garante que "Agendado" sempre exista, mesmo se o catálogo não tiver.
+      if (STATUS_OPÇOES.map(function (x) { return String(x).toLowerCase(); }).indexOf('agendado') < 0) {
+        var iNeg = STATUS_OPÇOES.map(function (x) { return String(x).toLowerCase(); }).indexOf('negado');
+        if (iNeg >= 0) STATUS_OPÇOES.splice(iNeg, 0, 'Agendado'); else STATUS_OPÇOES.push('Agendado');
+      }
+      var sel = document.getElementById('fStatus');
+      if (sel) { var atual = sel.value; while (sel.options.length) sel.remove(0); STATUS_OPÇOES.forEach(function (s) { sel.appendChild(new Option(s, s)); }); if (atual) sel.value = atual; }
+    }
+  } catch (e) { /* mantém o fallback */ }
+})();
+function statusCor(s) {
+  s = String(s || '').toLowerCase();
+  if (s.indexOf('agendado') >= 0) return 'background:rgba(37,99,235,.14);color:#2563eb';
+  if (s.indexOf('aprovado') >= 0 && s.indexOf('parcial') < 0) return 'background:rgba(46,204,113,.14);color:#16a34a';
+  if (s.indexOf('parcial') >= 0) return 'background:rgba(243,156,18,.15);color:#b7791f';
+  if (s.indexOf('negado') >= 0) return 'background:rgba(231,76,60,.13);color:var(--danger)';
+  return 'background:rgba(148,163,184,.18);color:#64748b';
+}
+
+window.__MOCK_HANDLERS__ = window.__MOCK_HANDLERS__ || {};
+window.__MOCK_HANDLERS__.listarPedidosCirurgia = async function () { return { ok:true, itens:[], simulado:true }; };
+window.__MOCK_HANDLERS__.criarPedidoCirurgia = async function (d) { console.log('[MOCK] criar pedido', d); return { ok:true, codigo:'PC-MOCK', simulado:true }; };
+window.__MOCK_HANDLERS__.atualizarPedidoCirurgia = async function (d) { console.log('[MOCK] atualizar pedido', d); return { ok:true, simulado:true }; };
+window.__MOCK_HANDLERS__.listarCatalogo = async function (d) { return { ok:true, itens:[], simulado:true }; };
+window.__MOCK_HANDLERS__.catalogoAdicionarItem = async function (d) { console.log('[MOCK] add convenio', d); return { ok:true, adicionado:d.item, simulado:true }; };
+window.__MOCK_HANDLERS__.catalogoRemoverItem = async function (d) { console.log('[MOCK] remove convenio', d); return { ok:true, removido:d.item, simulado:true }; };
+
+var PEDIDOS = [];
+async function carregar() {
+  var tb = document.getElementById('tbody');
+  limpar(tb); tb.appendChild(el('tr', {}, [el('td', { colspan:'5', class:'empty', text:'Carregando…' })]));
+  try {
+    var r = await Op.callApi('listarPedidosCirurgia', {});
+    PEDIDOS = (r && r.itens) || [];
+    render();
+  } catch (e) {
+    limpar(tb); tb.appendChild(el('tr', {}, [el('td', { colspan:'5', class:'empty', text:'Erro: ' + (e.message || e) })]));
+  }
+}
+var FILTRO_PED = 'pendentes';  // pendentes | concluidos | todos
+function render() {
+  var tb = document.getElementById('tbody');
+  limpar(tb);
+  // contadores
+  var nPend = PEDIDOS.filter(function (p) { return !p.concluido; }).length;
+  var nConc = PEDIDOS.filter(function (p) { return p.concluido; }).length;
+  var cp = document.getElementById('cntPend'); if (cp) cp.textContent = '(' + nPend + ')';
+  var cc = document.getElementById('cntConc'); if (cc) cc.textContent = '(' + nConc + ')';
+
+  var buscaEl = document.getElementById('fBuscaPed');
+  var busca = Op.normalizar((buscaEl && buscaEl.value) || '');
+  var lista = PEDIDOS.filter(function (p) {
+    if (FILTRO_PED === 'pendentes' && p.concluido) return false;
+    if (FILTRO_PED === 'concluidos' && !p.concluido) return false;
+    if (busca && Op.normalizar(p.paciente || '').indexOf(busca) < 0) return false;
+    return true;
+  });
+  if (!lista.length) {
+    var msg = busca ? 'Nenhum pedido para esse paciente.' : (FILTRO_PED === 'concluidos' ? 'Nenhum pedido concluído.' : 'Nenhum pedido pendente.');
+    tb.appendChild(el('tr', {}, [el('td', { colspan:'5', class:'empty', text: msg })])); return;
+  }
+  lista.forEach(function (p) {
+    var sel = el('select', { class:'st-sel' });
+    STATUS_OPÇOES.forEach(function (s) { var o = el('option', { text:s }); if (s === p.status) o.selected = true; sel.appendChild(o); });
+    sel.setAttribute('style', statusCor(p.status));
+    sel.addEventListener('change', function () { atualizarStatus(p, sel); });
+
+    // Convênio editável na linha (muda o convênio de um pedido já registrado).
+    var selConv = el('select', { class:'st-sel', style:'font-weight:400' });
+    selConv.appendChild(el('option', { value:'', text:'— sem convênio —' }));
+    var listaC = CONVENIOS.slice();
+    if (p.convenio && listaC.indexOf(p.convenio) < 0) listaC.push(p.convenio);  // preserva o antigo se saiu da lista
+    listaC.forEach(function (n) { var o = el('option', { value:n, text:n }); if (n === p.convenio) o.selected = true; selConv.appendChild(o); });
+    selConv.value = p.convenio || '';
+    selConv.addEventListener('change', function () { atualizarConvenioPedido(p, selConv); });
+
+    var celPac = el('td', {}, [el('strong', { text: p.paciente || '—' })]);
+    celPac.appendChild(obsPedido(p));
+
+    // Checkbox "Concluído" — marca/desmarca o pedido como finalizado.
+    var chk = el('input', { type:'checkbox', class:'chk-conc', title:'Marcar como concluído' });
+    chk.checked = !!p.concluido;
+    chk.addEventListener('change', function () { marcarConcluido(p, chk); });
+
+    var tr = el('tr', p.concluido ? { class:'pedido-concluido' } : {}, [
+      el('td', { class:'col-data', text: fmtData(p.data_pedido) }),
+      celPac,
+      el('td', { style:'text-align:center' }, [selConv]),
+      el('td', { style:'text-align:center' }, [sel]),
+      el('td', { style:'text-align:center' }, [chk]),
+    ]);
+    tb.appendChild(tr);
+  });
+}
+// Botões de filtro Pendentes / Concluídos / Todos
+document.querySelectorAll('.fped').forEach(function (b) {
+  b.addEventListener('click', function () {
+    document.querySelectorAll('.fped').forEach(function (x) { x.classList.remove('ativo'); });
+    b.classList.add('ativo');
+    FILTRO_PED = b.dataset.f;
+    render();
+  });
+});
+// Busca de paciente na lista de pedidos (ignora acento/caixa via Op.normalizar)
+document.getElementById('fBuscaPed').addEventListener('input', (function () {
+  var t; return function () { clearTimeout(t); t = setTimeout(render, 200); };
+})());
+async function marcarConcluido(p, chk) {
+  var novo = chk.checked;
+  try {
+    var r = await Op.callApi('atualizarPedidoCirurgia', { id: p.id, codigo: p.codigo, concluido: novo });
+    if (r && r.erro) throw new Error(r.erro);
+    p.concluido = novo;
+    Op.toast(novo ? 'Pedido concluído' : 'Reaberto como pendente', 'sucesso');
+    render();
+  } catch (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); chk.checked = !novo; }
+}
+// Botõezinhos reaproveitados nas células (miniatura + secundário + primário).
+var _campoStyle = 'width:100%;box-sizing:border-box;font-size:12px;color:#1e293b;font-family:inherit;padding:7px 9px;border:1px solid var(--card-border);border-radius:8px;background:#fff;resize:vertical';
+function miniBtn(txt, title, onClick) {
+  var b = el('button', { type: 'button', title: title,
+    style: 'flex-shrink:0;width:22px;height:22px;border:1px solid var(--card-border);border-radius:6px;background:#fff;color:var(--muted);font-size:13px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0' });
+  b.appendChild(document.createTextNode(txt));
+  b.addEventListener('click', onClick);
+  return b;
+}
+function btnSec(txt, onClick) {
+  var b = el('button', { type: 'button', text: txt, style: 'padding:5px 12px;background:transparent;border:1px solid var(--card-border);color:var(--muted);border-radius:6px;font-family:inherit;font-size:12px;cursor:pointer' });
+  b.addEventListener('click', onClick); return b;
+}
+function btnPri(txt) {
+  return el('button', { type: 'button', text: txt, style: 'padding:5px 12px;background:var(--gold);border:0;color:#fff;border-radius:6px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer' });
+}
+
+// Célula do paciente: OBSERVAÇÕES do pedido (livre — pode editar e apagar) e,
+// atrás do 🕐, o HISTÓRICO DO PACIENTE (só-somar: cada anotação guarda data +
+// quem escreveu e nunca é apagada quando mexem nas observações).
+function obsPedido(p) {
+  var wrap = el('div', { style: 'margin-top:4px' });
+
+  function quemAgora() {
+    var nomeEl = document.getElementById('opNome');
+    var q = (op && op.nome) || (nomeEl ? nomeEl.textContent.trim() : '');
+    return (q === '—') ? '' : q;
+  }
+
+  // Salva 1 campo do pedido, com toast e rollback do valor local se der erro.
+  async function salvarCampo(campo, valor, okMsg) {
+    var anterior = p[campo] || '';
+    var dados = { id: p.id, codigo: p.codigo }; dados[campo] = valor;
+    try {
+      var r = await Op.callApi('atualizarPedidoCirurgia', dados);
+      if (r && r.erro) throw new Error(r.erro);
+      p[campo] = valor;
+      Op.toast(okMsg, 'sucesso');
+      return true;
+    } catch (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); p[campo] = anterior; return false; }
+  }
+
+  // ── OBSERVAÇÕES (livre: editar / apagar) ────────────────────────────────
+  function verObs() {
+    limpar(wrap);
+    var linha = el('div', { style: 'display:flex;align-items:flex-start;gap:6px' });
+    var txt = el('div', { style: 'flex:1;font-size:11.5px;color:var(--muted);white-space:pre-wrap;line-height:1.4;cursor:text' });
+    if (p.observacoes && p.observacoes.trim()) {
+      txt.appendChild(document.createTextNode(p.observacoes));
+    } else {
+      txt.appendChild(document.createTextNode('Sem observações'));
+      txt.style.fontStyle = 'italic'; txt.style.opacity = '.7';
+    }
+    txt.addEventListener('click', editarObs);
+    linha.appendChild(txt);
+    linha.appendChild(miniBtn('✎', 'Editar observações', editarObs));
+    linha.appendChild(miniBtn('🕐', 'Histórico do paciente', verHistorico));
+    wrap.appendChild(linha);
+  }
+
+  function editarObs() {
+    limpar(wrap);
+    var ta = el('textarea', { rows: '2', placeholder: 'Observações do pedido…', style: _campoStyle });
+    ta.value = p.observacoes || '';
+    var acoes = el('div', { style: 'display:flex;gap:6px;justify-content:flex-end;margin-top:5px' });
+    var bDel = el('button', { type: 'button', text: 'Apagar', style: 'padding:5px 12px;background:transparent;border:1px solid var(--danger);color:var(--danger);border-radius:6px;font-family:inherit;font-size:12px;cursor:pointer' });
+    var bX = btnSec('Cancelar', verObs);
+    var bOk = btnPri('Salvar');
+    acoes.appendChild(bDel); acoes.appendChild(bX); acoes.appendChild(bOk);
+    wrap.appendChild(ta); wrap.appendChild(acoes); ta.focus();
+    var salvando = false;
+    async function commit(valor) {
+      if (salvando) return; salvando = true; bOk.disabled = bDel.disabled = true;
+      await salvarCampo('observacoes', valor || null, valor ? 'Observações salvas' : 'Observações apagadas');
+      verObs();
+    }
+    bOk.addEventListener('click', function () { commit(ta.value.trim()); });
+    bDel.addEventListener('click', function () { commit(''); });
+    ta.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); commit(ta.value.trim()); }
+      else if (ev.key === 'Escape') verObs();
+    });
+  }
+
+  // ── HISTÓRICO DO PACIENTE (só-somar) ────────────────────────────────────
+  function verHistorico() {
+    limpar(wrap);
+    var topo = el('div', { style: 'display:flex;align-items:center;gap:6px;margin-bottom:5px' });
+    topo.appendChild(miniBtn('‹', 'Voltar às observações', verObs));
+    topo.appendChild(el('span', { text: '🕐 Histórico do paciente', style: 'font-size:11px;font-weight:600;color:var(--muted)' }));
+    wrap.appendChild(topo);
+
+    var linha = el('div', { style: 'display:flex;align-items:flex-start;gap:6px' });
+    var hist = el('div', { style: 'flex:1;font-size:11.5px;color:var(--muted);white-space:pre-wrap;line-height:1.4' });
+    if (p.historico && p.historico.trim()) {
+      hist.appendChild(document.createTextNode(p.historico));
+    } else {
+      hist.appendChild(document.createTextNode('Sem histórico'));
+      hist.style.fontStyle = 'italic'; hist.style.opacity = '.7';
+    }
+    var btnAdd = miniBtn('+', 'Adicionar ao histórico', adicionarHistorico);
+    btnAdd.style.color = 'var(--gold)'; btnAdd.style.fontSize = '16px';
+    linha.appendChild(hist); linha.appendChild(btnAdd);
+    wrap.appendChild(linha);
+  }
+
+  function adicionarHistorico() {
+    limpar(wrap);
+    if (p.historico && p.historico.trim()) {
+      var ro = el('div', { style: 'font-size:11.5px;color:var(--muted);white-space:pre-wrap;line-height:1.4;margin-bottom:6px' });
+      ro.appendChild(document.createTextNode(p.historico)); wrap.appendChild(ro);
+    }
+    var ta = el('textarea', { rows: '2', placeholder: 'Nova anotação do histórico…', style: _campoStyle });
+    var acoes = el('div', { style: 'display:flex;gap:6px;justify-content:flex-end;margin-top:5px' });
+    var bX = btnSec('Cancelar', verHistorico);
+    var bOk = btnPri('Adicionar');
+    acoes.appendChild(bX); acoes.appendChild(bOk);
+    wrap.appendChild(ta); wrap.appendChild(acoes); ta.focus();
+    var salvando = false;
+    async function salvar() {
+      if (salvando) return;
+      var texto = ta.value.trim();
+      if (!texto) { verHistorico(); return; }
+      salvando = true; bOk.disabled = true; bOk.textContent = 'Salvando…';
+      var anterior = p.historico || '';
+      var quem = quemAgora();
+      var nova = (anterior ? anterior + '\n' : '') + fmtData(hojeYmd()) + (quem ? (' · ' + quem) : '') + ' — ' + texto;
+      await salvarCampo('historico', nova, 'Histórico atualizado');
+      verHistorico();
+    }
+    bOk.addEventListener('click', salvar);
+    ta.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); salvar(); }
+      else if (ev.key === 'Escape') verHistorico();
+    });
+  }
+
+  verObs();
+  return wrap;
+}
+async function atualizarStatus(p, sel) {
+  var novo = sel.value;
+  sel.setAttribute('style', statusCor(novo));
+  try {
+    var r = await Op.callApi('atualizarPedidoCirurgia', { id: p.id, codigo: p.codigo, status: novo });
+    if (r && r.erro) throw new Error(r.erro);
+    p.status = novo;
+    Op.toast('Status atualizado', 'sucesso');
+  } catch (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); sel.value = p.status; sel.setAttribute('style', statusCor(p.status)); }
+}
+async function atualizarConvenioPedido(p, sel) {
+  var novo = sel.value;
+  var anterior = p.convenio || '';
+  try {
+    var r = await Op.callApi('atualizarPedidoCirurgia', { id: p.id, codigo: p.codigo, convenio: novo });
+    if (r && r.erro) throw new Error(r.erro);
+    p.convenio = novo;
+    Op.toast('Convênio atualizado', 'sucesso');
+  } catch (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); sel.value = anterior; }
+}
+document.getElementById('btnSalvar').addEventListener('click', async function () {
+  var paciente = document.getElementById('fPaciente').value.trim();
+  if (!paciente) { Op.toast('Informe o paciente', 'erro'); return; }
+  var payload = {
+    data_pedido: document.getElementById('fData').value || hojeYmd(),
+    paciente: paciente,
+    convenio: document.getElementById('fConvenio').value.trim(),
+    status: document.getElementById('fStatus').value,
+    observacoes: document.getElementById('fObs').value.trim(),
+  };
+  var btn = this; btn.disabled = true;
+  try {
+    var r = await Op.callApi('criarPedidoCirurgia', payload);
+    if (r && r.erro) throw new Error(r.erro);
+    Op.toast('Pedido registrado', 'sucesso');
+    document.getElementById('fPaciente').value = '';
+    document.getElementById('fConvenio').value = ''; _convAnterior = '';
+    document.getElementById('fStatus').value = 'Aguardando aprovação';
+    document.getElementById('fObs').value = '';
+    carregar();
+  } catch (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); }
+  finally { btn.disabled = false; }
+});
+
+// ── Convênio (dropdown com defaults + catálogo persistido) ───────────────────
+var CONV_DEFAULTS = ['Unimed Rio Preto', 'Bene'];
+var CONVENIOS = CONV_DEFAULTS.slice();     // todos (defaults + cadastrados) — usado nas linhas
+var CONVENIOS_CUSTOM = [];                  // só os cadastrados (removíveis)
+var _convAnterior = '';
+async function carregarConvenios(selecionar) {
+  var itens = CONV_DEFAULTS.slice();
+  var custom = [];
+  var vistos = {}; itens.forEach(function (n) { vistos[n.toLowerCase()] = 1; });
+  try {
+    var r = await Op.callApi('listarCatalogo', { tipo: 'convenios' });
+    ((r && r.itens) || []).forEach(function (n) {
+      n = String(n || '').trim();
+      if (n && !vistos[n.toLowerCase()]) { vistos[n.toLowerCase()] = 1; itens.push(n); custom.push(n); }
+    });
+  } catch (e) {}
+  itens.sort(function (a, b) { return a.localeCompare(b); });
+  custom.sort(function (a, b) { return a.localeCompare(b); });
+  CONVENIOS = itens;
+  CONVENIOS_CUSTOM = custom;
+
+  var sel = document.getElementById('fConvenio');
+  limpar(sel);
+  sel.appendChild(el('option', { value: '', text: '— Selecione —' }));
+  itens.forEach(function (n) { sel.appendChild(el('option', { value: n, text: n })); });
+  sel.appendChild(el('option', { value: '__novo__', text: '＋ Gerenciar convênios…' }));
+  sel.value = (selecionar && itens.indexOf(selecionar) >= 0) ? selecionar : '';
+  _convAnterior = sel.value;
+
+  renderConvLista();
+  if (PEDIDOS.length) render();  // atualiza os dropdowns de convênio das linhas
+}
+document.getElementById('fConvenio').addEventListener('change', function () {
+  if (this.value === '__novo__') { this.value = _convAnterior; abrirConvModal(); }
+  else { _convAnterior = this.value; }
+});
+function abrirConvModal() {
+  document.getElementById('convNome').value = '';
+  renderConvLista();
+  document.getElementById('convModal').style.display = 'flex';
+  setTimeout(function () { document.getElementById('convNome').focus(); }, 30);
+  if (Op.aplicarTitleCaseNaPagina) Op.aplicarTitleCaseNaPagina();
+}
+function fecharConvModal() { document.getElementById('convModal').style.display = 'none'; }
+// Lista os convênios que ELA cadastrou (os defaults não são removíveis).
+function renderConvLista() {
+  var box = document.getElementById('convLista');
+  if (!box) return;
+  limpar(box);
+  if (!CONVENIOS_CUSTOM.length) {
+    box.appendChild(el('div', { style: 'padding:10px 2px;color:var(--muted);font-size:12.5px;font-style:italic', text: 'Você ainda não cadastrou nenhum convênio. Os fixos (Unimed Rio Preto, Bene) não podem ser removidos.' }));
+    return;
+  }
+  CONVENIOS_CUSTOM.forEach(function (nome) {
+    var linha = el('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border:1px solid var(--card-border);border-radius:8px;margin-bottom:6px' }, [
+      el('span', { style: 'font-size:13.5px;color:#1e293b', text: nome }),
+      el('button', { type: 'button', title: 'Remover', style: 'background:transparent;border:0;color:var(--danger);font-size:18px;line-height:1;cursor:pointer;padding:0 4px', onclick: function () { removerConvenio(nome); } }, ['×']),
+    ]);
+    box.appendChild(linha);
+  });
+}
+async function removerConvenio(nome) {
+  var ok = await Op.confirmar({ titulo: 'Remover convênio', mensagem: 'Remover "' + nome + '" da lista? Pedidos antigos que já usaram esse convênio não mudam.', textoConfirmar: 'Remover', textoCancelar: 'Cancelar', perigo: true });
+  if (!ok) return;
+  try {
+    var r = await Op.callApi('catalogoRemoverItem', { tipo: 'convenios', item: nome });
+    if (r && r.erro) throw new Error(r.erro);
+    await carregarConvenios();
+    Op.toast('Convênio removido', 'sucesso');
+  } catch (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); }
+}
+document.getElementById('convCancelar').addEventListener('click', fecharConvModal);
+document.getElementById('convModal').addEventListener('click', function (e) { if (e.target === this) fecharConvModal(); });
+document.getElementById('convNome').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); document.getElementById('convSalvar').click(); } });
+document.getElementById('convSalvar').addEventListener('click', async function () {
+  var nome = document.getElementById('convNome').value.trim();
+  if (!nome) { Op.toast('Digite o nome do convênio', 'erro'); return; }
+  var btn = this; btn.disabled = true;
+  try {
+    var r = await Op.callApi('catalogoAdicionarItem', { tipo: 'convenios', item: nome });
+    if (r && r.erro && String(r.erro).indexOf('já existe') < 0) throw new Error(r.erro);
+    document.getElementById('convNome').value = '';
+    await carregarConvenios();
+    Op.toast('Convênio salvo', 'sucesso');
+    document.getElementById('convNome').focus();
+  } catch (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); }
+  finally { btn.disabled = false; }
+});
+
+// ── Autocomplete de paciente (mesma busca dos outros painéis) ────────────────
+var _acPacInit = false;
+function initAutocompletePaciente() {
+  if (_acPacInit) return;
+  _acPacInit = true;
+  Op.setupPacienteAutocomplete({ input: document.getElementById('fPaciente'), hidden: null });
+}
+
+// ── Acesso ──────────────────────────────────────────────────────────────────
+var KIOSK_HASH = '<removido>';
+var KIOSK_KEY = 'pinhabel_kiosk_agcir';
+var KIOSK_VER = '2';
+var KIOSK_TTL = 30 * 24 * 60 * 60 * 1000;
+async function sha256hex(t) { var b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(t))); return Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join(''); }
+function kioskAtivo() { var e = parseInt(localStorage.getItem(KIOSK_KEY) || '0', 10); return !!e && Date.now() < e && localStorage.getItem(KIOSK_KEY + '_v') === KIOSK_VER; }
+function ativarKiosk() { var exp = String(Date.now() + KIOSK_TTL); localStorage.setItem(KIOSK_KEY, exp); localStorage.setItem(KIOSK_KEY + '_v', KIOSK_VER); localStorage.setItem('pinhabel_op_nome', 'Agendamento'); localStorage.setItem('pinhabel_op_exp', exp); }
+async function codigoOk(code) { code = String(code || '').trim(); return code ? (await sha256hex(code)) === KIOSK_HASH : false; }
+function entrar() { document.getElementById('codeGate').style.display = 'none'; document.getElementById('conteudo').style.display = 'block'; document.getElementById('fData').value = hojeYmd(); carregar(); carregarConvenios(); initAutocompletePaciente(); if (Op.aplicarTitleCaseNaPagina) Op.aplicarTitleCaseNaPagina(); }
+function pedirCodigo() { document.getElementById('conteudo').style.display = 'none'; document.getElementById('codeGate').style.display = 'block'; var i = document.getElementById('gateCode'); if (i) i.focus(); }
+async function gateSubmit() { if (await codigoOk(document.getElementById('gateCode').value)) { ativarKiosk(); document.getElementById('opNome').textContent = 'Agendamento'; entrar(); } else { document.getElementById('gateErr').style.display = 'block'; document.getElementById('gateCode').value = ''; } }
+document.getElementById('gateBtn').addEventListener('click', gateSubmit);
+document.getElementById('gateCode').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); gateSubmit(); } });
+
+var op = Op.getOperadorAtual();
+if (op.hash && op.nome) { document.getElementById('opNome').textContent = op.nome; entrar(); }
+else {
+  (async function () {
+    var params = new URLSearchParams(location.search);
+    var codeUrl = params.get('acesso') || params.get('k') || '';
+    if (codeUrl && await codigoOk(codeUrl)) ativarKiosk();
+    if (kioskAtivo()) { document.getElementById('opNome').textContent = 'Agendamento'; entrar(); }
+    else pedirCodigo();
+  })();
+}
+</script>
+</body>
+</html>

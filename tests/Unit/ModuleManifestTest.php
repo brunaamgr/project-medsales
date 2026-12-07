@@ -35,5 +35,5 @@ it('recusa dependência ausente e módulo duplicado', function () {
 
 it('registra os módulos do produto', function () {
     expect(array_keys(app(ModuleRegistry::class)->business()))
-        ->toEqualCanonicalizing(['acompanhamento', 'operacao', 'precificacao', 'bi']);
+        ->toBe(['acompanhamento', 'operacao', 'preanamnese']);
 });

@@ -2,8 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Core\Modules\Entitlements;
-use App\Core\Permissions\AccessResolver;
 use App\Core\Permissions\AccessSynchronizer;
 use App\Core\Platform\Models\PlatformAdmin;
 use App\Core\Platform\SyncEntitlements;
@@ -14,18 +12,16 @@ use App\Core\Tenancy\TenantContext;
 use App\Core\Users\Models\Membership;
 use App\Core\Users\Models\Unit;
 use App\Core\Users\Models\User;
-use App\Modules\Operacao\Actions\SaveAppointment;
-use App\Modules\Operacao\Forms\FormSchema;
-use App\Modules\Operacao\Models\Appointment;
-use App\Modules\Operacao\Models\CatalogItem;
-use App\Modules\Operacao\Models\Patient;
+use App\Modules\Acompanhamento\Telas as TelasAcompanhamento;
+use App\Modules\Operacao\Legado\Telas;
+use App\Modules\Operacao\Pinhabel\Legado\Telas as TelasPinhabel;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
 /**
- * Cenário local próximo do real: configuração inspirada no legado (docs/modulos/operacao.md),
- * pessoas e pacientes sempre sintéticos. Nunca roda em produção.
+ * Cenário local: clientes com a Operação copiada da Mychelle (ADR 0012) e pessoas sintéticas.
+ * Os dados da Operação nascem pelas próprias telas. Nunca roda em produção.
  *
  * Só configura o cliente na primeira vez: rodar de novo não desfaz ajustes feitos nas telas.
  */
@@ -55,48 +51,26 @@ class DemoSeeder extends Seeder
         }
     }
 
-    /** @return array<string, array{name: string, modules: list<string>, features: list<string>, preset: string, catalogs: array<string, list<string>>, fields: list<array{string, string, string}>, appointment: array<string, mixed>}> */
+    /** @return array<string, array{name: string, modules: list<string>, features: list<string>}> */
     private static function clients(): array
     {
         return [
-            'pinhabel' => [
-                'name' => 'Clínica Pinhabel',
-                'modules' => ['operacao'],
-                'features' => ['operacao.agenda'],
-                'preset' => 'consulta_reserva',
-                'catalogs' => [
-                    'attendance_type' => ['Presencial', 'Online', 'Retorno', 'Cortesia'],
-                    'service_type' => ['Avaliação', 'Primeira consulta', 'Pós-operatório'],
-                    'location' => ['Consultório 1', 'Consultório 2'],
-                    'insurance' => ['Particular', 'Convênio Demo'],
-                ],
-                'fields' => [
-                    ['Consultora', 'select', "Consultora Demo 1\nConsultora Demo 2"],
-                    ['Origem (quem transferiu)', 'text', ''],
-                ],
-                'appointment' => ['booked_on' => true, 'attendance_type_id' => 'attendance_type', 'service_type_id' => 'service_type', 'location_id' => 'location', 'price' => '500.00', 'deposit_status' => 'paid', 'deposit_amount' => '200.00'],
-            ],
-            'mychelleamaral' => [
-                'name' => 'Dra. Mychelle Amaral',
-                'modules' => ['operacao', 'acompanhamento'],
-                'features' => ['operacao.agenda', 'acompanhamento.pacientes', 'acompanhamento.diario', 'acompanhamento.medidas', 'acompanhamento.mensagens', 'acompanhamento.plano'],
-                'preset' => 'horario_duracao',
-                'catalogs' => [
-                    'service_type' => ['Clínica', 'Check-Up', 'Procedimento', 'Acompanhamento'],
-                    'attendance_type' => ['Presencial', 'Online'],
-                    'procedure' => ['Procedimento Demo 1', 'Procedimento Demo 2'],
-                ],
-                'fields' => [
-                    ['Nota fiscal', 'select', "Sim\nNão"],
-                    ['Status da NF', 'select', "Pendente\nEmitida"],
-                    ['Pacote vinculado', 'text', ''],
-                ],
-                'appointment' => ['booked_on' => true, 'start_time' => true, 'duration_minutes' => 40, 'service_type_id' => 'service_type', 'attendance_type_id' => 'attendance_type', 'price' => '600.00', 'deposit_status' => 'none'],
-            ],
+            // Cada cliente com a linha da Operação copiada da produção dele, com todos os cards (ADR 0018).
+            'pinhabel' => ['name' => 'Clínica Pinhabel', 'modules' => ['operacao'], 'features' => ['operacao.pinhabel_painel', ...self::linha(TelasPinhabel::funcionalidades()), 'core.inicio_atalhos']],
+            'mychelleamaral' => ['name' => 'Dra. Mychelle Amaral', 'modules' => ['operacao', 'acompanhamento', 'preanamnese'], 'features' => ['operacao.painel', ...self::linha(Telas::funcionalidades()), ...self::linha(TelasAcompanhamento::funcionalidades(), 'acompanhamento'), 'preanamnese.formulario', 'preanamnese.respostas', 'preanamnese.editor', 'core.inicio_atalhos']],
         ];
     }
 
-    /** @param array{name: string, modules: list<string>, features: list<string>, preset: string, catalogs: array<string, list<string>>, fields: list<array{string, string, string}>, appointment: array<string, mixed>} $client */
+    /**
+     * @param  array<string, mixed>  $funcionalidades
+     * @return list<string>
+     */
+    private static function linha(array $funcionalidades, string $modulo = 'operacao'): array
+    {
+        return array_map(fn (string $f): string => "{$modulo}.{$f}", array_keys($funcionalidades));
+    }
+
+    /** @param array{name: string, modules: list<string>, features: list<string>} $client */
     private function client(string $slug, array $client, TenantContext $context, SyncEntitlements $entitlements): void
     {
         if (Tenant::query()->where('slug', $slug)->exists()) {
@@ -112,65 +86,12 @@ class DemoSeeder extends Seeder
         );
         $entitlements->handle($tenant, $client['modules'], $client['features']);
 
-        $context->run($tenant, function () use ($slug, $client): void {
+        $context->run($tenant, function () use ($slug): void {
             $unit = Unit::query()->firstOrCreate(['name' => 'Principal']);
-            $owner = $this->member("owner@{$slug}.example", 'Responsável Demo', 'tenant_owner', $unit);
+            $this->member("owner@{$slug}.example", 'Responsável Demo', 'tenant_owner', $unit);
             $this->member("recepcao@{$slug}.example", 'Recepção Demo', 'reception', $unit);
-            $doctor = $this->member("medico@{$slug}.example", 'Profissional Demo', 'doctor', $unit);
-
-            $schema = app(FormSchema::class);
-            $schema->applyPreset($client['preset']);
-            foreach ($client['fields'] as [$label, $type, $options]) {
-                $schema->addCustom($label, $type, $options);
-            }
-
-            $items = ['professional' => CatalogItem::query()->firstOrCreate(['type' => 'professional', 'name' => 'Profissional Demo'], ['user_id' => $doctor->id, 'active' => true])->id];
-            foreach ($client['catalogs'] as $type => $names) {
-                foreach ($names as $name) {
-                    $item = CatalogItem::query()->firstOrCreate(['type' => $type, 'name' => $name], ['active' => true]);
-                    $items[$type] ??= $item->id;
-                }
-            }
-
-            $this->appointments($client['appointment'], $items, $unit, $owner, $doctor);
+            $this->member("medico@{$slug}.example", 'Profissional Demo', 'doctor', $unit);
         });
-    }
-
-    /**
-     * @param  array<string, mixed>  $template
-     * @param  array<string, int>  $items
-     */
-    private function appointments(array $template, array $items, Unit $unit, User $owner, User $doctor): void
-    {
-        if (Appointment::query()->exists()) {
-            return;
-        }
-
-        app(AccessResolver::class)->flush();
-        app(Entitlements::class)->flush();
-        $today = now(config()->string('app.display_timezone'));
-
-        foreach (range(1, 6) as $i) {
-            $patient = Patient::query()->create([
-                'name' => sprintf('Paciente Teste %02d', $i),
-                'phone' => sprintf('(00) 00000-%04d', $i),
-                'unit_id' => $unit->id,
-                'owner_id' => $doctor->id,
-                'created_by' => $owner->id,
-            ]);
-
-            $data = ['date' => $today->copy()->addDays(intdiv($i - 1, 3))->format('Y-m-d'), 'status' => 'scheduled', 'professional_id' => $items['professional']];
-            foreach ($template as $key => $value) {
-                $data[$key] = match (true) {
-                    $key === 'booked_on' => $today->format('Y-m-d'),
-                    $key === 'start_time' => sprintf('%02d:00', 8 + $i),
-                    str_ends_with($key, '_id') => $items[$value],
-                    default => $value,
-                };
-            }
-
-            app(SaveAppointment::class)->handle(new Appointment, $patient, $unit->id, $data, $owner);
-        }
     }
 
     private function rename(string $slug, string $name): ?Tenant

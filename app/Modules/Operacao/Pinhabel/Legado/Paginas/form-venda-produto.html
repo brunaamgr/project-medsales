@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Venda de Produto · Clínica Pinhabel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/form-style.css?v=3">
+<script src="data/catalogo.js?v=1"></script>
+<script src="shared/operacao.js?v=31"></script>
+<script src="shared/date-picker.js?v=3"></script>
+<script src="shared/custom-select.js?v=1"></script>
+<style>
+:root, html, body { color-scheme: light !important; }
+select, .filter-select { color-scheme: light !important; background-color: #ffffff !important; color: #1e293b !important; }
+select option, select optgroup { background-color: #ffffff !important; color: #1e293b !important; }
+/* Ícone de relógio no topbar (mesmo padrão dos outros forms) */
+.btn-historico-icone{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.06);color:var(--gold);border:1px solid var(--card-border);text-decoration:none;cursor:pointer;transition:all .15s}
+.btn-historico-icone:hover{background:var(--gold);color:var(--darker);border-color:var(--gold);transform:scale(1.05)}
+.btn-historico-icone svg{width:18px;height:18px}
+</style>
+  <!-- App icons / PWA (logo Clínica Pinhabel) -->
+  <link rel="icon" href="/icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pinhabel">
+</head>
+<body>
+
+<header class="topbar">
+  <a href="index.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title">
+    <strong>Venda de Produto</strong>
+    <small>Agendamentos · Produtos</small>
+  </div>
+  <div class="topbar-op" style="display:flex;align-items:center;gap:14px">
+    <a class="btn-historico-icone" href="form-estoque.html" title="Histórico e estoque" aria-label="Histórico e estoque">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <polyline points="12 6 12 12 16 14"/>
+      </svg>
+    </a>
+    <span>Logado: <strong id="opNome">—</strong></span>
+  </div>
+</header>
+
+<div class="container">
+  <div class="acesso-bloqueado" id="acessoBloqueado" style="display:none">
+    <h2>Acesso restrito</h2>
+    <p>Você precisa entrar pelo <a href="index.html">painel principal</a> primeiro.</p>
+  </div>
+
+  <div id="formWrap">
+    <div class="card">
+      <form id="formVendaProd">
+        <div class="field">
+          <label for="paciente">Paciente *</label>
+          <input type="text" id="paciente" autocomplete="off" required placeholder="Comece a digitar o nome…">
+          <input type="hidden" id="pacienteSel">
+          <div class="paciente-badge" id="badgePaciente">
+            <span class="tick"></span>
+            <span id="badgeText"></span>
+            <button type="button" class="clear" id="clearPaciente" title="Limpar">×</button>
+          </div>
+          <button type="button" class="btn-novo-paciente" id="btnNovoPaciente">
+            <span class="plus"></span>
+            <span>Cadastrar como novo paciente</span>
+          </button>
+        </div>
+
+        <div class="field">
+          <label for="dataVenda">Data da venda *</label>
+          <input type="date" id="dataVenda" required>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="produto">Produto *</label>
+            <select id="produto" required>
+              <option value="">— selecionar —</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="numeracao">Numeração / Tamanho</label>
+            <select id="numeracao"><option value="">— selecione o produto —</option></select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="valor">Valor (R$) *</label>
+          <input type="number" id="valor" required min="0" step="0.01" placeholder="265">
+        </div>
+
+        <div class="field">
+          <label for="orcamento">Orçamento *</label>
+          <select id="orcamento" required>
+            <option value="Fechado" selected>Fechado</option>
+            <option value="Em aberto">Em aberto</option>
+          </select>
+          <div class="hint" style="margin-top:8px">"Em aberto" registra como orçamento (ainda não comprou): não lança pagamento nem baixa estoque.</div>
+        </div>
+
+        <!-- Forma única (default) -->
+        <div class="field" id="pgtoUnicoWrap">
+          <label for="formaPagamento">Forma de pagamento *</label>
+          <select id="formaPagamento" required>
+            <option value="">—</option>
+            <option value="Pix Maquineta">Pix Maquineta</option><option value="Pix PJ">Pix PJ</option>
+            <option value="Crédito">Crédito</option>
+            <option value="Débito">Débito</option>
+            <option value="Dinheiro">Dinheiro</option>
+            <option value="Transferência">Transferência</option>
+          </select>
+          <div class="hint" style="margin-top:8px">
+            <a href="#" id="btnDividirPgto" style="color:var(--gold);text-decoration:none;font-weight:600">+ Dividir em 2 formas de pagamento</a>
+          </div>
+        </div>
+
+        <!-- 2 formas (toggle) -->
+        <div id="pgtoDividoWrap" style="display:none">
+          <div class="row-2">
+            <div class="field">
+              <label for="formaPagamento1">Forma 1 *</label>
+              <select id="formaPagamento1">
+                <option value="">—</option>
+                <option value="Pix Maquineta">Pix Maquineta</option><option value="Pix PJ">Pix PJ</option>
+                <option value="Crédito">Crédito</option>
+                <option value="Débito">Débito</option>
+                <option value="Dinheiro">Dinheiro</option>
+                <option value="Transferência">Transferência</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="valor1">Valor 1 (R$) *</label>
+              <input type="number" id="valor1" min="0" step="0.01">
+            </div>
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label for="formaPagamento2">Forma 2 *</label>
+              <select id="formaPagamento2">
+                <option value="">—</option>
+                <option value="Pix Maquineta">Pix Maquineta</option><option value="Pix PJ">Pix PJ</option>
+                <option value="Crédito">Crédito</option>
+                <option value="Débito">Débito</option>
+                <option value="Dinheiro">Dinheiro</option>
+                <option value="Transferência">Transferência</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="valor2">Valor 2 (R$) *</label>
+              <input type="number" id="valor2" min="0" step="0.01">
+            </div>
+          </div>
+          <div class="hint" id="hintSomaPgto" style="margin-top:-8px">Soma deve ser igual ao valor da venda.</div>
+          <a href="#" id="btnUnirPgto" style="font-size:12px;color:var(--muted);text-decoration:none">— Voltar para forma única</a>
+        </div>
+
+        <div id="nfBlocoProduto"></div>
+
+        <div class="actions">
+          <button type="button" class="btn btn-secondary" onclick="location.href='index.html'">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSalvar">Registrar venda</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="sucesso-tela" id="sucessoTela">
+    <div class="sucesso-icon"></div>
+    <div class="sucesso-titulo">Venda registrada</div>
+    <div class="sucesso-sub"><strong id="sucessoTxt" style="color:var(--white)">—</strong></div>
+    <div class="sucesso-actions">
+      <button class="btn btn-secondary" onclick="resetar()" style="max-width:240px">+ Nova venda</button>
+      <button class="btn btn-primary" onclick="location.href='index.html'" style="max-width:240px">Voltar ao menu</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalCadastro">
+  <div class="modal">
+    <h3>Cadastrar novo paciente</h3>
+    <p class="modal-sub">Esse nome ainda não está na base. Vamos cadastrar?</p>
+    <div class="field">
+      <label>Nome completo</label>
+      <input type="text" id="novoPacienteNome" data-titlecase>
+    </div>
+        <div class="field">
+          <label>Telefone</label>
+          <input type="tel" id="novoPacienteTelefone" placeholder="(00) 00000-0000">
+        </div>
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" id="btnCancelarCadastro">Cancelar</button>
+      <button type="button" class="btn btn-primary" id="btnConfirmarCadastro">Cadastrar e usar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+window.__MOCK_HANDLERS__ = window.__MOCK_HANDLERS__ || {};
+window.__MOCK_HANDLERS__.listarPacientes = async function () {
+  return { pacientes: (window.__CATALOGO__ && window.__CATALOGO__.pacientes) || [] };
+};
+window.__MOCK_HANDLERS__.cadastrarPaciente = async function (dados) {
+  if (!window.__CATALOGO__) window.__CATALOGO__ = { pacientes: [] };
+  window.__CATALOGO__.pacientes.push(dados.nome);
+  return { ok: true, paciente: dados.nome, simulado: true };
+};
+window.__MOCK_HANDLERS__.vendaProduto = async function (dados) {
+  console.log('[MOCK] Venda Produto:', dados);
+  return { ok: true, id: 'MOCK-PROD-' + Date.now(), simulado: true };
+};
+
+var op = Op.getOperadorAtual();
+if (!op.hash || !op.nome) {
+  document.getElementById('acessoBloqueado').style.display = 'block';
+  document.getElementById('formWrap').style.display = 'none';
+} else {
+  document.getElementById('opNome').textContent = op.nome;
+}
+
+document.getElementById('dataVenda').value = Op.hoje();
+
+// Popular produtos do catálogo (vem da planilha com nome + valor).
+// Ao escolher o produto, o R$ é preenchido automaticamente.
+var selProd = document.getElementById('produto');
+var inputValor = document.getElementById('valor');
+var _produtosValores = {};
+(async function popularProdutos() {
+  var res = await Op.listarProdutosComValor();
+  _produtosValores = res.valores || {};
+  (res.nomes || []).forEach(function (p) {
+    var o = document.createElement('option');
+    o.value = p; o.textContent = p;
+    selProd.appendChild(o);
+  });
+})();
+var selNumeracao = document.getElementById('numeracao');
+// Numeração vira dropdown com os tamanhos cadastrados no produto (lista fixa) —
+// nada de digitar, pra não rachar "g" vs "G".
+async function carregarNumeracoes(produto) {
+  while (selNumeracao.options.length) selNumeracao.remove(0);
+  if (!produto) { selNumeracao.appendChild(new Option('— selecione o produto —', '')); return; }
+  selNumeracao.appendChild(new Option('Carregando…', ''));
+  try {
+    var r = await Op.callApi('listarNumeracoesProduto', { produto: produto });
+    var lista = (r && r.numeracoes) || [];
+    while (selNumeracao.options.length) selNumeracao.remove(0);
+    if (!lista.length) { selNumeracao.appendChild(new Option('— sem tamanho —', '')); return; }
+    selNumeracao.appendChild(new Option(lista.length > 1 ? '— selecionar —' : '', lista.length > 1 ? '' : lista[0]));
+    lista.forEach(function (n) { selNumeracao.appendChild(new Option(n, n)); });
+    if (lista.length === 1) selNumeracao.value = lista[0];
+  } catch (e) {
+    while (selNumeracao.options.length) selNumeracao.remove(0);
+    selNumeracao.appendChild(new Option('— erro ao carregar —', ''));
+  }
+}
+selProd.addEventListener('change', function () {
+  var v = _produtosValores[selProd.value];
+  if (v != null && v > 0) inputValor.value = v;
+  carregarNumeracoes(selProd.value);
+  atualizarHintSoma();
+});
+
+// Toggle "dividir em 2 formas" / "voltar para forma única"
+var pgtoUnicoWrap = document.getElementById('pgtoUnicoWrap');
+var pgtoDividoWrap = document.getElementById('pgtoDividoWrap');
+var hintSomaPgto = document.getElementById('hintSomaPgto');
+
+// Orçamento "Em aberto": esconde o pagamento (não comprou ainda).
+var selOrcamento = document.getElementById('orcamento');
+function aplicarOrcamento() {
+  var aberto = selOrcamento.value === 'Em aberto';
+  var fp = document.getElementById('formaPagamento');
+  if (aberto) {
+    pgtoUnicoWrap.style.display = 'none';
+    pgtoDividoWrap.style.display = 'none';
+    fp.required = false;
+  } else {
+    pgtoDividoWrap.style.display = 'none';
+    pgtoUnicoWrap.style.display = '';
+    fp.required = true;
+  }
+}
+selOrcamento.addEventListener('change', aplicarOrcamento);
+aplicarOrcamento();
+function atualizarHintSoma() {
+  if (pgtoDividoWrap.style.display === 'none') return;
+  var total = Number(inputValor.value) || 0;
+  var v1 = Number(document.getElementById('valor1').value) || 0;
+  var v2 = Number(document.getElementById('valor2').value) || 0;
+  var soma = v1 + v2;
+  var bate = Math.abs(soma - total) < 0.01 && total > 0;
+  hintSomaPgto.textContent = 'Soma: ' + Op.fmtMoeda(soma) + ' / Total: ' + Op.fmtMoeda(total) +
+    (bate ? ' ✓' : ' (precisa bater)');
+  hintSomaPgto.style.color = bate ? 'var(--success)' : 'var(--warning)';
+}
+document.getElementById('btnDividirPgto').addEventListener('click', function (e) {
+  e.preventDefault();
+  pgtoUnicoWrap.style.display = 'none';
+  pgtoDividoWrap.style.display = '';
+  document.getElementById('formaPagamento').removeAttribute('required');
+  document.getElementById('formaPagamento1').setAttribute('required', 'required');
+  document.getElementById('formaPagamento2').setAttribute('required', 'required');
+  document.getElementById('valor1').setAttribute('required', 'required');
+  document.getElementById('valor2').setAttribute('required', 'required');
+  // Sugere divisão pela metade
+  var total = Number(inputValor.value) || 0;
+  if (total > 0) {
+    var meio = (total / 2).toFixed(2);
+    document.getElementById('valor1').value = meio;
+    document.getElementById('valor2').value = meio;
+  }
+  atualizarHintSoma();
+});
+document.getElementById('btnUnirPgto').addEventListener('click', function (e) {
+  e.preventDefault();
+  pgtoDividoWrap.style.display = 'none';
+  pgtoUnicoWrap.style.display = '';
+  document.getElementById('formaPagamento').setAttribute('required', 'required');
+  document.getElementById('formaPagamento1').removeAttribute('required');
+  document.getElementById('formaPagamento2').removeAttribute('required');
+  document.getElementById('valor1').removeAttribute('required');
+  document.getElementById('valor2').removeAttribute('required');
+});
+['valor','valor1','valor2'].forEach(function (id) {
+  document.getElementById(id).addEventListener('input', atualizarHintSoma);
+});
+
+var inputPaciente = document.getElementById('paciente');
+var hiddenPaciente = document.getElementById('pacienteSel');
+var badge = document.getElementById('badgePaciente');
+var badgeText = document.getElementById('badgeText');
+var btnNovo = document.getElementById('btnNovoPaciente');
+
+// Bloco NF (Sim/Não → Status → Valor → Data envio) — DOM-safe via shared
+var NF_IDS_PRODUTO = Op.injetarBlocoNF('nfBlocoProduto', 'nfProd');
+Op.bindNFCascata(NF_IDS_PRODUTO);
+
+var ac = Op.setupPacienteAutocomplete({
+  input: inputPaciente, hidden: hiddenPaciente,
+  onPick: function (p) {
+    var nome = typeof p === 'string' ? p : p.nome;
+    badgeText.textContent = nome; badge.classList.add('show'); btnNovo.classList.remove('show');
+  },
+  onNotFound: function () { btnNovo.classList.add('show'); },
+});
+inputPaciente.addEventListener('input', function () {
+  if (!inputPaciente.value.trim()) { btnNovo.classList.remove('show'); badge.classList.remove('show'); }
+});
+document.getElementById('clearPaciente').addEventListener('click', function () {
+  inputPaciente.value = ''; hiddenPaciente.value = '';
+  badge.classList.remove('show'); btnNovo.classList.remove('show'); inputPaciente.focus();
+});
+btnNovo.addEventListener('click', function () {
+  document.getElementById('novoPacienteNome').value = inputPaciente.value.trim();
+  document.getElementById('modalCadastro').classList.add('show');
+});
+document.getElementById('btnCancelarCadastro').addEventListener('click', function () {
+  document.getElementById('modalCadastro').classList.remove('show');
+});
+document.getElementById('btnConfirmarCadastro').addEventListener('click', async function () {
+  var nome = document.getElementById('novoPacienteNome').value.trim();
+  var telefone = document.getElementById('novoPacienteTelefone').value.trim();
+  if (!nome || nome.length < 3) { Op.toast('Nome muito curto', 'erro'); return; }
+  var sim = await Op.checarDuplicata(nome);
+  if (sim.length > 0 && sim[0].score >= 0.92) {
+    if (!(await Op.confirmar({ titulo: 'Paciente parecido', mensagem: 'Já existe um paciente parecido: "' + sim[0].nome + '" (' + Math.round(sim[0].score * 100) + '%). Cadastrar mesmo assim?', textoConfirmar: 'Cadastrar mesmo assim', textoCancelar: 'Cancelar' }))) return;
+  }
+  var btn = this;
+  btn.disabled = true; btn.textContent = 'Cadastrando…';
+  try {
+    var res = await Op.callApi('cadastrarPaciente', { nome: nome, telefone: telefone });
+    if (res && res.ok) {
+      ac.refresh();
+      inputPaciente.value = nome; hiddenPaciente.value = nome;
+      badgeText.textContent = nome + ' (recém-cadastrado)';
+      badge.classList.add('show'); btnNovo.classList.remove('show');
+      document.getElementById('modalCadastro').classList.remove('show');
+      Op.toast('Paciente "' + nome + '" cadastrado', 'sucesso');
+    } else throw new Error(res.erro || 'falha');
+  } catch (err) { Op.toast('Erro: ' + err.message, 'erro'); }
+  finally { btn.disabled = false; btn.textContent = 'Cadastrar e usar'; }
+});
+
+document.getElementById('formVendaProd').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  if (!hiddenPaciente.value) { Op.toast('Selecione um paciente', 'erro'); inputPaciente.focus(); return; }
+  var valor = Number(document.getElementById('valor').value) || 0;
+  var orcamento = document.getElementById('orcamento').value || 'Fechado';
+  // Coleta os pagamentos conforme o modo (único ou dividido).
+  // "Em aberto" (ainda não comprou): não cobra pagamento.
+  var pagamentos = [];
+  if (orcamento !== 'Em aberto') {
+    if (pgtoDividoWrap.style.display === 'none') {
+      var fp = document.getElementById('formaPagamento').value;
+      if (!fp) { Op.toast('Escolha a forma de pagamento', 'erro'); return; }
+      pagamentos = [{ forma: fp, valor: valor }];
+    } else {
+      var f1 = document.getElementById('formaPagamento1').value;
+      var v1 = Number(document.getElementById('valor1').value) || 0;
+      var f2 = document.getElementById('formaPagamento2').value;
+      var v2 = Number(document.getElementById('valor2').value) || 0;
+      if (!f1 || !f2 || v1 <= 0 || v2 <= 0) {
+        Op.toast('Preencha as 2 formas e valores', 'erro'); return;
+      }
+      if (Math.abs((v1 + v2) - valor) > 0.01) {
+        Op.toast('Soma dos pagamentos (R$' + (v1 + v2).toFixed(2) + ') diferente do valor da venda (R$' + valor.toFixed(2) + ')', 'erro');
+        return;
+      }
+      pagamentos = [{ forma: f1, valor: v1 }, { forma: f2, valor: v2 }];
+    }
+  }
+  var dados = {
+    paciente: hiddenPaciente.value,
+    data: document.getElementById('dataVenda').value,
+    consultora: op.consultora || '',
+    produto: document.getElementById('produto').value,
+    numeracao: document.getElementById('numeracao').value || '',
+    valor: valor,
+    orcamento: orcamento,
+    pagamentos: pagamentos,
+  };
+  // Bloco NF (cascata)
+  Object.assign(dados, Op.coletarNF(NF_IDS_PRODUTO));
+  var btn = document.getElementById('btnSalvar');
+  btn.disabled = true; btn.textContent = 'Registrando…';
+  try {
+    var res = await Op.callApi('vendaProduto', dados);
+    if (res && res.ok) {
+      document.getElementById('sucessoTxt').textContent =
+        dados.paciente + ' · ' + dados.produto + ' · ' + Op.fmtMoeda(valor);
+      document.getElementById('formWrap').style.display = 'none';
+      document.getElementById('sucessoTela').classList.add('show');
+      if (res.simulado) Op.toast('Registrado em modo offline', 'aviso');
+    } else throw new Error(res.erro || 'falha');
+  } catch (err) {
+    Op.toast('Erro: ' + err.message, 'erro');
+    btn.disabled = false; btn.textContent = 'Registrar venda';
+  }
+});
+
+function resetar() {
+  document.getElementById('formVendaProd').reset();
+  inputPaciente.value = ''; hiddenPaciente.value = '';
+  badge.classList.remove('show'); btnNovo.classList.remove('show');
+  document.getElementById('dataVenda').value = Op.hoje();
+  inputComissao.dataset.tocado = '';
+  document.getElementById('sucessoTela').classList.remove('show');
+  document.getElementById('formWrap').style.display = 'block';
+  var btn = document.getElementById('btnSalvar');
+  btn.disabled = false; btn.textContent = 'Registrar venda';
+  inputPaciente.focus();
+}
+if (window.Op && Op.aplicarTitleCaseNaPagina) Op.aplicarTitleCaseNaPagina();
+</script>
+</body>
+</html>

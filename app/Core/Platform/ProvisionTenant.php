@@ -13,7 +13,7 @@ use App\Core\Users\Models\Unit;
 use App\Core\Users\Models\User;
 use Illuminate\Support\Facades\DB;
 
-/** Cadastro completo do cliente: tenant, domínio, módulos e convite do responsável. */
+/** Cadastro completo do cliente: tenant, domínio, módulos, acesso de suporte e convite do responsável. */
 final readonly class ProvisionTenant
 {
     public function __construct(
@@ -21,6 +21,7 @@ final readonly class ProvisionTenant
         private SyncEntitlements $entitlements,
         private InvitationService $invitations,
         private AuditLogger $audit,
+        private SupportAccess $support,
     ) {}
 
     /**
@@ -46,6 +47,9 @@ final readonly class ProvisionTenant
 
             // Papéis com escopo de unidade precisam de ao menos uma.
             $this->context->run($tenant, fn () => Unit::query()->create(['name' => 'Principal']));
+
+            // ADR 0017: os admins da plataforma entram como suporte (Super Adm marcado).
+            $this->support->grant($tenant);
 
             $issued = $this->context->run($tenant, fn (): IssuedInvitation => $this->invitations->issue($ownerEmail, Role::system('tenant_owner'), $actor));
 

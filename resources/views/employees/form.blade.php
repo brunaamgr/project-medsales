@@ -1,4 +1,4 @@
-<x-layouts.app :title="$member ? 'Editar funcionário' : 'Novo funcionário'">
+<x-layouts.app :title="$member ? 'Editar funcionário' : 'Novo funcionário'" :parent="['Equipe', route('employees.index')]">
     <x-flash />
     <form method="POST" action="{{ $member ? route('employees.update', $member) : route('employees.store') }}" class="max-w-4xl space-y-6" autocomplete="off">
         @csrf

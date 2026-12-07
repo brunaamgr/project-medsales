@@ -18,4 +18,10 @@ php artisan migrate --seed --force
 [ "$DEMO_SEED" = "true" ] && php artisan db:seed --class=DemoSeeder --force
 chown -R www-data:www-data storage
 
+# Agendador do Laravel (equivalente ao cron "* * * * * php artisan schedule:run"): cada rodada termina;
+# nenhum worker fica no ar. Em produção use o cron do servidor. Desligue com SCHEDULER=false.
+if [ "$SCHEDULER" != "false" ]; then
+    (while true; do su -s /bin/sh www-data -c "php artisan schedule:run --no-interaction" >/dev/null 2>&1; sleep 60; done) &
+fi
+
 exec "$@"

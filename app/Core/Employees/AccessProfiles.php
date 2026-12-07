@@ -66,6 +66,11 @@ final readonly class AccessProfiles
     /** Super Adm mexe em todos; os demais, só em quem está abaixo. */
     public function canManage(User $actor, Membership $target): bool
     {
+        // Acesso de suporte da MedSales: só a plataforma mexe (ADR 0017).
+        if ($target->support) {
+            return false;
+        }
+
         $level = $this->level($this->access->membership($actor));
 
         return $level >= Profile::SuperAdm->level() || $this->level($target) < $level;

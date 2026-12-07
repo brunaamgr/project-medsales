@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Fechamento Cirurgia · Clínica Pinhabel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/form-style.css?v=3">
+<script src="data/catalogo.js?v=1"></script>
+<script src="shared/operacao.js?v=31"></script>
+<script src="shared/date-picker.js?v=3"></script>
+<script src="shared/custom-select.js?v=1"></script>
+<style>
+:root, html, body { color-scheme: light !important; }
+select, .filter-select { color-scheme: light !important; background-color: #ffffff !important; color: #1e293b !important; }
+select option, select optgroup { background-color: #ffffff !important; color: #1e293b !important; }
+
+/* Reloginho no topbar → atalho pra plataforma de contratos */
+.topbar-op { display: flex; align-items: center; gap: 14px; }
+.btn-historico-icone {
+  display:inline-flex;align-items:center;justify-content:center;
+  width:34px;height:34px;border-radius:50%;
+  background:rgba(255,255,255,.06);color:var(--gold);
+  border:1px solid var(--card-border);
+  text-decoration:none;cursor:pointer;transition:all .15s;
+}
+.btn-historico-icone:hover {
+  background:var(--gold);color:var(--darker);border-color:var(--gold);
+  transform:scale(1.05);
+}
+.btn-historico-icone svg { width:18px; height:18px; }
+</style>
+  <!-- App icons / PWA (logo Clínica Pinhabel) -->
+  <link rel="icon" href="/icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pinhabel">
+</head>
+<body>
+
+<header class="topbar">
+  <a href="index.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title">
+    <strong>Fechamento Cirurgia</strong>
+    <small>Agendamentos · Controle Cirurgias</small>
+  </div>
+  <div class="topbar-op">
+    <span>Logado: <strong id="opNome">—</strong></span>
+    <a class="btn-historico-icone" href="https://termos.clinicapinhabel.com.br/novo-documento?k=<removido>" target="_blank" rel="noopener" title="Emitir contrato" aria-label="Abrir novo contrato (sem senha)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <polyline points="12 6 12 12 16 14"/>
+      </svg>
+    </a>
+  </div>
+</header>
+
+<div class="container">
+  <div class="acesso-bloqueado" id="acessoBloqueado" style="display:none">
+    <h2>Acesso restrito</h2>
+    <p>Você precisa entrar pelo <a href="index.html">painel principal</a> primeiro.</p>
+  </div>
+
+  <div id="formWrap">
+    <div class="card">
+      <form id="formFechar">
+        <div class="field">
+          <label for="paciente">Paciente *</label>
+          <input type="text" id="paciente" autocomplete="off" required placeholder="Comece a digitar o nome…">
+          <input type="hidden" id="pacienteSel">
+          <div class="paciente-badge" id="badgePaciente">
+            <span class="tick"></span>
+            <span id="badgeText"></span>
+            <button type="button" class="clear" id="clearPaciente" title="Limpar">×</button>
+          </div>
+          <button type="button" class="btn-novo-paciente" id="btnNovoPaciente">
+            <span class="plus"></span>
+            <span>Cadastrar como novo paciente</span>
+          </button>
+        </div>
+
+        <div class="field" id="consultoraWrap">
+          <label for="consultoraSel">Consultora *</label>
+          <select id="consultoraSel" required>
+            <option value="">— selecione —</option>
+          </select>
+          <div class="hint" id="consultoraHint">Selecione o paciente — a consultora vem pré-preenchida com quem agendou.</div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="valor">Valor da cirurgia (R$) *</label>
+            <input type="number" id="valor" required min="0" step="0.01" placeholder="Ex: 15000">
+          </div>
+          <div class="field">
+            <label for="valorReserva">Valor da reserva (R$)</label>
+            <input type="number" id="valorReserva" min="0" step="0.01" placeholder="Ex: 3000">
+            <div class="hint">Já lançada automaticamente<br>em Controle de Entrada.</div>
+          </div>
+        </div>
+
+        <div id="formaResWrap" style="display:none">
+          <label style="display:block;font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--gold);font-weight:600;margin-bottom:8px">Forma de pagamento da reserva *</label>
+          <div id="pgReserva"></div>
+          <div class="field" style="margin-top:12px">
+            <label for="origemReserva">Origem (quem transferiu)</label>
+            <input type="text" id="origemReserva" placeholder="Nome de quem enviou a reserva" autocomplete="off">
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="dataFechamento">Data do fechamento *</label>
+            <input type="date" id="dataFechamento" required>
+          </div>
+          <div class="field">
+            <label for="dataCirurgia">Data prevista da cirurgia</label>
+            <input type="date" id="dataCirurgia">
+          </div>
+        </div>
+
+        <div id="dupAvisoCir" style="display:none;margin:-8px 0 20px;padding:12px 14px;border-radius:10px;background:rgba(243,156,18,.10);border:1px solid rgba(243,156,18,.35);color:#8a5a00;font-size:13px;line-height:1.5"></div>
+
+        <div class="field">
+          <label for="status">Status</label>
+          <select id="status">
+            <option value="Fechada" selected>Fechada</option>
+            <option value="Aguardando reserva">Aguardando reserva</option>
+          </select>
+          <div class="hint">Cancelamento e marcação como Realizada são feitos depois, no botão "Atualizar cirurgia".</div>
+        </div>
+
+        <div id="nfBlocoFechCir"></div>
+
+        <div class="actions">
+          <!-- Emitir Contrato: salva igual o Registrar + redireciona pra plataforma de contratos -->
+          <button type="button" class="btn btn-secondary" id="btnContrato">Emitir Contrato</button>
+          <button type="submit" class="btn btn-primary" id="btnSalvar">Registrar fechamento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="sucesso-tela" id="sucessoTela">
+    <div class="sucesso-icon"></div>
+    <div class="sucesso-titulo">Cirurgia fechada</div>
+    <div class="sucesso-sub"><strong id="sucessoTxt" style="color:var(--white)">—</strong></div>
+    <div class="sucesso-actions">
+      <button class="btn btn-secondary" onclick="resetar()" style="max-width:240px">+ Novo fechamento</button>
+      <button class="btn btn-primary" onclick="location.href='index.html'" style="max-width:240px">Voltar ao menu</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalCadastro">
+  <div class="modal">
+    <h3>Cadastrar novo paciente</h3>
+    <p class="modal-sub">Esse nome ainda não está na base. Vamos cadastrar?</p>
+    <div class="field">
+      <label>Nome completo</label>
+      <input type="text" id="novoPacienteNome" data-titlecase>
+    </div>
+        <div class="field">
+          <label>Telefone</label>
+          <input type="tel" id="novoPacienteTelefone" placeholder="(00) 00000-0000">
+        </div>
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" id="btnCancelarCadastro">Cancelar</button>
+      <button type="button" class="btn btn-primary" id="btnConfirmarCadastro">Cadastrar e usar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+window.__MOCK_HANDLERS__ = window.__MOCK_HANDLERS__ || {};
+window.__MOCK_HANDLERS__.listarPacientes = async function () {
+  return { pacientes: (window.__CATALOGO__ && window.__CATALOGO__.pacientes) || [] };
+};
+window.__MOCK_HANDLERS__.cadastrarPaciente = async function (dados) {
+  if (!window.__CATALOGO__) window.__CATALOGO__ = { pacientes: [] };
+  window.__CATALOGO__.pacientes.push(dados.nome);
+  return { ok: true, paciente: dados.nome, simulado: true };
+};
+window.__MOCK_HANDLERS__.fecharCirurgia = async function (dados) {
+  console.log('[MOCK] Fechamento Cirurgia:', dados);
+  return { ok: true, id: 'MOCK-CIR-' + Date.now(), simulado: true };
+};
+window.__MOCK_HANDLERS__.buscarCirurgiasPaciente = async function () {
+  return { ok: true, itens: [], simulado: true };
+};
+
+var op = Op.getOperadorAtual();
+if (!op.hash || !op.nome) {
+  document.getElementById('acessoBloqueado').style.display = 'block';
+  document.getElementById('formWrap').style.display = 'none';
+} else {
+  document.getElementById('opNome').textContent = op.nome;
+}
+
+document.getElementById('dataFechamento').value = Op.hoje();
+
+// Mostra o bloco de pagamento da reserva só quando valorReserva > 0.
+var valorReservaInput = document.getElementById('valorReserva');
+var formaResWrap = document.getElementById('formaResWrap');
+// Widget de pagamento da reserva (forma única ou 2 formas, parcelas no Crédito).
+var pgReserva = Op.setupPagamentos(document.getElementById('pgReserva'), {
+  getTotal: function () { return Number(valorReservaInput.value) || 0; },
+});
+
+// Bloco NF (Sim/Não → Status → Valor → Data envio) — DOM-safe via shared
+var NF_IDS_FECH_CIR = Op.injetarBlocoNF('nfBlocoFechCir', 'nfFechCir');
+Op.bindNFCascata(NF_IDS_FECH_CIR);
+function atualizarVisibilidadeFormaReserva() {
+  formaResWrap.style.display = (Number(valorReservaInput.value) || 0) > 0 ? '' : 'none';
+}
+valorReservaInput.addEventListener('input', atualizarVisibilidadeFormaReserva);
+atualizarVisibilidadeFormaReserva();
+
+// Consultora: SEMPRE aparece, editável. Vem pré-preenchida com quem
+// AGENDOU o paciente (não com o login) — regra do negócio: a comissão
+// fica com quem fechou o agendamento, não com quem digitou o fechamento.
+// Se o paciente não tem agendamento prévio, fica em branco pra escolha
+// manual. Operadora pode trocar a qualquer momento.
+var consultoraWrap = document.getElementById('consultoraWrap');
+var consultoraSel = document.getElementById('consultoraSel');
+var consultoraHint = document.getElementById('consultoraHint');
+
+// Pré-carrega a lista de consultoras pra estar pronta quando o paciente vier.
+Op.listarConsultoras().then(function (lista) {
+  lista.forEach(function (c) {
+    var o = document.createElement('option');
+    o.value = c; o.textContent = c;
+    consultoraSel.appendChild(o);
+  });
+});
+
+// Reseta o campo Consultora (chamado quando paciente é limpo).
+function resetarConsultoraUI() {
+  consultoraSel.value = '';
+  consultoraHint.textContent = 'Selecione o paciente — a consultora vem pré-preenchida com quem agendou.';
+}
+
+// Busca consultora do agendamento do paciente e pré-preenche o select.
+// Se não achar, deixa em branco pra escolha manual. NÃO usa o login como
+// fallback — a regra é "comissão de quem agendou".
+async function aplicarConsultoraDoPaciente(nome) {
+  try {
+    var res = await Op.callApi('buscarConsultoraDoPaciente', { paciente: nome });
+    var c = (res && res.consultora) ? String(res.consultora).trim() : '';
+    if (c) {
+      // Se o nome não está na lista (caso raro), adiciona como opção
+      var temNaLista = Array.from(consultoraSel.options).some(function (o) { return o.value === c; });
+      if (!temNaLista) {
+        var opt = document.createElement('option');
+        opt.value = c; opt.textContent = c;
+        consultoraSel.appendChild(opt);
+      }
+      consultoraSel.value = c;
+      consultoraHint.textContent = 'Pré-preenchida com ' + c + ' (do agendamento) — troque se for caso especial.';
+    } else {
+      // Paciente sem agendamento prévio — operadora escolhe manualmente
+      consultoraSel.value = '';
+      consultoraHint.textContent = 'Paciente sem agendamento prévio — escolha a consultora responsável.';
+    }
+  } catch (e) {
+    // Erro de API: deixa em branco, operadora escolhe
+    consultoraSel.value = '';
+    consultoraHint.textContent = 'Não foi possível buscar do agendamento — escolha manualmente.';
+  }
+}
+
+var inputPaciente = document.getElementById('paciente');
+var hiddenPaciente = document.getElementById('pacienteSel');
+var badge = document.getElementById('badgePaciente');
+var badgeText = document.getElementById('badgeText');
+var btnNovo = document.getElementById('btnNovoPaciente');
+
+var ac = Op.setupPacienteAutocomplete({
+  input: inputPaciente, hidden: hiddenPaciente,
+  onPick: function (p) {
+    var nome = typeof p === 'string' ? p : p.nome;
+    badgeText.textContent = nome; badge.classList.add('show'); btnNovo.classList.remove('show');
+    aplicarConsultoraDoPaciente(nome);
+    carregarCirurgiasPaciente(nome);
+  },
+  onNotFound: function () { btnNovo.classList.add('show'); CIRURGIAS_PAC = []; checarDuplicataCirurgia(); },
+});
+inputPaciente.addEventListener('input', function () {
+  if (!inputPaciente.value.trim()) {
+    btnNovo.classList.remove('show'); badge.classList.remove('show');
+    resetarConsultoraUI();
+    CIRURGIAS_PAC = []; checarDuplicataCirurgia();
+  }
+});
+document.getElementById('clearPaciente').addEventListener('click', function () {
+  inputPaciente.value = ''; hiddenPaciente.value = '';
+  badge.classList.remove('show'); btnNovo.classList.remove('show');
+  resetarConsultoraUI();
+  CIRURGIAS_PAC = []; checarDuplicataCirurgia();
+  inputPaciente.focus();
+});
+
+// ── Aviso de cirurgia duplicada (mesmo paciente + mesma data de fechamento) ──
+var CIRURGIAS_PAC = [];
+var DUP_CIR = null;
+async function carregarCirurgiasPaciente(nome) {
+  CIRURGIAS_PAC = []; DUP_CIR = null;
+  try {
+    var r = await Op.callApi('buscarCirurgiasPaciente', { paciente: nome });
+    CIRURGIAS_PAC = (r && r.itens) || [];
+  } catch (e) { CIRURGIAS_PAC = []; }
+  checarDuplicataCirurgia();
+}
+function checarDuplicataCirurgia() {
+  var box = document.getElementById('dupAvisoCir');
+  DUP_CIR = null;
+  var dataFech = document.getElementById('dataFechamento').value;
+  if (hiddenPaciente.value && dataFech) {
+    DUP_CIR = CIRURGIAS_PAC.filter(function (c) { return c.data_fechamento === dataFech; })[0] || null;
+  }
+  if (!DUP_CIR) { box.style.display = 'none'; return; }
+  while (box.firstChild) box.removeChild(box.firstChild);
+  box.appendChild(document.createTextNode('⚠ Este paciente já tem uma cirurgia fechada em ' + Op.fmtData(dataFech) + ' '));
+  var st = document.createElement('strong');
+  st.textContent = '(' + DUP_CIR.id_cirurgia + (DUP_CIR.consultora ? ' · ' + DUP_CIR.consultora : '') + (DUP_CIR.valor ? ' · ' + Op.fmtMoeda(DUP_CIR.valor) : '') + ')';
+  box.appendChild(st);
+  box.appendChild(document.createTextNode('. Confira se não é duplicata antes de fechar.'));
+  box.style.display = 'block';
+}
+document.getElementById('dataFechamento').addEventListener('change', checarDuplicataCirurgia);
+btnNovo.addEventListener('click', function () {
+  document.getElementById('novoPacienteNome').value = inputPaciente.value.trim();
+  document.getElementById('modalCadastro').classList.add('show');
+});
+document.getElementById('btnCancelarCadastro').addEventListener('click', function () {
+  document.getElementById('modalCadastro').classList.remove('show');
+});
+document.getElementById('btnConfirmarCadastro').addEventListener('click', async function () {
+  var nome = document.getElementById('novoPacienteNome').value.trim();
+  var telefone = document.getElementById('novoPacienteTelefone').value.trim();
+  if (!nome || nome.length < 3) { Op.toast('Nome muito curto', 'erro'); return; }
+  var sim = await Op.checarDuplicata(nome);
+  if (sim.length > 0 && sim[0].score >= 0.92) {
+    if (!(await Op.confirmar({ titulo: 'Paciente parecido', mensagem: 'Já existe um paciente parecido: "' + sim[0].nome + '" (' + Math.round(sim[0].score * 100) + '%). Cadastrar mesmo assim?', textoConfirmar: 'Cadastrar mesmo assim', textoCancelar: 'Cancelar' }))) return;
+  }
+  var btn = this;
+  btn.disabled = true; btn.textContent = 'Cadastrando…';
+  try {
+    var res = await Op.callApi('cadastrarPaciente', { nome: nome, telefone: telefone });
+    if (res && res.ok) {
+      ac.refresh();
+      inputPaciente.value = nome; hiddenPaciente.value = nome;
+      badgeText.textContent = nome + ' (recém-cadastrado)';
+      badge.classList.add('show'); btnNovo.classList.remove('show');
+      document.getElementById('modalCadastro').classList.remove('show');
+      carregarCirurgiasPaciente(nome);  // paciente novo → sem cirurgias → limpa aviso
+      Op.toast('Paciente "' + nome + '" cadastrado', 'sucesso');
+    } else throw new Error(res.erro || 'falha');
+  } catch (err) { Op.toast('Erro: ' + err.message, 'erro'); }
+  finally { btn.disabled = false; btn.textContent = 'Cadastrar e usar'; }
+});
+
+// Coleta + valida dados do form. Retorna { dados } pronto pro callApi,
+// ou null se validação falhou (toast já mostrado pra usuária).
+// Compartilhado por "Registrar fechamento" e "Emitir Contrato".
+function coletarDados() {
+  if (!hiddenPaciente.value) {
+    Op.toast('Selecione um paciente', 'erro');
+    inputPaciente.focus();
+    return null;
+  }
+  var valorReservaNum = Number(document.getElementById('valorReserva').value) || 0;
+  var pagamentosReserva = [];
+  if (valorReservaNum > 0) {
+    pagamentosReserva = pgReserva.getPagamentos();
+    if (!pagamentosReserva) return null; // pgReserva widget já avisou o que faltou
+  }
+  var base = {
+    paciente: hiddenPaciente.value,
+    consultora: (consultoraSel && consultoraSel.value) || op.consultora || '',
+    valor: document.getElementById('valor').value,
+    valor_reserva: valorReservaNum,
+    pagamentos_reserva: pagamentosReserva,
+    origem: valorReservaNum > 0 ? (document.getElementById('origemReserva').value || '').trim() : '',
+    data_fechamento: document.getElementById('dataFechamento').value,
+    data_cirurgia: document.getElementById('dataCirurgia').value || '',
+    status: document.getElementById('status').value || 'Fechada',
+  };
+  // Bloco NF (Op.coletarNF → nota_fiscal, status_nf, valor_nf, data_envio_nf)
+  return Object.assign(base, Op.coletarNF(NF_IDS_FECH_CIR));
+}
+
+// Confirma se há cirurgia duplicada (mesmo paciente + mesma data de fechamento).
+// Retorna true se pode seguir (sem duplicata OU operadora confirmou).
+async function confirmarSeDuplicataCir() {
+  checarDuplicataCirurgia();
+  if (!DUP_CIR) return true;
+  return await Op.confirmar({
+    titulo: 'Cirurgia duplicada?',
+    mensagem: 'Este paciente já tem uma cirurgia fechada em ' + Op.fmtData(document.getElementById('dataFechamento').value)
+      + ' (' + DUP_CIR.id_cirurgia + (DUP_CIR.consultora ? ' · ' + DUP_CIR.consultora : '') + '). Fechar mesmo assim?',
+    textoConfirmar: 'Fechar mesmo assim', textoCancelar: 'Cancelar',
+  });
+}
+
+document.getElementById('formFechar').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  var dados = coletarDados();
+  if (!dados) return;
+  if (!(await confirmarSeDuplicataCir())) return;
+  var btn = document.getElementById('btnSalvar');
+  btn.disabled = true; btn.textContent = 'Registrando…';
+  try {
+    var res = await Op.callApi('fecharCirurgia', dados);
+    if (res && res.ok) {
+      document.getElementById('sucessoTxt').textContent =
+        dados.paciente + ' · ' + Op.fmtMoeda(dados.valor) + (dados.consultora ? ' · ' + dados.consultora : '');
+      document.getElementById('formWrap').style.display = 'none';
+      document.getElementById('sucessoTela').classList.add('show');
+      if (res.simulado) Op.toast('Registrado em modo offline', 'aviso');
+    } else throw new Error(res.erro || 'falha');
+  } catch (err) {
+    Op.toast('Erro: ' + err.message, 'erro');
+    btn.disabled = false; btn.textContent = 'Registrar fechamento';
+  }
+});
+
+// Emitir Contrato: salva (igual o Registrar) e redireciona pra plataforma
+// de contratos passando os dados como query params, pra pré-preencher lá.
+// Encoding via URLSearchParams trata nomes com acentos/&/espaços automaticamente.
+document.getElementById('btnContrato').addEventListener('click', async function () {
+  // Botão é type=button → NÃO dispara a validação nativa do form (diferente do
+  // "Registrar fechamento" que é submit). Valida aqui pra não mandar incompleto
+  // (paciente/consultora/valor/data) e tomar 502 do servidor.
+  var form = document.getElementById('formFechar');
+  if (form && !form.reportValidity()) return;
+  var dados = coletarDados();
+  if (!dados) return;
+  if (!(await confirmarSeDuplicataCir())) return;
+  var btn = this;
+  btn.disabled = true; btn.textContent = 'Salvando…';
+  try {
+    var res = await Op.callApi('fecharCirurgia', dados);
+    if (!res || !res.ok) throw new Error((res && res.erro) || 'falha');
+
+    // Monta URL com a chave de acesso + dados do fechamento como query params.
+    // O site de contratos lê esses params pra pré-preencher os campos lá.
+    var params = new URLSearchParams({
+      k: '<removido>',
+      paciente: dados.paciente,
+      valor: String(dados.valor),
+      valor_reserva: String(dados.valor_reserva || 0),
+      data_cirurgia: dados.data_cirurgia,
+      data_fechamento: dados.data_fechamento,
+      consultora: dados.consultora,
+      status: dados.status,
+    });
+    // Forma(s) de pagamento da reserva: envia como JSON pro contrato saber
+    // qual(is) método(s) ela usou (Pix, Crédito, etc.) e pré-popular o widget.
+    if (dados.pagamentos_reserva && dados.pagamentos_reserva.length) {
+      params.append('pagamentos_reserva', JSON.stringify(dados.pagamentos_reserva));
+    }
+    // Se o backend devolveu o ID gerado, mande junto pro contrato linkar
+    if (res.id_cirurgia) params.append('id_cirurgia', res.id_cirurgia);
+
+    btn.textContent = 'Abrindo contrato…';
+    // Vai pro dashboard de termos.clinicapinhabel. Se a operadora já tiver sessão
+    // ativa nesse subdomínio, o navegador reaproveita o cookie e abre direto.
+    window.location.href = 'https://termos.clinicapinhabel.com.br/novo-documento?' + params.toString();
+  } catch (err) {
+    Op.toast('Erro: ' + err.message, 'erro');
+    btn.disabled = false; btn.textContent = 'Emitir Contrato';
+  }
+});
+
+function resetar() {
+  document.getElementById('formFechar').reset();
+  inputPaciente.value = ''; hiddenPaciente.value = '';
+  badge.classList.remove('show'); btnNovo.classList.remove('show');
+  document.getElementById('dataFechamento').value = Op.hoje();
+  document.getElementById('sucessoTela').classList.remove('show');
+  document.getElementById('formWrap').style.display = 'block';
+  var btn = document.getElementById('btnSalvar');
+  btn.disabled = false; btn.textContent = 'Registrar fechamento';
+  inputPaciente.focus();
+}
+if (window.Op && Op.aplicarTitleCaseNaPagina) Op.aplicarTitleCaseNaPagina();
+</script>
+</body>
+</html>

@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Estoque Injetáveis · Clínica Pinhabel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/form-style.css?v=3">
+<script src="shared/operacao.js?v=31"></script>
+<script src="shared/date-picker.js?v=3"></script>
+<style>
+  .container{max-width:1080px}
+  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--card-border);margin-bottom:18px;flex-wrap:wrap}
+  .tab-btn{padding:10px 18px;border:none;background:transparent;color:var(--muted);font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .12s}
+  .tab-btn:hover{color:#1e293b}
+  .tab-btn.active{color:#1e293b;border-bottom-color:var(--gold);font-weight:600}
+  .aba{display:none}
+  .aba.active{display:block}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+  .toolbar .spacer{flex:1}
+  /* Filtros */
+  .filtros{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:16px}
+  .filtros .filtro{display:flex;flex-direction:column;gap:4px}
+  .filtros .filtro label{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--gold);font-weight:600}
+  .filtros .filtro select,.filtros .filtro input{padding:9px 12px;border-radius:8px;border:1px solid var(--card-border);background:#fff;color:#1e293b;font-family:inherit;font-size:13px;min-width:150px}
+  /* Badges situação/alerta */
+  .b{display:inline-block;padding:3px 9px;border-radius:5px;font-size:11px;font-weight:600}
+  .b-disp{background:rgba(34,197,94,.13);color:#16a34a}
+  .b-esg{background:rgba(148,163,184,.18);color:#64748b}
+  .b-venc{background:rgba(231,76,60,.14);color:var(--danger)}
+  .b-al30{background:rgba(231,76,60,.12);color:var(--danger)}
+  .b-al60{background:rgba(245,158,11,.15);color:#d97706}
+  .b-al90{background:rgba(234,179,8,.15);color:#a16207}
+  .b-ent{background:rgba(34,197,94,.13);color:#16a34a}
+  .b-sai{background:rgba(231,76,60,.13);color:var(--danger)}
+  .b-aj{background:rgba(37,99,235,.12);color:var(--gold)}
+  .qtd{text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+  /* Botões */
+  .btn-p{background:var(--gold);color:#fff;border:none;border-radius:8px;padding:9px 16px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer}
+  .btn-p:hover{background:var(--gold-dark)}
+  .btn-o{background:transparent;border:1px solid var(--card-border);color:var(--text);border-radius:8px;padding:9px 14px;font-family:inherit;font-size:13px;cursor:pointer}
+  .btn-o:hover{border-color:var(--gold);color:var(--gold)}
+  .btn-mini{background:transparent;border:1px solid var(--card-border);color:var(--muted);border-radius:6px;padding:5px 10px;font-family:inherit;font-size:12px;cursor:pointer}
+  .btn-mini:hover{border-color:var(--gold);color:var(--gold)}
+  .btn-danger{background:transparent;border:1px solid rgba(231,76,60,.4);color:var(--danger);border-radius:8px;padding:9px 14px;font-family:inherit;font-size:13px;cursor:pointer}
+  .btn-danger:hover{background:var(--danger);color:#fff;border-color:var(--danger)}
+  .btn-mini.danger{color:var(--danger);border-color:rgba(231,76,60,.35)}
+  .btn-mini.danger:hover{border-color:var(--danger);color:#fff;background:var(--danger)}
+  .acoes-cel{display:flex;gap:6px;white-space:nowrap}
+  /* Coluna Ações: só admin vê */
+  .col-acoes{display:none}
+  body.is-admin .col-acoes{display:table-cell}
+  /* Modais */
+  .modal-overlay{position:fixed;inset:0;background:rgba(30,58,138,.5);display:none;align-items:center;justify-content:center;z-index:200;padding:20px}
+  .modal-overlay.show{display:flex}
+  .modal{background:#fff;border:1px solid var(--gold-dark);border-radius:14px;padding:24px;max-width:560px;width:100%;max-height:90vh;overflow-y:auto}
+  .modal h3{font-size:18px;color:#1e293b;font-weight:600;margin-bottom:6px}
+  .modal-sub{color:var(--muted);font-size:13px;margin-bottom:18px}
+  .row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .field{margin-bottom:12px;display:flex;flex-direction:column;gap:4px}
+  .field label{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--gold);font-weight:600}
+  .field input,.field select,.field textarea{padding:9px 12px;border-radius:8px;border:1px solid var(--card-border);background:#fff;font-family:inherit;font-size:13px}
+  .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
+  .fifo-box{background:rgba(37,99,235,.06);border:1px solid rgba(37,99,235,.2);border-radius:10px;padding:12px 14px;font-size:13px;color:#1e293b;margin-bottom:12px}
+  .fifo-box strong{color:var(--gold)}
+  .empty{padding:36px;text-align:center;color:var(--muted);font-style:italic}
+  /* Detalhe do produto (disponibilidade por lote) */
+  .modal-wide{max-width:720px}
+  .det-resumo{display:flex;gap:22px;flex-wrap:wrap;background:rgba(37,99,235,.05);border:1px solid rgba(37,99,235,.15);border-radius:10px;padding:14px 18px;margin-bottom:18px}
+  .det-resumo .item{display:flex;flex-direction:column;gap:2px}
+  .det-resumo .item .k{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--gold);font-weight:600}
+  .det-resumo .item .v{font-size:19px;font-weight:700;color:#1e293b;font-variant-numeric:tabular-nums}
+  .det-grupo{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600;margin:14px 0 8px}
+  .det-grupo:first-child{margin-top:0}
+  .det-lote{border:1px solid var(--card-border);border-radius:10px;padding:13px 15px;margin-bottom:10px}
+  .det-lote.venc{border-color:rgba(231,76,60,.35);background:rgba(231,76,60,.03)}
+  .det-lote .top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px}
+  .det-lote .cod{font-weight:700;color:#1e293b;font-size:14px}
+  .det-lote .meta{font-size:12.5px;color:var(--muted);line-height:1.7}
+  .det-lote .meta b{color:#1e293b;font-weight:600}
+  .det-lote .barra{height:6px;border-radius:4px;background:#eef1f5;margin-top:9px;overflow:hidden}
+  .det-lote .barra span{display:block;height:100%;background:var(--gold)}
+  .det-lote.venc .barra span{background:var(--danger)}
+</style>
+  <!-- App icons / PWA (logo Clínica Pinhabel) -->
+  <link rel="icon" href="/icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pinhabel">
+</head>
+<body>
+<header class="topbar">
+  <a href="form-aplicacao-mounjaro.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title"><strong>Estoque Injetáveis</strong></div>
+  <div></div>
+</header>
+
+<div class="page">
+  <div class="container">
+    <p class="lead" style="margin-top:0;color:var(--muted)">Gestão de injetáveis por lote (Mounjaro e outros): entradas, validade, valor e rastreabilidade.<br>As aplicações são feitas em <a href="form-aplicacao-mounjaro.html" style="color:var(--gold);font-weight:600">Registro de Aplicações</a> e dão baixa automática aqui.</p>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-aba="aba-prod">Produtos e Estoque</button>
+      <button type="button" class="tab-btn" data-aba="aba-lotes">Lotes</button>
+      <button type="button" class="tab-btn" data-aba="aba-movs">Movimentações</button>
+    </div>
+
+    <!-- ABA PRODUTOS -->
+    <div class="aba active" id="aba-prod">
+      <div class="toolbar">
+        <button type="button" class="btn-p" id="btnNovaEntrada">+ Registrar entrada</button>
+        <div class="spacer"></div>
+        <button type="button" class="btn-o" id="btnNovoProduto">+ Cadastrar produto</button>
+      </div>
+      <div class="card" style="padding:0">
+        <div class="tabela-wrap">
+          <table>
+            <thead><tr>
+              <th>Produto</th><th>Frasco (mg)</th><th class="qtd">Disponível (mg)</th>
+              <th class="qtd">Estoque mín.</th><th>Situação</th><th></th>
+            </tr></thead>
+            <tbody id="prodTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABA LOTES -->
+    <div class="aba" id="aba-lotes">
+      <div class="filtros">
+        <div class="filtro"><label>Produto</label><select id="fLoteProd"><option value="">Todos</option></select></div>
+        <div class="filtro"><label>Situação</label><select id="fLoteSit"><option value="">Todas</option><option value="Disponível">Disponível</option><option value="Esgotado">Esgotado</option><option value="Vencido">Vencido</option></select></div>
+      </div>
+      <div class="card" style="padding:0">
+        <div class="tabela-wrap">
+          <table>
+            <thead><tr>
+              <th>Lote</th><th>Produto</th><th>Frasco</th><th class="qtd">mg disp.</th><th class="qtd">mg totais</th>
+              <th class="col-data">Validade</th><th>Situação</th><th>Fornecedor</th><th class="col-acoes">Ações</th>
+            </tr></thead>
+            <tbody id="lotesTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABA MOVIMENTAÇÕES -->
+    <div class="aba" id="aba-movs">
+      <div class="toolbar">
+        <button type="button" class="btn-o" id="btnMovOutro">Registrar perda / descarte / ajuste</button>
+      </div>
+      <div class="filtros">
+        <div class="filtro"><label>Mês</label><select id="fMovMes"><option value="">Todos</option></select></div>
+        <div class="filtro"><label>Tipo</label><select id="fMovTipo"><option value="">Todos</option><option>Entrada</option><option>Aplicação</option><option>Venda</option><option>Perda</option><option>Descarte</option><option>Ajuste</option><option>Transferência</option></select></div>
+        <div class="filtro" style="flex:1;min-width:180px"><label>Paciente</label><input type="text" id="fMovPac" placeholder="Buscar por nome…" autocomplete="off"></div>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px" id="movContador">—</div>
+      <div class="card" style="padding:0">
+        <div class="tabela-wrap">
+          <table>
+            <thead><tr>
+              <th class="col-data">Data</th><th>Paciente</th><th>Tipo</th><th>Produto</th>
+              <th>Lote</th><th class="qtd">Qtd</th><th class="col-acoes">Ações</th>
+            </tr></thead>
+            <tbody id="movsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CADASTRAR PRODUTO -->
+<div class="modal-overlay" id="mProd">
+  <div class="modal">
+    <h3 id="mProdTitulo">Cadastrar produto</h3>
+    <p class="modal-sub">O produto é o medicamento (ex: Mounjaro). Cada compra (frasco) vira um lote com seu total em mg, e as aplicações descontam mg desse lote.</p>
+    <input type="hidden" id="pId">
+    <div class="row-2">
+      <div class="field"><label>Nome</label><input type="text" id="pNome" value="Mounjaro"></div>
+      <div class="field"><label>Unidade de medida</label>
+        <select id="pUniMed"><option value="mg">mg</option><option value="un">un</option><option value="ml">ml</option></select>
+      </div>
+    </div>
+    <div class="row-2">
+      <div class="field"><label>Estoque mínimo (alerta)</label><input type="number" id="pMin" min="0" step="1" value="0"></div>
+      <div class="field"><label>Status</label><select id="pStatus"><option>Ativo</option><option>Inativo</option></select></div>
+    </div>
+    <input type="hidden" id="pUni" value="un">
+    <div class="modal-actions">
+      <button type="button" class="btn-danger" id="btnExcluirProd" style="display:none">Excluir produto</button>
+      <div class="spacer" style="flex:1"></div>
+      <button type="button" class="btn-o" data-fechar="mProd">Cancelar</button>
+      <button type="button" class="btn-p" id="btnSalvarProd">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: DETALHE DO PRODUTO (disponibilidade por lote) -->
+<div class="modal-overlay" id="mDetalhe">
+  <div class="modal modal-wide">
+    <h3 id="dTitulo">Produto</h3>
+    <p class="modal-sub">Disponibilidade detalhada por lote — cada compra pode ter fornecedor, dose e validade diferentes.</p>
+    <div class="det-resumo" id="dResumo"></div>
+    <div id="dLotes"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-o" id="dBtnEntrada">+ Registrar entrada</button>
+      <div class="spacer" style="flex:1"></div>
+      <button type="button" class="btn-p" data-fechar="mDetalhe">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: NOVA ENTRADA (LOTE) -->
+<div class="modal-overlay" id="mEntrada">
+  <div class="modal">
+    <h3>Registrar entrada de estoque</h3>
+    <p class="modal-sub">Cada compra gera um lote independente com sua própria validade.</p>
+    <div class="row-2">
+      <div class="field"><label>Produto</label><select id="eProd"><option value="">— selecionar —</option></select></div>
+      <div class="field"><label>Total de mg do frasco</label>
+        <input type="number" id="eFrascoMg" min="0" step="0.5" placeholder="Ex: 100">
+      </div>
+    </div>
+    <div class="row-2">
+      <div class="field"><label>Número de frascos comprados</label><input type="number" id="eFrascos" min="0" step="1" value="1" placeholder="Ex: 1"></div>
+      <div class="field"><label>Número do lote</label><input type="text" id="eLote" placeholder="Impresso na embalagem"></div>
+    </div>
+    <div class="field" id="eTotalHint" style="font-size:12px;color:var(--muted);margin-top:-4px">Total no lote: <strong id="eTotalMg">—</strong></div>
+    <div class="row-2">
+      <div class="field"><label>Data de fabricação (opcional)</label><input type="date" id="eFab"></div>
+      <div class="field"><label>Validade</label><input type="date" id="eVal"></div>
+    </div>
+    <div class="row-2">
+      <div class="field"><label>Valor por frasco (R$)</label><input type="number" id="eVUnit" min="0" step="0.01" placeholder="Ex: 1500"></div>
+      <div class="field"><label>Data da entrada</label><input type="date" id="eData"></div>
+    </div>
+    <div class="row-2">
+      <div class="field"><label>Fornecedor</label><input type="text" id="eForn"></div>
+      <div class="field"><label>Nº Nota Fiscal</label><input type="text" id="eNF"></div>
+    </div>
+    <div class="field"><label>Observações</label><input type="text" id="eObs"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-o" data-fechar="mEntrada">Cancelar</button>
+      <button type="button" class="btn-p" id="btnSalvarEntrada">Salvar entrada</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: MOVIMENTO (Perda/Descarte/Ajuste) -->
+<div class="modal-overlay" id="mMov">
+  <div class="modal">
+    <h3>Registrar movimentação</h3>
+    <p class="modal-sub">Perda, descarte e ajuste. Movimentos não podem ser apagados. Correções entram como novo Ajuste.</p>
+    <div class="row-2">
+      <div class="field"><label>Tipo</label><select id="vTipo"><option>Perda</option><option>Descarte</option><option>Ajuste</option></select></div>
+      <div class="field"><label>Produto</label><select id="vProd"><option value="">— selecionar —</option></select></div>
+    </div>
+    <div class="row-2">
+      <div class="field"><label>Lote (opcional)</label><select id="vLote"><option value="">Automático (o que vence primeiro)</option></select></div>
+      <div class="field"><label>Quantidade</label><input type="number" id="vQtd" step="0.5" placeholder="Ajuste aceita negativo"></div>
+    </div>
+    <div class="field" id="vAjusteHint" style="display:none;font-size:11px;color:var(--muted)">Ajuste: use número negativo pra baixar (ex: -2) ou positivo pra corrigir pra cima.</div>
+    <div class="field"><label>Observações</label><input type="text" id="vObs"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-o" data-fechar="mMov">Cancelar</button>
+      <button type="button" class="btn-p" id="btnSalvarMov">Registrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: EDITAR LOTE (admin) -->
+<div class="modal-overlay" id="mLote">
+  <div class="modal">
+    <h3>Editar lote</h3>
+    <p class="modal-sub">Correção dos dados do lote. Ao mudar os mg, o saldo é recalculado.</p>
+    <input type="hidden" id="lId">
+    <div class="row-2">
+      <div class="field"><label>Número do lote</label><input type="text" id="lNumero"></div>
+      <div class="field"><label>Frasco (mg)</label><input type="text" id="lDose" placeholder="Ex: 100 mg"></div>
+    </div>
+    <div class="row-2">
+      <div class="field"><label>mg totais</label><input type="number" id="lInicial" min="0" step="0.5"></div>
+      <div class="field"><label>mg disponíveis</label><input type="number" id="lDisp" min="0" step="0.5"></div>
+    </div>
+    <div class="row-2">
+      <div class="field"><label>Validade</label><input type="date" id="lVal"></div>
+      <div class="field"><label>Valor por mg (R$)</label><input type="number" id="lVUnit" min="0" step="0.01"></div>
+    </div>
+    <div class="row-2">
+      <div class="field"><label>Fornecedor</label><input type="text" id="lForn"></div>
+      <div class="field"><label>Nº Nota Fiscal</label><input type="text" id="lNF"></div>
+    </div>
+    <div class="field"><label>Observações</label><input type="text" id="lObs"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-danger" id="btnExcluirLote">Excluir lote</button>
+      <div class="spacer" style="flex:1"></div>
+      <button type="button" class="btn-o" data-fechar="mLote">Cancelar</button>
+      <button type="button" class="btn-p" id="btnSalvarLote">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: EDITAR MOVIMENTO (admin) -->
+<div class="modal-overlay" id="mMovEdit">
+  <div class="modal">
+    <h3>Editar movimentação</h3>
+    <p class="modal-sub">Só data, paciente e observação. Pra corrigir a quantidade, exclua o movimento (o saldo volta) e refaça.</p>
+    <input type="hidden" id="mvId">
+    <div class="mv-resumo" id="mvResumo" style="font-size:13px;color:var(--muted);margin-bottom:14px"></div>
+    <div class="row-2">
+      <div class="field"><label>Data</label><input type="date" id="mvData"></div>
+      <div class="field"><label>Paciente</label><input type="text" id="mvPac"></div>
+    </div>
+    <div class="field"><label>Observações</label><input type="text" id="mvObs"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-danger" id="btnExcluirMov">Excluir movimento</button>
+      <div class="spacer" style="flex:1"></div>
+      <button type="button" class="btn-o" data-fechar="mMovEdit">Cancelar</button>
+      <button type="button" class="btn-p" id="btnSalvarMovEdit">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CONFIRMAÇÃO (identidade visual, no lugar do confirm() do navegador) -->
+<div class="modal-overlay" id="mConfirm">
+  <div class="modal" style="max-width:440px">
+    <h3 id="confTitulo">Confirmar</h3>
+    <p class="modal-sub" id="confMsg" style="margin-bottom:6px"></p>
+    <div class="modal-actions">
+      <button type="button" class="btn-o" id="confCancelar">Cancelar</button>
+      <button type="button" class="btn-danger" id="confOk">Excluir</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// ── Confirmação personalizada (substitui o confirm() do navegador) ──────────
+function confirmarModal(opts) {
+  opts = opts || {};
+  var ov = document.getElementById('mConfirm');
+  document.getElementById('confTitulo').textContent = opts.titulo || 'Confirmar';
+  document.getElementById('confMsg').textContent = opts.mensagem || 'Tem certeza?';
+  var btnOk = document.getElementById('confOk');
+  var btnCancel = document.getElementById('confCancelar');
+  btnOk.textContent = opts.textoConfirmar || 'Excluir';
+  return new Promise(function (resolve) {
+    function fechar(val) {
+      ov.classList.remove('show');
+      btnOk.removeEventListener('click', onOk);
+      btnCancel.removeEventListener('click', onCancel);
+      ov.removeEventListener('click', onBackdrop);
+      document.removeEventListener('keydown', onKey);
+      resolve(val);
+    }
+    function onOk() { fechar(true); }
+    function onCancel() { fechar(false); }
+    function onBackdrop(e) { if (e.target === ov) fechar(false); }
+    function onKey(e) { if (e.key === 'Escape') fechar(false); else if (e.key === 'Enter') fechar(true); }
+    btnOk.addEventListener('click', onOk);
+    btnCancel.addEventListener('click', onCancel);
+    ov.addEventListener('click', onBackdrop);
+    document.addEventListener('keydown', onKey);
+    ov.classList.add('show');
+    btnOk.focus();
+  });
+}
+
+// ── Helpers ─────────────────────────────────────────────────────────────────
+function el(tag, props, kids) {
+  var e = document.createElement(tag);
+  if (props) Object.keys(props).forEach(function (k) {
+    if (k === 'class') e.className = props[k];
+    else if (k === 'text') e.textContent = props[k];
+    else if (k === 'html') { /* proibido — usar text */ }
+    else if (k.slice(0, 2) === 'on') e.addEventListener(k.slice(2).toLowerCase(), props[k]);
+    else if (k === 'style') e.style.cssText = props[k];
+    else e.setAttribute(k, props[k]);
+  });
+  (kids || []).forEach(function (c) { if (c) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+  return e;
+}
+function limpar(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+function fmtNum(v) { return (Number(v) || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 }); }
+function fmtFrascos(n) { n = Number(n) || 0; return n + (n === 1 ? ' frasco' : ' frascos'); }
+function fmtR$(v) { return 'R$ ' + (Number(v) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function fmtData(iso) { if (!iso) return '—'; var p = String(iso).slice(0, 10).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : iso; }
+function hojeYmd() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+var PRODUTOS = [];  // cache
+
+// ── Tabs ────────────────────────────────────────────────────────────────────
+document.querySelectorAll('.tab-btn').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.remove('active'); });
+    document.querySelectorAll('.aba').forEach(function (a) { a.classList.remove('active'); });
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.aba).classList.add('active');
+    if (btn.dataset.aba === 'aba-lotes') carregarLotes();
+    if (btn.dataset.aba === 'aba-movs') carregarMovs();
+  });
+});
+document.querySelectorAll('[data-fechar]').forEach(function (b) {
+  b.addEventListener('click', function () { document.getElementById(b.dataset.fechar).classList.remove('show'); });
+});
+
+// ── Produtos + estoque ──────────────────────────────────────────────────────
+var DOSES_POR_PRODUTO = {};  // produto_id -> ['2,5 mg','5 mg',...] (lotes disponíveis)
+var FRASCOS_POR_PRODUTO = {};  // produto_id -> total de frascos disponíveis (mg disp ÷ mg por frasco, somando lotes)
+function doseNum(d) { var m = String(d).replace(',', '.').match(/[\d.]+/); return m ? parseFloat(m[0]) : 0; }
+
+async function carregarProdutos() {
+  var tb = document.getElementById('prodTbody');
+  limpar(tb); tb.appendChild(el('tr', {}, [el('td', { colspan: '6', class: 'empty', text: 'Carregando…' })]));
+  try {
+    var r = await Op.callApi('listarProdutosMounjaro', {});
+    PRODUTOS = (r && r.itens) || [];
+    // Busca lotes pra montar os "tipos de dose" que cada produto tem em estoque.
+    DOSES_POR_PRODUTO = {};
+    FRASCOS_POR_PRODUTO = {};
+    try {
+      var rl = await Op.callApi('listarLotesMounjaro', {});
+      ((rl && rl.itens) || []).forEach(function (l) {
+        if (l.situacao !== 'Disponível' || Number(l.quantidade_disponivel) <= 0) return;
+        var k = String(l.produto_id); var d = (l.dose || '').trim();
+        if (!d) return;
+        if (!DOSES_POR_PRODUTO[k]) DOSES_POR_PRODUTO[k] = [];
+        if (DOSES_POR_PRODUTO[k].indexOf(d) < 0) DOSES_POR_PRODUTO[k].push(d);
+        // Frascos inteiros disponíveis neste lote = mg disponível ÷ mg por frasco.
+        var mgFrasco = doseNum(d);
+        if (mgFrasco > 0) FRASCOS_POR_PRODUTO[k] = (FRASCOS_POR_PRODUTO[k] || 0) + Math.floor(Number(l.quantidade_disponivel) / mgFrasco);
+      });
+    } catch (e) { /* fail-soft: sem doses só mostra '—' */ }
+    popularSelectsProduto();
+    renderProdutos();
+  } catch (e) {
+    limpar(tb); tb.appendChild(el('tr', {}, [el('td', { colspan: '6', class: 'empty', text: 'Erro: ' + (e.message || e) })]));
+  }
+}
+function renderProdutos() {
+  var tb = document.getElementById('prodTbody');
+  limpar(tb);
+  var ativos = PRODUTOS.filter(function (p) { return p.status !== 'Inativo'; });
+  if (!ativos.length) { tb.appendChild(el('tr', {}, [el('td', { colspan: '6', class: 'empty', text: 'Nenhum produto cadastrado. Clique em "+ Cadastrar produto".' })])); return; }
+  ativos.forEach(function (p) {
+    var doses = (DOSES_POR_PRODUTO[p.id] || []).slice().sort(function (a, b) { return doseNum(a) - doseNum(b); });
+    var dosesTxt = doses.length ? doses.join(' · ') : '—';
+    var sit, sitClass;
+    if (p.disponivel <= 0) { sit = 'Sem estoque'; sitClass = 'b-esg'; }
+    else if (p.abaixo_minimo) { sit = 'Estoque baixo'; sitClass = 'b-al60'; }
+    else { sit = 'Disponível'; sitClass = 'b-disp'; }
+    var tr = el('tr', { style: 'cursor:pointer', title: 'Ver lotes e fornecedores', onclick: function () { abrirDetalhe(p); } }, [
+      el('td', {}, [el('strong', { text: p.nome })]),
+      el('td', { text: dosesTxt }),
+      el('td', { class: 'qtd' }, [
+        fmtNum(p.disponivel) + ' mg',
+        (FRASCOS_POR_PRODUTO[p.id] > 0
+          ? el('div', { style: 'font-size:11px;color:var(--muted);font-weight:500;margin-top:2px', text: fmtFrascos(FRASCOS_POR_PRODUTO[p.id]) })
+          : null),
+      ]),
+      el('td', { class: 'qtd', text: p.estoque_minimo ? fmtNum(p.estoque_minimo) : '—' }),
+      el('td', {}, [el('span', { class: 'b ' + sitClass, text: sit })]),
+      el('td', {}, [el('button', { class: 'btn-mini', text: 'Editar', onclick: function (ev) { ev.stopPropagation(); abrirProduto(p); } })]),
+    ]);
+    tb.appendChild(tr);
+  });
+}
+function popularSelectsProduto() {
+  var ativos = PRODUTOS.filter(function (p) { return p.status !== 'Inativo'; });
+  ['eProd', 'vProd', 'fLoteProd'].forEach(function (id) {
+    var sel = document.getElementById(id);
+    if (!sel) return;
+    var placeholder = sel.options[0];
+    limpar(sel);
+    sel.appendChild(placeholder);
+    ativos.forEach(function (p) {
+      sel.appendChild(el('option', { value: p.id, text: p.nome }));
+    });
+    // Produto único → pré-seleciona nos selects dos modais (não no filtro de lotes)
+    if (ativos.length === 1 && id !== 'fLoteProd') sel.value = ativos[0].id;
+  });
+}
+
+// ── Detalhe do produto (disponibilidade por lote) ───────────────────────────
+var DET_PROD = null;
+function detItem(k, v) {
+  return el('div', { class: 'item' }, [el('span', { class: 'k', text: k }), el('span', { class: 'v', text: v })]);
+}
+function abrirDetalhe(p) {
+  DET_PROD = p;
+  document.getElementById('dTitulo').textContent = p.nome;
+  var resumo = document.getElementById('dResumo'); limpar(resumo);
+  resumo.appendChild(detItem('Disponível', fmtNum(p.disponivel) + ' mg'));
+  if (FRASCOS_POR_PRODUTO[p.id] > 0) resumo.appendChild(detItem('Frascos', fmtFrascos(FRASCOS_POR_PRODUTO[p.id])));
+  resumo.appendChild(detItem('Unidade', p.unidade_medida || 'mg'));
+  if (Number(p.estoque_minimo) > 0) resumo.appendChild(detItem('Estoque mínimo', fmtNum(p.estoque_minimo)));
+  var box = document.getElementById('dLotes'); limpar(box);
+  box.appendChild(el('div', { class: 'empty', text: 'Carregando lotes…' }));
+  document.getElementById('mDetalhe').classList.add('show');
+  carregarDetalheLotes(p.id);
+}
+async function carregarDetalheLotes(pid) {
+  var box = document.getElementById('dLotes');
+  try {
+    // Já vêm ordenados por validade (o que vence primeiro em 1º).
+    var r = await Op.callApi('listarLotesMounjaro', { produto_id: pid });
+    var lotes = (r && r.itens) || [];
+    limpar(box);
+    if (!lotes.length) { box.appendChild(el('div', { class: 'empty', text: 'Nenhum lote registrado para este produto ainda.' })); return; }
+    var disp = lotes.filter(function (l) { return l.situacao === 'Disponível'; });
+    var outros = lotes.filter(function (l) { return l.situacao !== 'Disponível'; });
+    if (disp.length) {
+      box.appendChild(el('div', { class: 'det-grupo', text: 'Disponíveis (' + disp.length + ')' }));
+      disp.forEach(function (l) { box.appendChild(renderLoteDet(l)); });
+    }
+    if (outros.length) {
+      box.appendChild(el('div', { class: 'det-grupo', text: 'Esgotados / vencidos (' + outros.length + ')' }));
+      outros.forEach(function (l) { box.appendChild(renderLoteDet(l)); });
+    }
+  } catch (e) {
+    limpar(box); box.appendChild(el('div', { class: 'empty', text: 'Erro: ' + (e.message || e) }));
+  }
+}
+function renderLoteDet(l) {
+  var bSit = l.situacao === 'Disponível' ? 'b-disp' : (l.situacao === 'Esgotado' ? 'b-esg' : 'b-venc');
+  var top = el('div', { class: 'top' }, [
+    el('span', { class: 'cod', text: (l.numero_lote || l.codigo) + (l.numero_lote ? ' · ' + l.codigo : '') }),  // nº do lote real na frente; código interno como referência
+    el('span', { class: 'b ' + bSit, text: l.situacao }),
+  ]);
+  // Validade + selo de alerta (vence em 30/60/90 dias, vencido)
+  var validade = el('div', {}, [document.createTextNode('Vence ' + fmtData(l.data_validade) + ' ')]);
+  if (l.alerta) {
+    var ac = l.alerta === 'Vencido' ? 'b-venc' : (l.alerta.indexOf('30') >= 0 ? 'b-al30' : (l.alerta.indexOf('60') >= 0 ? 'b-al60' : 'b-al90'));
+    validade.appendChild(el('span', { class: 'b ' + ac, text: l.alerta }));
+  }
+  var mgFr = doseNum(l.dose);
+  var frLote = mgFr > 0 ? Math.floor(Number(l.quantidade_disponivel) / mgFr) : 0;
+  var linhaDoses = el('div', {}, [
+    el('b', { text: fmtNum(l.quantidade_disponivel) + ' mg' }),
+    document.createTextNode((frLote > 0 ? ' (' + fmtFrascos(frLote) + ')' : '')
+      + ' de ' + fmtNum(l.quantidade_inicial) + ' mg'
+      + (l.valor_unitario ? ' · ' + fmtR$(l.valor_unitario) + '/mg' : '')),
+  ]);
+  var forn = el('div', {}, [el('b', { text: 'Fornecedor: ' }), document.createTextNode(l.fornecedor || '—')]);
+  if (l.numero_nf) forn.appendChild(document.createTextNode(' · NF ' + l.numero_nf));
+  var meta = el('div', { class: 'meta' }, [
+    el('div', {}, [el('b', { text: 'Frasco: ' }), document.createTextNode(l.dose || '—')]),
+    forn,
+    validade,
+    linhaDoses,
+  ]);
+  var pct = l.quantidade_inicial > 0
+    ? Math.max(0, Math.min(100, (l.quantidade_disponivel / l.quantidade_inicial) * 100)) : 0;
+  var barra = el('div', { class: 'barra' }, [el('span', { style: 'width:' + pct + '%' })]);
+  var venc = l.situacao === 'Vencido' || l.alerta === 'Vencido';
+  return el('div', { class: 'det-lote' + (venc ? ' venc' : '') }, [top, meta, barra]);
+}
+// Atalhos no rodapé do detalhe: já pré-selecionam o produto aberto.
+document.getElementById('dBtnEntrada').addEventListener('click', function () {
+  document.getElementById('mDetalhe').classList.remove('show');
+  abrirEntrada(DET_PROD ? DET_PROD.id : '');
+});
+
+// ── Modal Produto ───────────────────────────────────────────────────────────
+document.getElementById('btnNovoProduto').addEventListener('click', function () { abrirProduto(null); });
+function abrirProduto(p) {
+  document.getElementById('mProdTitulo').textContent = p ? 'Editar produto' : 'Cadastrar produto';
+  document.getElementById('pId').value = p ? p.id : '';
+  document.getElementById('pNome').value = p ? p.nome : 'Mounjaro';
+  document.getElementById('pUniMed').value = (p && p.unidade_medida) || 'mg';
+  document.getElementById('pMin').value = (p && p.estoque_minimo) || 0;
+  document.getElementById('pStatus').value = (p && p.status) || 'Ativo';
+  // Botão excluir só no Editar (produto já existente).
+  document.getElementById('btnExcluirProd').style.display = p ? 'inline-block' : 'none';
+  document.getElementById('mProd').classList.add('show');
+}
+document.getElementById('btnExcluirProd').addEventListener('click', async function () {
+  var id = document.getElementById('pId').value;
+  var nome = document.getElementById('pNome').value.trim();
+  if (!id) return;
+  if (!(await confirmarModal({ titulo: 'Excluir produto', mensagem: 'Excluir o produto "' + nome + '"? Essa ação não pode ser desfeita.', textoConfirmar: 'Excluir produto' }))) return;
+  var btn = this, _txt = btn.textContent; btn.disabled = true; btn.textContent = 'Aguarde…';
+  try {
+    var r = await Op.callApi('excluirProdutoMounjaro', { id: id });
+    if (r && r.erro) throw new Error(r.erro);
+    Op.toast('Produto excluído', 'sucesso');
+    document.getElementById('mProd').classList.remove('show');
+    carregarProdutos();
+  } catch (e) { Op.toast(e.message || String(e), 'erro'); }
+  finally { btn.disabled = false; btn.textContent = _txt; }
+});
+document.getElementById('btnSalvarProd').addEventListener('click', async function () {
+  var id = document.getElementById('pId').value;
+  var payload = {
+    nome: document.getElementById('pNome').value.trim(),
+    unidade_medida: document.getElementById('pUniMed').value,
+    unidade: document.getElementById('pUni').value,
+    estoque_minimo: Number(document.getElementById('pMin').value) || 0,
+    status: document.getElementById('pStatus').value,
+  };
+  if (!payload.nome) { Op.toast('Informe o nome do produto', 'erro'); return; }
+  var btn = this, _txt = btn.textContent; btn.disabled = true; btn.textContent = 'Aguarde…';
+  try {
+    var acao = id ? 'atualizarProdutoMounjaro' : 'cadastrarProdutoMounjaro';
+    if (id) payload.id = id;
+    var r = await Op.callApi(acao, payload);
+    if (r && r.erro) throw new Error(r.erro);
+    Op.toast(id ? 'Produto atualizado' : 'Produto cadastrado', 'sucesso');
+    document.getElementById('mProd').classList.remove('show');
+    carregarProdutos();
+  } catch (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); }
+  finally { btn.disabled = false; btn.textContent = _txt; }
+});
+
+// ── Modal Entrada ───────────────────────────────────────────────────────────
+document.getElementById('btnNovaEntrada').addEventListener('click', function () { abrirEntrada(''); });
+function produtoUnicoId() {
+  var ativos = PRODUTOS.filter(function (p) { return p.status !== 'Inativo'; });
+  return ativos.length === 1 ? ativos[0].id : '';
+}
+function atualizarTotalEntrada() {
+  var mg = Number(document.getElementById('eFrascoMg').value) || 0;
+  var nf = Number(document.getElementById('eFrascos').value) || 0;
+  var tot = mg * nf;
+  document.getElementById('eTotalMg').textContent = tot > 0 ? fmtNum(tot) + ' mg' : '—';
+}
+function abrirEntrada(produtoId) {
+  ['eLote', 'eVal', 'eFab', 'eVUnit', 'eForn', 'eNF', 'eObs', 'eFrascoMg'].forEach(function (id) { document.getElementById(id).value = ''; });
+  document.getElementById('eFrascos').value = '1';
+  document.getElementById('eData').value = hojeYmd();
+  document.getElementById('eProd').value = produtoId || produtoUnicoId();
+  atualizarTotalEntrada();
+  document.getElementById('mEntrada').classList.add('show');
+}
+['eFrascoMg', 'eFrascos'].forEach(function (id) { document.getElementById(id).addEventListener('input', atualizarTotalEntrada); });
+document.getElementById('btnSalvarEntrada').addEventListener('click', async function () {
+  var frascoMg = Number(document.getElementById('eFrascoMg').value) || 0;
+  var nFrascos = Number(document.getElementById('eFrascos').value) || 0;
+  var valorFrasco = Number(document.getElementById('eVUnit').value) || 0;
+  var totalMg = frascoMg * nFrascos;
+  var payload = {
+    produto_id: document.getElementById('eProd').value,
+    dose: frascoMg > 0 ? (fmtNum(frascoMg) + ' mg') : '',    // tamanho do frasco (referência)
+    numero_lote: document.getElementById('eLote').value.trim(),
+    data_validade: document.getElementById('eVal').value,
+    quantidade: totalMg,                                      // saldo do lote é em mg
+    data_fabricacao: document.getElementById('eFab').value,
+    valor_unitario: frascoMg > 0 ? (valorFrasco / frascoMg) : 0,  // R$ por mg (p/ valor em estoque)
+    valor_total: valorFrasco * nFrascos,
+    data_entrada: document.getElementById('eData').value || hojeYmd(),
+    fornecedor: document.getElementById('eForn').value.trim(),
+    numero_nf: document.getElementById('eNF').value.trim(),
+    observacoes: document.getElementById('eObs').value.trim(),
+  };
+  if (!payload.produto_id) { Op.toast('Selecione o produto', 'erro'); return; }
+  if (frascoMg <= 0) { Op.toast('Informe o total de mg do frasco', 'erro'); return; }
+  if (nFrascos <= 0) { Op.toast('Informe o número de frascos', 'erro'); return; }
+  if (!payload.data_validade) { Op.toast('Informe a validade', 'erro'); return; }
+  var btn = this, _txt = btn.textContent; btn.disabled = true; btn.textContent = 'Aguarde…';
+  try {
+    var r = await Op.callApi('registrarEntradaLote', payload);
+    if (r && r.erro) throw new Error(r.erro);
+    Op.toast('Entrada registrada · lote ' + (r.codigo || ''), 'sucesso');
+    document.getElementById('mEntrada').classList.remove('show');
+    carregarProdutos();
+  } catch (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); }
+  finally { btn.disabled = false; btn.textContent = _txt; }
+});
+
+// ── Modal Movimento (perda/descarte/ajuste) ─────────────────────────────────
+document.getElementById('btnMovOutro').addEventListener('click', function () {
+  document.getElementById('vTipo').value = 'Perda';
+  document.getElementById('vProd').value = produtoUnicoId();
+  document.getElementById('vQtd').value = '';
+  document.getElementById('vObs').value = '';
+  document.getElementById('vAjusteHint').style.display = 'none';
+  document.getElementById('mMov').classList.add('show');
+  // Dispara o carregamento de lotes se produto já veio pré-selecionado
+  if (document.getElementById('vProd').value) document.getElementById('vProd').dispatchEvent(new Event('change'));
+});
+document.getElementById('vTipo').addEventListener('change', function () {
+  document.getElementById('vAjusteHint').style.display = this.value === 'Ajuste' ? 'block' : 'none';
+});
+document.getElementById('vProd').addEventListener('change', async function () {
+  var selLote = document.getElementById('vLote');
+  limpar(selLote); selLote.appendChild(el('option', { value: '', text: 'Automático (o que vence primeiro)' }));
+  if (!this.value) return;
+  var res = await Op.callApi('listarLotesMounjaro', { produto_id: this.value, situacao: 'Disponível' });
+  ((res && res.itens) || []).forEach(function (l) {
+    selLote.appendChild(el('option', { value: l.id, text: (l.numero_lote || l.codigo) + ' · ' + fmtNum(l.quantidade_disponivel) + ' mg' }));
+  });
+});
+document.getElementById('btnSalvarMov').addEventListener('click', async function () {
+  var payload = {
+    tipo: document.getElementById('vTipo').value,
+    produto_id: document.getElementById('vProd').value,
+    lote_id: document.getElementById('vLote').value,
+    quantidade: Number(document.getElementById('vQtd').value) || 0,
+    observacoes: document.getElementById('vObs').value.trim(),
+  };
+  if (!payload.produto_id) { Op.toast('Selecione o produto', 'erro'); return; }
+  if (!payload.quantidade) { Op.toast('Informe a quantidade', 'erro'); return; }
+  var btn = this, _txt = btn.textContent; btn.disabled = true; btn.textContent = 'Aguarde…';
+  try {
+    var r = await Op.callApi('registrarMovimentoMounjaro', payload);
+    if (r && r.erro) throw new Error(r.erro);
+    Op.toast(payload.tipo + ' registrada', 'sucesso');
+    document.getElementById('mMov').classList.remove('show');
+    carregarProdutos(); carregarLotes(); carregarMovs();
+  } catch (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); }
+  finally { btn.disabled = false; btn.textContent = _txt; }
+});
+
+// ── Lotes ───────────────────────────────────────────────────────────────────
+async function carregarLotes() {
+  var tb = document.getElementById('lotesTbody');
+  limpar(tb); tb.appendChild(el('tr', {}, [el('td', { colspan: '9', class: 'empty', text: 'Carregando…' })]));
+  try {
+    var r = await Op.callApi('listarLotesMounjaro', {
+      produto_id: document.getElementById('fLoteProd').value,
+      situacao: document.getElementById('fLoteSit').value,
+    });
+    var lotes = (r && r.itens) || [];
+    limpar(tb);
+    if (!lotes.length) { tb.appendChild(el('tr', {}, [el('td', { colspan: '9', class: 'empty', text: 'Nenhum lote.' })])); return; }
+    lotes.forEach(function (l) {
+      var bSit = l.situacao === 'Disponível' ? 'b-disp' : (l.situacao === 'Esgotado' ? 'b-esg' : 'b-venc');
+      var tdVal = el('td', { class: 'col-data' }, [document.createTextNode(fmtData(l.data_validade) + ' ')]);
+      if (l.alerta) {
+        var ac = l.alerta === 'Vencido' ? 'b-venc' : (l.alerta.indexOf('30') >= 0 ? 'b-al30' : (l.alerta.indexOf('60') >= 0 ? 'b-al60' : 'b-al90'));
+        tdVal.appendChild(el('span', { class: 'b ' + ac, text: l.alerta }));
+      }
+      var mgFrLote = doseNum(l.dose);
+      var frLote = mgFrLote > 0 ? Math.floor(Number(l.quantidade_disponivel) / mgFrLote) : 0;
+      tb.appendChild(el('tr', {}, [
+        el('td', { text: l.numero_lote || l.codigo }),   // nº do lote real (C086A); cai pro código interno se vazio
+        el('td', { text: l.produto }),
+        el('td', { text: l.dose || '—' }),
+        el('td', { class: 'qtd' }, [
+          fmtNum(l.quantidade_disponivel),
+          (frLote > 0 ? el('div', { style: 'font-size:11px;color:var(--muted);font-weight:500;margin-top:2px', text: fmtFrascos(frLote) }) : null),
+        ]),
+        el('td', { class: 'qtd', text: fmtNum(l.quantidade_inicial) }),
+        tdVal,
+        el('td', {}, [el('span', { class: 'b ' + bSit, text: l.situacao })]),
+        el('td', { text: l.fornecedor || '—' }),
+        el('td', { class: 'col-acoes' }, [el('div', { class: 'acoes-cel' }, [
+          el('button', { class: 'btn-mini', text: 'Editar', onclick: (function (lote) { return function () { abrirLote(lote); }; })(l) }),
+          el('button', { class: 'btn-mini danger', text: 'Excluir', onclick: (function (lote) { return function () { excluirLote(lote); }; })(l) }),
+        ])]),
+      ]));
+    });
+  } catch (e) {
+    limpar(tb); tb.appendChild(el('tr', {}, [el('td', { colspan: '9', class: 'empty', text: 'Erro: ' + (e.message || e) })]));
+  }
+}
+['fLoteProd', 'fLoteSit'].forEach(function (id) { document.getElementById(id).addEventListener('change', carregarLotes); });
+
+// ── Movimentações ───────────────────────────────────────────────────────────
+var MOVS = [];
+async function carregarMovs() {
+  var tb = document.getElementById('movsTbody');
+  limpar(tb); tb.appendChild(el('tr', {}, [el('td', { colspan: '7', class: 'empty', text: 'Carregando…' })]));
+  try {
+    var r = await Op.callApi('listarMovimentosMounjaroLote', {});
+    MOVS = (r && r.itens) || [];
+    popularMesesMov();
+    renderMovs();
+  } catch (e) {
+    limpar(tb); tb.appendChild(el('tr', {}, [el('td', { colspan: '7', class: 'empty', text: 'Erro: ' + (e.message || e) })]));
+  }
+}
+function popularMesesMov() {
+  var sel = document.getElementById('fMovMes');
+  var meses = {}; MOVS.forEach(function (m) { var ym = (m.data || '').slice(0, 7); if (ym) meses[ym] = 1; });
+  var atual = sel.value;
+  while (sel.options.length > 1) sel.remove(1);
+  var N = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+  Object.keys(meses).sort().reverse().forEach(function (ym) {
+    var p = ym.split('-'); sel.appendChild(el('option', { value: ym, text: N[+p[1] - 1] + ' / ' + p[0] }));
+  });
+  sel.value = atual;
+}
+function renderMovs() {
+  var tb = document.getElementById('movsTbody');
+  var mes = document.getElementById('fMovMes').value;
+  var tipo = document.getElementById('fMovTipo').value;
+  var pac = Op.normalizar(document.getElementById('fMovPac').value || '');  // ignora acento/caixa
+  var lista = MOVS.filter(function (m) {
+    if (mes && (m.data || '').slice(0, 7) !== mes) return false;
+    if (tipo && m.tipo !== tipo) return false;
+    if (pac && Op.normalizar(m.paciente).indexOf(pac) < 0) return false;
+    return true;
+  });
+  document.getElementById('movContador').textContent = lista.length + ' movimento' + (lista.length === 1 ? '' : 's');
+  limpar(tb);
+  if (!lista.length) { tb.appendChild(el('tr', {}, [el('td', { colspan: '7', class: 'empty', text: 'Sem movimentos.' })])); return; }
+  lista.forEach(function (m) {
+    var bc = m.tipo === 'Entrada' ? 'b-ent' : (m.tipo === 'Ajuste' || m.tipo === 'Transferência' ? 'b-aj' : 'b-sai');
+    var paciente = m.paciente || m.observacoes || '—';
+    tb.appendChild(el('tr', {}, [
+      el('td', { class: 'col-data', text: fmtData(m.data) }),
+      el('td', { text: paciente }),
+      el('td', {}, [el('span', { class: 'b ' + bc, text: m.tipo })]),
+      el('td', { text: m.produto }),
+      el('td', { text: m.numero_lote || m.lote }),
+      el('td', { class: 'qtd', text: fmtNum(m.quantidade) }),
+      el('td', { class: 'col-acoes' }, [el('div', { class: 'acoes-cel' }, [
+        el('button', { class: 'btn-mini', text: 'Editar', onclick: (function (mov) { return function () { abrirMovEdit(mov); }; })(m) }),
+        el('button', { class: 'btn-mini danger', text: 'Excluir', onclick: (function (mov) { return function () { excluirMov(mov); }; })(m) }),
+      ])]),
+    ]));
+  });
+}
+['fMovMes', 'fMovTipo'].forEach(function (id) { document.getElementById(id).addEventListener('change', renderMovs); });
+document.getElementById('fMovPac').addEventListener('input', renderMovs);
+
+// ── Edição/exclusão de LOTE (admin) ─────────────────────────────────────────
+function abrirLote(l) {
+  document.getElementById('lId').value = l.id;
+  document.getElementById('lNumero').value = l.numero_lote || '';
+  document.getElementById('lDose').value = l.dose || '';
+  document.getElementById('lInicial').value = l.quantidade_inicial != null ? l.quantidade_inicial : '';
+  document.getElementById('lDisp').value = l.quantidade_disponivel != null ? l.quantidade_disponivel : '';
+  document.getElementById('lVal').value = (l.data_validade || '').slice(0, 10);
+  document.getElementById('lVUnit').value = l.valor_unitario || '';
+  document.getElementById('lForn').value = l.fornecedor || '';
+  document.getElementById('lNF').value = l.numero_nf || '';
+  document.getElementById('lObs').value = l.observacoes || '';
+  document.getElementById('mLote').classList.add('show');
+}
+document.getElementById('btnSalvarLote').addEventListener('click', async function () {
+  var payload = {
+    id: document.getElementById('lId').value,
+    numero_lote: document.getElementById('lNumero').value.trim(),
+    dose: document.getElementById('lDose').value.trim(),
+    quantidade_inicial: Number(document.getElementById('lInicial').value) || 0,
+    quantidade_disponivel: Number(document.getElementById('lDisp').value) || 0,
+    data_validade: document.getElementById('lVal').value,
+    valor_unitario: Number(document.getElementById('lVUnit').value) || 0,
+    fornecedor: document.getElementById('lForn').value.trim(),
+    numero_nf: document.getElementById('lNF').value.trim(),
+    observacoes: document.getElementById('lObs').value.trim(),
+  };
+  var btn = this, _txt = btn.textContent; btn.disabled = true; btn.textContent = 'Aguarde…';
+  try {
+    var r = await Op.callApi('atualizarLoteMounjaro', payload);
+    if (r && r.erro) throw new Error(r.erro);
+    Op.toast('Lote atualizado', 'sucesso');
+    document.getElementById('mLote').classList.remove('show');
+    carregarLotes(); carregarProdutos();
+  } catch (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); }
+  finally { btn.disabled = false; btn.textContent = _txt; }
+});
+document.getElementById('btnExcluirLote').addEventListener('click', async function () {
+  var id = document.getElementById('lId').value;
+  var nome = document.getElementById('lNumero').value.trim();
+  if (!(await confirmarModal({ titulo: 'Excluir lote', mensagem: 'Excluir o lote ' + (nome || '') + '? Ele sai do estoque com todas as movimentações, mas elas ficam arquivadas no histórico de auditoria.', textoConfirmar: 'Excluir lote' }))) return;
+  var btn = this, _txt = btn.textContent; btn.disabled = true; btn.textContent = 'Aguarde…';
+  try {
+    var r = await Op.callApi('excluirLoteMounjaro', { id: id });
+    if (r && r.erro) throw new Error(r.erro);
+    Op.toast('Lote excluído', 'sucesso');
+    document.getElementById('mLote').classList.remove('show');
+    carregarLotes(); carregarProdutos(); carregarMovs();
+  } catch (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); }
+  finally { btn.disabled = false; btn.textContent = _txt; }
+});
+async function excluirLote(l) {
+  if (!(await confirmarModal({ titulo: 'Excluir lote', mensagem: 'Excluir o lote ' + (l.numero_lote || l.codigo) + '? Ele sai do estoque com todas as movimentações, mas elas ficam arquivadas no histórico de auditoria.', textoConfirmar: 'Excluir lote' }))) return;
+  Op.callApi('excluirLoteMounjaro', { id: l.id }).then(function (r) {
+    if (r && r.erro) { Op.toast('Erro: ' + r.erro, 'erro'); return; }
+    Op.toast('Lote excluído', 'sucesso');
+    carregarLotes(); carregarProdutos(); carregarMovs();
+  }).catch(function (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); });
+}
+
+// ── Edição/exclusão de MOVIMENTO (admin) ────────────────────────────────────
+function abrirMovEdit(m) {
+  document.getElementById('mvId').value = m.id;
+  document.getElementById('mvResumo').textContent =
+    m.tipo + ' · ' + (m.produto || '') + ' · lote ' + (m.numero_lote || m.lote || '—') + ' · qtd ' + fmtNum(m.quantidade);
+  document.getElementById('mvData').value = (m.data || '').slice(0, 10);
+  document.getElementById('mvPac').value = m.paciente || '';
+  document.getElementById('mvObs').value = m.observacoes || '';
+  document.getElementById('mMovEdit').classList.add('show');
+}
+document.getElementById('btnSalvarMovEdit').addEventListener('click', async function () {
+  var payload = {
+    id: document.getElementById('mvId').value,
+    data: document.getElementById('mvData').value,
+    paciente: document.getElementById('mvPac').value.trim(),
+    observacoes: document.getElementById('mvObs').value.trim(),
+  };
+  var btn = this, _txt = btn.textContent; btn.disabled = true; btn.textContent = 'Aguarde…';
+  try {
+    var r = await Op.callApi('atualizarMovimentoMounjaro', payload);
+    if (r && r.erro) throw new Error(r.erro);
+    Op.toast('Movimento atualizado', 'sucesso');
+    document.getElementById('mMovEdit').classList.remove('show');
+    carregarMovs();
+  } catch (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); }
+  finally { btn.disabled = false; btn.textContent = _txt; }
+});
+document.getElementById('btnExcluirMov').addEventListener('click', function () {
+  excluirMov({ id: document.getElementById('mvId').value }, true);
+});
+async function excluirMov(m, fecharModal) {
+  if (!(await confirmarModal({ titulo: 'Excluir movimento', mensagem: 'Excluir esse movimento? O saldo do lote é ajustado de volta automaticamente. Não pode ser desfeito.', textoConfirmar: 'Excluir' }))) return;
+  Op.callApi('excluirMovimentoMounjaro', { id: m.id }).then(function (r) {
+    if (r && r.erro) { Op.toast('Erro: ' + r.erro, 'erro'); return; }
+    Op.toast('Movimento excluído', 'sucesso');
+    if (fecharModal) document.getElementById('mMovEdit').classList.remove('show');
+    carregarMovs(); carregarLotes(); carregarProdutos();
+  }).catch(function (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); });
+}
+
+// ── Boot ────────────────────────────────────────────────────────────────────
+(function () {
+  var op = Op.getOperadorAtual();
+  if (!op.hash || !op.nome) { window.location.href = 'index.html'; return; }
+  // Acesso ao Estoque de injetáveis é controlado pela sub-permissão
+  // 'estoque-injetaveis' (o reloginho). Sem ela, a operadora só tem o form de
+  // dar baixa (form-aplicacao-mounjaro), não esta tela. Bloqueia ANTES de
+  // carregar qualquer dado. Cada ação segue registrada na Auditoria.
+  if (!Op.temPermissao(op, 'estoque-injetaveis')) { window.location.href = 'index.html'; return; }
+  document.body.classList.add('is-admin');
+  carregarProdutos();
+  if (Op.aplicarTitleCaseNaPagina) Op.aplicarTitleCaseNaPagina();
+})();
+</script>
+</body>
+</html>

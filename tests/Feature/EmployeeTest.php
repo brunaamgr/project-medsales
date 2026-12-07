@@ -14,7 +14,6 @@ use App\Core\Roles\Models\Role;
 use App\Core\Users\Models\Membership;
 use App\Core\Users\Models\Unit;
 use App\Core\Users\Models\User;
-use App\Modules\Operacao\Models\Appointment;
 use App\Shared\Support\Cpf;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -27,8 +26,8 @@ const SENHA = 'senha-de-teste-123';
 beforeEach(function () {
     $this->syncAccess();
     [$this->a, $this->b] = [$this->tenant('alfa'), $this->tenant('beta')];
-    $this->enable($this->a, 'operacao', ['agenda', 'pacientes', 'cadastros']);
-    $this->enable($this->b, 'operacao', ['agenda', 'pacientes', 'cadastros']);
+    $this->enableOperacao($this->a, 'mychelle');
+    $this->enableOperacao($this->b, 'mychelle');
     $this->owner = $this->member($this->a, 'tenant_owner');
     $this->in = fn ($tenant, Closure $fn) => $this->context()->run($tenant, $fn);
     $this->form = fn (array $changes = []) => ['name' => 'Pessoa Teste', 'cpf' => CPF_A, 'login' => 'pessoa', 'profile' => 'comum', 'password' => SENHA, 'password_confirmation' => SENHA, ...$changes];
@@ -52,10 +51,10 @@ beforeEach(function () {
 it('cadastra funcionário que entra com login e senha e só acessa o que o perfil libera', function () {
     ($this->as)('comum', 'pessoa', CPF_A);
 
-    $this->get($this->url($this->a, '/'))->assertOk()->assertSee('Operação')->assertDontSee('Equipe');
-    $this->get($this->url($this->a, '/operacao/agenda'))->assertOk();
-    $this->get($this->url($this->a, '/operacao/agenda/nova'))->assertOk();
-    foreach (['/equipe', '/equipe/novo', '/perfis', '/auditoria', '/operacao/campos', '/operacao/cadastros'] as $path) {
+    $this->get($this->url($this->a, '/'))->assertOk()->assertSee('Gestão Operacional')->assertDontSee('Equipe');
+    $this->get($this->url($this->a, '/operacao/form-nova-consulta'))->assertOk();
+    $this->get($this->url($this->a, '/operacao/form-orcamento'))->assertOk();
+    foreach (['/equipe', '/equipe/novo', '/perfis', '/auditoria', '/operacao/form-entradas', '/operacao/form-saidas'] as $path) {
         $this->get($this->url($this->a, $path))->assertForbidden();
     }
 });
@@ -194,7 +193,7 @@ it('guarda do último Super Adm barra no serviço', function (string $action) {
 
 it('suspender, trocar perfil, senha ou excluir encerra o acesso na hora', function (string $action) {
     $member = ($this->as)('comum', 'pessoa', CPF_A);
-    $this->get($this->url($this->a, '/operacao/agenda'))->assertOk();
+    $this->get($this->url($this->a, '/operacao/form-nova-consulta'))->assertOk();
     DB::table('sessions')->insert(['id' => 's1', 'user_id' => $member->user_id, 'payload' => '', 'last_activity' => 1]);
     ($this->leave)();
     DB::table('sessions')->updateOrInsert(['id' => 's1'], ['user_id' => $member->user_id, 'payload' => '', 'last_activity' => 1]);
@@ -242,24 +241,24 @@ it('não troca senha nem nome global de conta com e-mail próprio', function () 
 
 it('o cliente decide o que Comum e Adm podem, valendo no clique seguinte', function () {
     $this->login($this->a, $this->owner);
-    $this->get($this->url($this->a, '/perfis'))->assertOk()->assertSee('Cancelar consultas')->assertDontSee('Gerenciar perfis');
+    $this->get($this->url($this->a, '/perfis'))->assertOk()->assertSee('Painel: Entradas')->assertDontSee('Gerenciar perfis');
     ($this->add)();
-    $all = ['operacao.agenda.view', 'operacao.agenda.create', 'operacao.agenda.update', 'operacao.agenda.cancel'];
-    ($this->perfis)(['operacao.agenda.view'], $all)->assertSessionHasNoErrors();
+    $all = ['operacao.agendamentos.view', 'operacao.entradas.view'];
+    ($this->perfis)(['operacao.agendamentos.view'], $all)->assertSessionHasNoErrors();
     ($this->leave)();
 
     ($this->enter)('pessoa');
-    $this->get($this->url($this->a, '/operacao/agenda'))->assertOk();
-    $this->get($this->url($this->a, '/operacao/agenda/nova'))->assertForbidden();
-    $this->post($this->url($this->a, '/operacao/agenda'), ['date' => '2027-01-01', 'new_patient_name' => 'X'])->assertForbidden();
-    $this->get($this->url($this->a, '/operacao/pacientes'))->assertForbidden();
+    $this->get($this->url($this->a, '/operacao/form-nova-consulta'))->assertOk();
+    $this->get($this->url($this->a, '/operacao/form-entradas'))->assertForbidden();
+    $this->get($this->url($this->a, '/operacao/form-orcamento'))->assertForbidden();
+    $this->postJson($this->url($this->a, '/operacao/api'), ['acao' => 'listarRecebimentos', 'dados' => []])->assertForbidden();
     ($this->leave)();
 
     $this->login($this->a, $this->owner);
     ($this->perfis)($all, $all)->assertSessionHasNoErrors();
     ($this->leave)();
     ($this->enter)('pessoa');
-    $this->get($this->url($this->a, '/operacao/agenda/nova'))->assertOk();
+    $this->get($this->url($this->a, '/operacao/form-entradas'))->assertOk();
 });
 
 it('perfis de um cliente não mudam os de outro', function () {
@@ -268,43 +267,30 @@ it('perfis de um cliente não mudam os de outro', function () {
     $b = ($this->in)($this->b, fn () => app(AccessProfiles::class)->current(Profile::Comum));
     $a = ($this->in)($this->a, fn () => app(AccessProfiles::class)->current(Profile::Comum));
 
-    expect($b['permissions'])->toContain('operacao.agenda.view')->and($a['permissions'])->not->toContain('operacao.agenda.view');
+    expect($b['permissions'])->toContain('operacao.agendamentos.view')->and($a['permissions'])->not->toContain('operacao.agendamentos.view');
 });
 
 it('não concede permissão reservada, não contratada ou inexistente', function (string $permission) {
+    $this->withFixtureModules();
     $this->login($this->a, $this->owner);
     ($this->perfis)([], [$permission])->assertSessionHasErrors('adm.permissions.0');
-})->with(['core.role.manage', 'core.billing.manage', 'core.tenant.manage', 'core.module.manage', 'precificacao.tabela.view', 'operacao.estoque.view', 'x.y.z']);
+})->with(['core.role.manage', 'core.billing.manage', 'core.tenant.manage', 'core.module.manage', 'extra.um.view', 'x.y.z']);
 
 it('Comum nunca recebe administração e Adm precisa cobrir o Comum', function () {
     $this->login($this->a, $this->owner);
     ($this->perfis)(['core.usuario.view'], ['core.usuario.view'])->assertSessionHasErrors('comum.permissions.0');
-    ($this->perfis)(['operacao.agenda.view'], [])->assertSessionHasErrors('comum');
-    ($this->perfis)(['operacao.agenda.view'], ['operacao.agenda.view'], 'tenant', 'unit')->assertSessionHasErrors('comum');
+    ($this->perfis)(['operacao.agendamentos.view'], [])->assertSessionHasErrors('comum');
+    ($this->perfis)(['operacao.agendamentos.view'], ['operacao.agendamentos.view'], 'tenant', 'unit')->assertSessionHasErrors('comum');
 });
 
 it('salvar perfis preserva o que não está na tela', function () {
+    $this->withFixtureModules();
     $this->login($this->a, $this->owner);
     ($this->in)($this->a, fn () => app(AccessProfiles::class)->role(Profile::Adm));
-    ($this->perfis)([], ['operacao.agenda.view'])->assertSessionHasNoErrors();
+    ($this->perfis)([], ['operacao.agendamentos.view'])->assertSessionHasNoErrors();
     $adm = ($this->in)($this->a, fn () => app(AccessProfiles::class)->current(Profile::Adm)['permissions']);
 
-    expect($adm)->toContain('operacao.agenda.view', 'precificacao.tabela.view')->not->toContain('operacao.agenda.create', 'core.usuario.create');
-});
-
-it('pessoa com só cancelar e ver lê a consulta, cancela e não altera', function () {
-    $this->login($this->a, $this->owner);
-    ($this->perfis)(['operacao.agenda.view', 'operacao.agenda.cancel'], ['operacao.agenda.view', 'operacao.agenda.cancel'], 'tenant')->assertSessionHasNoErrors();
-    $this->post($this->url($this->a, '/operacao/agenda'), ['date' => '2027-01-01', 'new_patient_name' => 'Paciente Sintético'])->assertSessionHasNoErrors();
-    $url = $this->url($this->a, '/operacao/agenda/'.($this->in)($this->a, fn () => Appointment::query()->sole()->public_id));
-    ($this->add)();
-    ($this->leave)();
-    ($this->enter)('pessoa');
-
-    $this->get($url)->assertOk()->assertSee('Somente leitura')->assertSee('Cancelar consulta');
-    $this->put($url, ['date' => '2027-02-02'])->assertForbidden();
-    $this->put("{$url}/cancelar", ['cancel_reason' => 'pedido'])->assertSessionHasNoErrors();
-    $this->put("{$url}/cancelar", ['cancel_reason' => 'pedido'])->assertStatus(409);
+    expect($adm)->toContain('operacao.agendamentos.view', 'extra.um.view')->not->toContain('operacao.entradas.view', 'core.usuario.create');
 });
 
 it('com várias unidades exige escolha e respeita a unidade da pessoa', function () {
@@ -350,15 +336,15 @@ it('limite de tentativas vale por login e por cliente', function () {
 it('funcionalidade essencial nasce ligada só em quem tem o módulo; permissão extinta some', function () {
     $c = $this->tenant('gama');
     foreach ([$this->a, $this->b] as $tenant) {
-        ($this->in)($tenant, fn () => TenantFeature::query()->get()->filter(fn ($f) => $f->feature_id === Feature::query()->where('slug', 'operacao.pacientes')->sole()->id)->each->delete());
+        ($this->in)($tenant, fn () => TenantFeature::query()->get()->filter(fn ($f) => $f->feature_id === Feature::query()->where('slug', 'operacao.painel')->sole()->id)->each->delete());
     }
-    Feature::query()->where('slug', 'operacao.pacientes')->delete();
-    Permission::query()->create(['slug' => 'operacao.agenda.manage', 'module' => 'operacao', 'feature' => null, 'description' => 'antiga']);
+    Feature::query()->where('slug', 'operacao.painel')->delete();
+    Permission::query()->create(['slug' => 'operacao.antiga.manage', 'module' => 'operacao', 'feature' => null, 'description' => 'antiga']);
     app(AccessSynchronizer::class)->sync();
 
-    $count = fn ($tenant) => ($this->in)($tenant, fn () => TenantFeature::query()->where('enabled', true)->where('feature_id', Feature::query()->where('slug', 'operacao.pacientes')->sole()->id)->count());
+    $count = fn ($tenant) => ($this->in)($tenant, fn () => TenantFeature::query()->where('enabled', true)->where('feature_id', Feature::query()->where('slug', 'operacao.painel')->sole()->id)->count());
     expect([$count($this->a), $count($this->b), $count($c)])->toBe([1, 1, 0])
-        ->and(Permission::query()->where('slug', 'operacao.agenda.manage')->exists())->toBeFalse();
+        ->and(Permission::query()->where('slug', 'operacao.antiga.manage')->exists())->toBeFalse();
 });
 
 it('Super Adm tem tudo que existe, menos o que é da plataforma', function () {
@@ -366,10 +352,9 @@ it('Super Adm tem tudo que existe, menos o que é da plataforma', function () {
     expect($slugs->count())->toBe(Permission::query()->count() - 2)->and($slugs)->not->toContain('core.tenant.manage', 'core.module.manage');
 });
 
-it('papéis antigos mantêm o que tinham na agenda', function (string $role) {
-    $slugs = Role::system($role)->permissions()->pluck('slug')->all();
-    expect($slugs)->toContain('operacao.agenda.view', 'operacao.agenda.create', 'operacao.agenda.update', 'operacao.agenda.cancel');
-})->with(['tenant_admin', 'manager', 'doctor', 'reception']);
+it('papéis do atendimento abrem os Agendamentos', function (string $role) {
+    expect(Role::system($role)->permissions()->pluck('slug')->all())->toContain('operacao.agendamentos.view');
+})->with(['tenant_admin', 'manager', 'doctor', 'nurse', 'reception']);
 
 it('valida CPF', function (string $cpf, bool $valid) {
     expect(Cpf::isValid($cpf))->toBe($valid);

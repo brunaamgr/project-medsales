@@ -21,7 +21,7 @@ beforeEach(function () {
     $this->admin = User::factory()->create();
     PlatformAdmin::query()->create(['user_id' => $this->admin->id, 'status' => 'active']);
     $this->enter = fn (?User $user = null) => $this->post(PLATFORM.'/login', ['login' => ($user ?? $this->admin)->email, 'password' => 'senha-de-teste-123']);
-    $this->form = ['name' => 'Clínica Nova', 'subdomain' => 'nova', 'owner_email' => 'Dona@Example.com', 'modules' => ['precificacao'], 'features' => ['precificacao.tabela', 'operacao.agenda']];
+    $this->form = ['name' => 'Clínica Nova', 'subdomain' => 'nova', 'owner_email' => 'Dona@Example.com', 'modules' => ['operacao'], 'features' => ['operacao.painel', 'operacao.agendamentos']];
     $this->issue = fn (Tenant $tenant, string $email) => $this->context()->run($tenant, fn () => app(InvitationService::class)->issue($email, Role::system('tenant_owner'), $this->admin));
 });
 
@@ -96,9 +96,8 @@ it('cadastra cliente, domínio, módulos e convite', function () {
     expect(Invitation::query()->sole()->email)->toBe('dona@example.com');
 
     $owner = $this->member($tenant, 'tenant_owner');
-    expect($this->access()->allows($owner, 'precificacao.tabela.view'))->toBeTrue()
-        ->and($this->access()->allows($owner, 'precificacao.simulador.view'))->toBeFalse()
-        ->and($this->access()->allows($owner, 'operacao.agenda.view'))->toBeFalse();
+    expect($this->access()->allows($owner, 'operacao.agendamentos.view'))->toBeTrue()
+        ->and($this->access()->allows($owner, 'precificacao.tabela.view'))->toBeFalse();
 });
 
 it('não grava o token do convite em claro', function () {
@@ -136,16 +135,16 @@ it('recusa módulo ou funcionalidade inexistente', function () {
 
 it('altera módulos só do cliente escolhido', function () {
     [$a, $b] = [$this->tenant('alfa'), $this->tenant('beta')];
-    $this->enable($b, 'operacao', ['agenda']);
+    $this->enableOperacao($b, 'mychelle');
     [$ua, $ub] = [$this->member($a, 'tenant_owner'), $this->member($b, 'tenant_owner')];
     ($this->enter)();
-    $this->put(PLATFORM."/clientes/{$a->public_id}/modulos", ['modules' => ['operacao'], 'features' => ['operacao.agenda']])->assertSessionHasNoErrors();
+    $this->put(PLATFORM."/clientes/{$a->public_id}/modulos", ['modules' => ['operacao'], 'features' => ['operacao.painel']])->assertSessionHasNoErrors();
     $this->put(PLATFORM."/clientes/{$a->public_id}/modulos", [])->assertSessionHasNoErrors();
 
     $this->context()->set($a);
-    expect($this->access()->allows($ua, 'operacao.agenda.view'))->toBeFalse();
+    expect($this->access()->allows($ua, 'operacao.agendamentos.view'))->toBeFalse();
     $this->context()->set($b);
-    expect($this->access()->allows($ub, 'operacao.agenda.view'))->toBeTrue();
+    expect($this->access()->allows($ub, 'operacao.agendamentos.view'))->toBeTrue();
 });
 
 it('detalhe mostra só as pessoas do cliente', function () {
@@ -259,6 +258,6 @@ it('o middleware da plataforma recusa host de cliente mesmo sem restrição de d
 it('não grava funcionalidade ligada com o módulo desligado', function () {
     $a = $this->tenant('alfa');
     ($this->enter)();
-    $this->put(PLATFORM."/clientes/{$a->public_id}/modulos", ['features' => ['operacao.agenda']])->assertSessionHasNoErrors();
+    $this->put(PLATFORM."/clientes/{$a->public_id}/modulos", ['features' => ['operacao.painel']])->assertSessionHasNoErrors();
     $this->assertDatabaseMissing('tenant_features', ['tenant_id' => $a->id, 'enabled' => true]);
 });

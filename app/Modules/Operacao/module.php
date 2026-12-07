@@ -1,51 +1,49 @@
 <?php
 
-// available=false: previsto a partir do legado, ainda não construído; o painel não deixa liberar.
+use App\Modules\Operacao\Legado\Telas;
+use App\Modules\Operacao\Pinhabel\Legado\Telas as TelasPinhabel;
+
+// Operação (ADR 0018): um módulo só, com as cópias da produção de cada clínica como linhas de submódulos.
+// Linha Mychelle (ADR 0012) em /operacao; linha Pinhabel (ADR 0015) na parte Pinhabel, em /operacao/pinhabel.
+// Cada card do hub é uma funcionalidade que a plataforma libera por cliente; a tela pede ainda a permissão do perfil.
+// Nenhuma tela é igual entre as linhas (comparação do OP10), por isso cada uma tem os próprios submódulos.
+// O Acompanhamento e a Pré-anamnese saíram daqui para módulos próprios (ADR 0019 e 0020).
 return [
     'slug' => 'operacao',
     'name' => 'Operação',
-    'version' => '0.4.0',
+    'version' => '2.0.0',
     'dependencies' => ['core'],
     'default_enabled' => false,
+    'parts' => [
+        // Rotas "operacao_pinhabel.*", views "operacao_pinhabel::" e configuração na plataforma com esse nome.
+        'operacao_pinhabel' => ['dir' => 'Pinhabel', 'url' => 'operacao/pinhabel', 'name' => 'Operação · Linha Pinhabel'],
+    ],
+    'groups' => [
+        'mychelle' => ['name' => 'Linha Mychelle', 'description' => 'Cópia da Operação da Dra. Mychelle: consultas, orçamentos, financeiro, exames e estoque.'],
+        'pinhabel' => ['name' => 'Linha Pinhabel', 'description' => 'Cópia da Operação da Clínica Pinhabel: cirurgias, vendas, injetáveis e financeiro.'],
+    ],
     'features' => [
-        'agenda' => ['name' => 'Agenda de consultas', 'default' => true],
-        'pacientes' => ['name' => 'Pacientes', 'default' => true, 'essential' => true],
-        'cadastros' => ['name' => 'Cadastros', 'default' => true, 'essential' => true],
-        'agenda_cirurgica' => ['name' => 'Agenda cirúrgica', 'available' => false],
-        'cirurgias' => ['name' => 'Fechamento de cirurgia', 'available' => false],
-        'vendas_produto' => ['name' => 'Venda de produto', 'available' => false],
-        'vendas_protocolo' => ['name' => 'Venda de protocolo', 'available' => false],
-        'injetaveis' => ['name' => 'Injetáveis', 'available' => false],
-        'estoque' => ['name' => 'Estoque', 'available' => false],
-        'financeiro' => ['name' => 'Entradas e saídas', 'available' => false],
-        'orcamentos' => ['name' => 'Orçamentos', 'available' => false],
-        'exames' => ['name' => 'Exames', 'available' => false],
-        'contratos' => ['name' => 'Contratos', 'available' => false],
-        'painel_central' => ['name' => 'Painel central', 'available' => false],
+        // Linha Mychelle: hub "Gestão Operacional", engrenagem e cadastros. Base dos cards da linha.
+        'painel' => ['name' => 'Painel da Operação · Mychelle', 'default' => false, 'essential' => true, 'group' => 'mychelle'],
+        ...Telas::funcionalidades(),
+
+        // Linha Pinhabel: hub "Gestão Operacional", engrenagem, auditoria e cadastros. Base dos cards da linha.
+        'pinhabel_painel' => ['name' => 'Painel da Operação · Pinhabel', 'default' => false, 'inherits' => 'operacao_pinhabel.painel', 'group' => 'pinhabel'],
+        ...TelasPinhabel::funcionalidades(),
     ],
     'permissions' => [
-        'operacao.agenda.view' => ['description' => 'Ver agenda', 'feature' => 'agenda'],
-        'operacao.agenda.create' => ['description' => 'Criar consultas', 'feature' => 'agenda'],
-        'operacao.agenda.update' => ['description' => 'Alterar consultas', 'feature' => 'agenda'],
-        'operacao.agenda.cancel' => ['description' => 'Cancelar consultas', 'feature' => 'agenda'],
-        'operacao.paciente.view' => ['description' => 'Ver pacientes', 'feature' => 'pacientes'],
-        'operacao.paciente.create' => ['description' => 'Cadastrar pacientes', 'feature' => 'pacientes'],
-        'operacao.paciente.update' => ['description' => 'Alterar pacientes', 'feature' => 'pacientes'],
-        'operacao.cadastro.view' => ['description' => 'Ver listas (profissionais, locais, tipos)', 'feature' => 'cadastros'],
-        'operacao.cadastro.create' => ['description' => 'Criar itens nas listas', 'feature' => 'cadastros'],
-        'operacao.cadastro.update' => ['description' => 'Alterar itens das listas', 'feature' => 'cadastros'],
-        'operacao.campo.view' => ['description' => 'Ver campos da agenda', 'feature' => 'agenda'],
-        'operacao.campo.create' => ['description' => 'Criar campos da agenda', 'feature' => 'agenda'],
-        'operacao.campo.update' => ['description' => 'Alterar campos da agenda', 'feature' => 'agenda'],
-        'operacao.campo.delete' => ['description' => 'Excluir campos da agenda', 'feature' => 'agenda', 'super_only' => true],
-        'operacao.cirurgia.view' => ['description' => 'Ver cirurgias', 'feature' => 'cirurgias'],
-        'operacao.cirurgia.create' => ['description' => 'Cadastrar cirurgias', 'feature' => 'cirurgias'],
-        'operacao.cirurgia.approve' => ['description' => 'Aprovar cirurgias', 'feature' => 'cirurgias'],
-        'operacao.financeiro.view' => ['description' => 'Ver financeiro', 'feature' => 'financeiro'],
-        'operacao.financeiro.edit' => ['description' => 'Editar financeiro', 'feature' => 'financeiro'],
-        'operacao.estoque.view' => ['description' => 'Ver estoque', 'feature' => 'estoque'],
-        'operacao.estoque.edit' => ['description' => 'Editar estoque', 'feature' => 'estoque'],
-        'operacao.contrato.view' => ['description' => 'Ver contratos', 'feature' => 'contratos'],
-        'operacao.contrato.manage' => ['description' => 'Gerenciar contratos', 'feature' => 'contratos'],
+        // Linha Mychelle: uma permissão por tela (Op.TELAS do legado), a engrenagem e as saídas dos sócios.
+        ...Telas::permissoesDoManifesto(),
+        'operacao.configuracoes.manage' => ['description' => 'Painel: Configurações (engrenagem)', 'feature' => 'painel'],
+        'operacao.saidas_socios.view' => ['description' => 'Painel: ver saídas dos sócios (distribuição de lucros)', 'feature' => 'saidas'],
+
+        // Linha Pinhabel: uma permissão por card e sub-card do hub (chaves do legado) e a engrenagem.
+        ...TelasPinhabel::permissoesDoManifesto(),
+        'operacao.pinhabel_configuracoes.manage' => ['description' => 'Painel Pinhabel: Configurações (engrenagem) e Auditoria', 'feature' => 'pinhabel_painel'],
+    ],
+    // Antes do ADR 0018 a Pinhabel era o módulo operacao_pinhabel: os perfis levam as permissões para os nomes novos.
+    'renamed' => [
+        ...TelasPinhabel::renomeadas(),
+        'operacao_pinhabel.configuracoes.manage' => 'operacao.pinhabel_configuracoes.manage',
     ],
 ];

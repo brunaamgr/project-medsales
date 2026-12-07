@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Registro de Aplicações · Clínica Pinhabel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/form-style.css?v=3">
+<script src="data/catalogo.js?v=1"></script>
+<script src="shared/operacao.js?v=31"></script>
+<script src="shared/date-picker.js?v=3"></script>
+<script src="shared/time-picker.js?v=1"></script>
+<style>
+:root, html, body { color-scheme: light !important; }
+/* Abas: Registro de Aplicações · Venda de Injetáveis */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--card-border);margin-bottom:18px;flex-wrap:wrap}
+.tab-btn{padding:11px 18px;border:none;background:transparent;color:var(--muted);font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .12s}
+.tab-btn:hover{color:#1e293b}
+.tab-btn.active{color:#1e293b;border-bottom-color:var(--gold);font-weight:600}
+.aba{display:none}
+.aba.active{display:block}
+select, .filter-select { color-scheme: light !important; background-color: #ffffff !important; color: #1e293b !important; }
+select option, select optgroup { background-color: #ffffff !important; color: #1e293b !important; }
+/* Ícone de relógio no topbar (mesmo padrão dos outros forms) */
+.btn-historico-icone{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.06);color:var(--gold);border:1px solid var(--card-border);text-decoration:none;cursor:pointer;transition:all .15s}
+.btn-historico-icone:hover{background:var(--gold);color:var(--darker);border-color:var(--gold);transform:scale(1.05)}
+.btn-historico-icone svg{width:18px;height:18px}
+.fifo-box{background:rgba(37,99,235,.06);border:1px solid rgba(37,99,235,.2);border-radius:10px;padding:12px 14px;font-size:13px;color:#1e293b;margin-bottom:16px;line-height:1.5}
+.fifo-box strong{color:var(--gold)}
+.fifo-box.sem{background:rgba(231,76,60,.06);border-color:rgba(231,76,60,.25)}
+.fifo-box.sem a{color:var(--gold);font-weight:600}
+/* Card de monitoramento de temperatura (cold chain 2–8ºC) — pequeno e clean */
+.temp-card{margin-bottom:18px;display:flex;flex-direction:column;gap:8px}
+.temp-item{display:flex;align-items:center;gap:14px;background:var(--dark-2,#fff);border:1px solid var(--card-border);border-radius:14px;padding:13px 16px}
+.temp-item .ico{width:38px;height:38px;border-radius:10px;background:rgba(37,99,235,.08);color:var(--gold);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.temp-item .ico svg{width:20px;height:20px}
+.temp-item .info{flex:1;min-width:0}
+.temp-item .nome{font-weight:700;color:#1e293b;font-size:15px;line-height:1.2}
+.temp-item .status{font-size:12.5px;color:var(--muted);margin-top:2px}
+.temp-item .status b.ok{color:#16a34a}
+.temp-item .status b.fora{color:var(--danger)}
+.temp-item .acoes{display:flex;gap:8px;flex-shrink:0}
+.temp-btn{background:transparent;border:1px solid var(--card-border);color:#475569;border-radius:8px;padding:8px 13px;font-family:inherit;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;transition:all .12s;white-space:nowrap}
+.temp-btn:hover{border-color:var(--gold);color:var(--gold)}
+.temp-alerta{font-size:12px;margin-top:6px}
+.temp-alerta.ok{color:#16a34a}
+.temp-alerta.fora{color:var(--danger)}
+.temp-linha{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(148,163,184,.18);font-size:13px}
+.temp-linha .quando{color:var(--muted);font-size:12px}
+.temp-linha .valor{font-weight:700;font-variant-numeric:tabular-nums}
+.temp-linha .valor.ok{color:#16a34a}
+.temp-linha .valor.fora{color:var(--danger)}
+@media(max-width:560px){.temp-item{flex-wrap:wrap}.temp-item .acoes{width:100%;justify-content:flex-end}}
+</style>
+  <!-- App icons / PWA (logo Clínica Pinhabel) -->
+  <link rel="icon" href="/icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pinhabel">
+</head>
+<body>
+
+<header class="topbar">
+  <a href="index.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title">
+    <strong>Injetáveis</strong>
+    <small>Aplicações e vendas · baixa no estoque</small>
+  </div>
+  <div class="topbar-op" style="display:flex;align-items:center;gap:14px">
+    <a id="clockEstoqueInjetaveis" class="btn-historico-icone" href="form-estoque-mounjaro.html" title="Estoque Injetáveis (gestão)" aria-label="Estoque Injetáveis" style="display:none">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <polyline points="12 6 12 12 16 14"/>
+      </svg>
+    </a>
+    <span>Logado: <strong id="opNome">—</strong></span>
+  </div>
+</header>
+
+<div class="container">
+  <div class="acesso-bloqueado" id="acessoBloqueado" style="display:none">
+    <h2>Acesso restrito</h2>
+    <p>Você precisa entrar pelo <a href="index.html">painel principal</a> primeiro.</p>
+  </div>
+
+  <div id="formWrap">
+    <div class="temp-card" id="tempCard"></div>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-aba="aplicacao">Registro de Aplicações</button>
+      <button type="button" class="tab-btn" data-aba="venda">Venda de Injetáveis</button>
+    </div>
+
+    <div class="aba active" id="aba-aplicacao">
+    <div class="card">
+      <form id="formMounjaro">
+        <div class="field">
+          <label for="paciente">Paciente *</label>
+          <input type="text" id="paciente" autocomplete="off" required placeholder="Comece a digitar o nome…">
+          <input type="hidden" id="pacienteSel">
+          <div class="paciente-badge" id="badgePaciente">
+            <span class="tick"></span>
+            <span id="badgeText"></span>
+            <button type="button" class="clear" id="clearPaciente" title="Limpar">×</button>
+          </div>
+          <button type="button" class="btn-novo-paciente" id="btnNovoPaciente">
+            <span class="plus"></span>
+            <span>Cadastrar como novo paciente</span>
+          </button>
+        </div>
+
+        <div class="field">
+          <label for="produto">Produto *</label>
+          <select id="produto" required><option value="">— selecionar —</option></select>
+        </div>
+
+        <div class="fifo-box" id="fifoBox" style="display:none"></div>
+
+        <div class="row-3">
+          <div class="field">
+            <label for="nDoses">Quantidade *</label>
+            <select id="nDoses" required>
+              <option value="2.5">2,5 mg</option>
+              <option value="5" selected>5 mg</option>
+              <option value="7.5">7,5 mg</option>
+              <option value="10">10 mg</option>
+              <option value="15">15 mg</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="loteSel">Lote</label>
+            <select id="loteSel"><option value="">Automático (vence primeiro)</option></select>
+          </div>
+          <div class="field">
+            <label for="dataAplicacao">Data *</label>
+            <input type="date" id="dataAplicacao" required>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="obs">Observações</label>
+          <input type="text" id="obs" placeholder="Opcional">
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn btn-secondary" onclick="location.href='index.html'">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSalvar">Registrar aplicação</button>
+        </div>
+      </form>
+    </div>
+    </div><!-- /aba-aplicacao -->
+
+    <div class="aba" id="aba-venda">
+      <div class="card">
+        <form id="formVenda">
+          <div class="field">
+            <label for="vPaciente">Paciente *</label>
+            <input type="text" id="vPaciente" autocomplete="off" required placeholder="Comece a digitar o nome…">
+          </div>
+
+          <div class="field">
+            <label for="vProduto">Produto *</label>
+            <select id="vProduto" required><option value="">— selecionar —</option></select>
+          </div>
+
+          <div class="field">
+            <label for="vLote">Lote *</label>
+            <select id="vLote" required><option value="">— selecionar —</option></select>
+          </div>
+
+          <div class="field">
+            <label for="vDose">Quantidade</label>
+            <select id="vDose" required><option value="">— selecione o lote primeiro —</option></select>
+            <div class="hint" id="vDoseHint" style="display:none"></div>
+          </div>
+
+          <div class="row-3">
+            <div class="field">
+              <label for="vCanetas">Quantidade *</label>
+              <input type="number" id="vCanetas" min="1" step="1" value="1" required>
+            </div>
+            <div class="field">
+              <label for="vValor">Valor total (R$) *</label>
+              <input type="number" id="vValor" min="0" step="0.01" required placeholder="Ex: 1200">
+            </div>
+            <div class="field">
+              <label for="vData">Data *</label>
+              <input type="date" id="vData" required>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Forma de pagamento *</label>
+            <div id="vPgto"></div>
+          </div>
+
+          <div class="field">
+            <label for="vObs">Observações</label>
+            <input type="text" id="vObs" placeholder="Opcional">
+          </div>
+
+          <div class="actions">
+            <button type="button" class="btn btn-secondary" onclick="location.href='index.html'">Cancelar</button>
+            <button type="submit" class="btn btn-primary" id="vBtnSalvar">Registrar venda</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="sucesso-tela" id="sucessoTela">
+    <div class="sucesso-icon"></div>
+    <div class="sucesso-titulo">Aplicação registrada</div>
+    <div class="sucesso-sub"><strong id="sucessoTxt" style="color:var(--white)">—</strong></div>
+    <div class="sucesso-actions">
+      <button class="btn btn-secondary" onclick="resetar()" style="max-width:240px">+ Registrar outra</button>
+      <button class="btn btn-primary" onclick="location.href='index.html'" style="max-width:240px">Voltar ao menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: cadastrar paciente inline -->
+<div class="modal-overlay" id="modalCadastro">
+  <div class="modal">
+    <h3>Cadastrar novo paciente</h3>
+    <p class="modal-sub">Esse nome ainda não está na base. Vamos cadastrar?</p>
+    <div class="field">
+      <label>Nome completo</label>
+      <input type="text" id="novoPacienteNome" data-titlecase>
+    </div>
+        <div class="field">
+          <label>Telefone</label>
+          <input type="tel" id="novoPacienteTelefone" placeholder="(00) 00000-0000">
+        </div>
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" id="btnCancelarCadastro">Cancelar</button>
+      <button type="button" class="btn btn-primary" id="btnConfirmarCadastro">Cadastrar e usar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: registrar temperatura -->
+<div class="modal-overlay" id="mTempReg">
+  <div class="modal">
+    <h3>Registrar temperatura</h3>
+    <p class="modal-sub" id="tempRegSub">Registro de temperatura · faixa 2–8ºC</p>
+    <div class="field">
+      <label for="tempValor">Temperatura (ºC) *</label>
+      <input type="number" id="tempValor" step="0.1" inputmode="decimal" placeholder="Ex: 5">
+      <div class="temp-alerta" id="tempAlerta" style="display:none"></div>
+    </div>
+    <div class="row-2">
+      <div class="field"><label for="tempData">Data</label><input type="date" id="tempData"></div>
+      <div class="field"><label for="tempHora">Hora</label><input type="time" id="tempHora" data-tp></div>
+    </div>
+    <div class="field"><label for="tempObs">Observações</label><input type="text" id="tempObs" placeholder="Opcional"></div>
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" id="tempRegCancelar">Cancelar</button>
+      <button type="button" class="btn btn-primary" id="tempRegSalvar">Registrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: histórico de temperatura -->
+<div class="modal-overlay" id="mTempHist">
+  <div class="modal" style="max-width:560px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <h3 style="margin:0">Histórico de temperatura</h3>
+      <div style="display:flex;gap:8px">
+        <button type="button" id="tempHistEdit" title="Editar registros (gestão)" aria-label="Editar registros" style="display:none;background:transparent;border:1px solid var(--card-border);color:var(--muted);width:34px;height:34px;border-radius:8px;align-items:center;justify-content:center;cursor:pointer;transition:all .15s">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>
+        </button>
+        <button type="button" id="tempHistPrint" title="Imprimir histórico" aria-label="Imprimir histórico" style="background:transparent;border:1px solid var(--card-border);color:var(--muted);width:34px;height:34px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        </button>
+      </div>
+    </div>
+    <p class="modal-sub" id="tempHistSub">Registro de temperatura</p>
+    <div id="tempHistLista" style="max-height:52vh;overflow-y:auto"></div>
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" id="tempHistFechar">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+window.__MOCK_HANDLERS__ = window.__MOCK_HANDLERS__ || {};
+window.__MOCK_HANDLERS__.listarPacientes = async function () {
+  return { pacientes: (window.__CATALOGO__ && window.__CATALOGO__.pacientes) || [] };
+};
+window.__MOCK_HANDLERS__.cadastrarPaciente = async function (dados) {
+  if (!window.__CATALOGO__) window.__CATALOGO__ = { pacientes: [] };
+  window.__CATALOGO__.pacientes.push(dados.nome);
+  return { ok: true, paciente: dados.nome, simulado: true };
+};
+window.__MOCK_HANDLERS__.listarProdutosMounjaro = async function () {
+  return { ok: true, itens: [{ id: 'MJ-MOCK', nome: 'Mounjaro', unidade_medida: 'mg', disponivel: 10, status: 'Ativo' }] };
+};
+window.__MOCK_HANDLERS__.listarLotesMounjaro = async function () {
+  return { ok: true, itens: [{ id: 'LT-MOCK', codigo: 'LT-MOCK', numero_lote: '8575', dose: '100 mg', data_validade: '2026-12-31', quantidade_disponivel: 100, situacao: 'Disponível' }] };
+};
+window.__MOCK_HANDLERS__.aplicarMounjaro = async function (dados) {
+  console.log('[MOCK] Aplicar Mounjaro:', dados);
+  return { ok: true, lotes_usados: [{ numero_lote: '8575', usado: dados.quantidade }], simulado: true };
+};
+window.__MOCK_HANDLERS__.vendaInjetavel = async function (dados) {
+  console.log('[MOCK] Venda injetável:', dados);
+  return { ok: true, canetas: dados.canetas, numero_lote: '8575', simulado: true };
+};
+window.__MOCK_HANDLERS__.listarTemperaturas = async function () {
+  return { ok: true, itens: [], simulado: true };
+};
+window.__MOCK_HANDLERS__.registrarTemperatura = async function (dados) {
+  console.log('[MOCK] Registrar temperatura:', dados);
+  return { ok: true, id: 'T-MOCK', dentro_faixa: true, simulado: true };
+};
+
+var op = Op.getOperadorAtual();
+if (!op.hash || !op.nome) {
+  document.getElementById('acessoBloqueado').style.display = 'block';
+  document.getElementById('formWrap').style.display = 'none';
+} else {
+  document.getElementById('opNome').textContent = op.nome;
+  // Reloginho de estoque: só com a sub-permissão 'estoque-injetaveis'.
+  var clkE = document.getElementById('clockEstoqueInjetaveis');
+  if (clkE && Op.temPermissao(op, 'estoque-injetaveis')) clkE.style.display = 'inline-flex';
+  // Lápis de edição do histórico de temperatura: só pra gestão total.
+  // No banco as três operadoras têm admin=true, então o filtro não é 'admin':
+  // a gestora (Patricia Pinhabel) é a única SEM consultora vinculada; as demais
+  // (Luana, Patricia) são consultoras. O backend confere o mesmo sinal no banco.
+  var ehGestora = !!op && (!op.consultora || String(op.consultora).trim() === '');
+  var edtT = document.getElementById('tempHistEdit');
+  if (edtT && ehGestora) edtT.style.display = 'inline-flex';
+  carregarTemperaturas();
+}
+
+document.getElementById('dataAplicacao').value = Op.hoje();
+
+// ── Monitoramento de temperatura (cold chain 2–8ºC) ─────────────────────────
+// Lista de equipamentos monitorados. Pra adicionar outra geladeira/freezer,
+// basta incluir aqui { nome, min, max }.
+var TEMP_EQUIPAMENTOS = [{ nome: 'Registro de temperatura', min: 2, max: 8, legado: 'Geladeira principal' }];
+// Casa a leitura com o equipamento — inclui o nome antigo ('Geladeira principal')
+// pra não perder as leituras já gravadas antes da renomeação.
+function ehDoEquip(l, eq) { return l.local === eq.nome || (eq.legado && l.local === eq.legado); }
+var TEMP_LEITURAS = [];
+var TEMP_EQ_ATUAL = null;
+
+function _mk(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+function fmtTemp(v) { return (Math.round(Number(v) * 10) / 10).toString().replace('.', ',') + 'ºC'; }
+function fmtDataBRt(iso) { if (!iso) return '—'; var p = String(iso).slice(0, 10).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : iso; }
+function iconTermo() {
+  var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '2'); svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
+  var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  p.setAttribute('d', 'M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z');
+  svg.appendChild(p); return svg;
+}
+
+async function carregarTemperaturas() {
+  try {
+    var r = await Op.callApi('listarTemperaturas', {});
+    TEMP_LEITURAS = (r && r.itens) || [];
+  } catch (e) { TEMP_LEITURAS = []; }
+  renderTempCards();
+}
+function renderTempCards() {
+  var wrap = document.getElementById('tempCard');
+  while (wrap.firstChild) wrap.removeChild(wrap.firstChild);
+  var hoje = Op.hoje();
+  TEMP_EQUIPAMENTOS.forEach(function (eq) {
+    var doDia = TEMP_LEITURAS.filter(function (l) { return ehDoEquip(l, eq) && l.data === hoje; });
+    var ult = doDia[0]; // já vem ordenado por data/created desc
+    var item = _mk('div', 'temp-item');
+    var ico = _mk('div', 'ico'); ico.appendChild(iconTermo()); item.appendChild(ico);
+    var info = _mk('div', 'info');
+    info.appendChild(_mk('div', 'nome', eq.nome));
+    var status = _mk('div', 'status');
+    status.appendChild(document.createTextNode('faixa ' + eq.min + '–' + eq.max + 'ºC · '));
+    if (ult) {
+      var dentro = ult.temperatura >= eq.min && ult.temperatura <= eq.max;
+      var b = _mk('b', dentro ? 'ok' : 'fora', 'hoje ' + fmtTemp(ult.temperatura) + (dentro ? ' ✓' : ' ⚠ fora'));
+      status.appendChild(b);
+    } else {
+      status.appendChild(_mk('span', '', 'sem registro hoje'));
+    }
+    info.appendChild(status);
+    item.appendChild(info);
+    var acoes = _mk('div', 'acoes');
+    var bReg = _mk('button', 'temp-btn', 'Registrar'); bReg.type = 'button';
+    bReg.addEventListener('click', (function (e) { return function () { abrirTempReg(e); }; })(eq));
+    var bHist = _mk('button', 'temp-btn', 'Histórico'); bHist.type = 'button';
+    bHist.addEventListener('click', (function (e) { return function () { abrirTempHist(e); }; })(eq));
+    acoes.appendChild(bReg); acoes.appendChild(bHist);
+    item.appendChild(acoes);
+    wrap.appendChild(item);
+  });
+}
+
+function nowHHMM() { var d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+function abrirTempReg(eq) {
+  TEMP_EQ_ATUAL = eq;
+  _tempEditId = null;   // registro novo (não edição)
+  document.querySelector('#mTempReg h3').textContent = 'Registrar temperatura';
+  document.getElementById('tempRegSalvar').textContent = 'Registrar';
+  document.getElementById('tempRegSub').textContent = eq.nome + ' · faixa ' + eq.min + '–' + eq.max + 'ºC';
+  document.getElementById('tempValor').value = '';
+  document.getElementById('tempData').value = Op.hoje();
+  document.getElementById('tempHora').value = nowHHMM();
+  document.getElementById('tempObs').value = '';
+  // Reflete os valores pré-preenchidos nos seletores custom (data e hora navy):
+  // setar .value por código não dispara 'change', então os rótulos ficariam vazios.
+  ['tempData', 'tempHora'].forEach(function (id) {
+    try { document.getElementById(id).dispatchEvent(new Event('change')); } catch (e) {}
+  });
+  document.getElementById('tempAlerta').style.display = 'none';
+  document.getElementById('mTempReg').classList.add('show');
+  setTimeout(function () { document.getElementById('tempValor').focus(); }, 30);
+}
+function checarFaixaTemp() {
+  var eq = TEMP_EQ_ATUAL; if (!eq) return;
+  var v = document.getElementById('tempValor').value;
+  var al = document.getElementById('tempAlerta');
+  if (v === '' || isNaN(Number(v))) { al.style.display = 'none'; return; }
+  var n = Number(v);
+  if (n >= eq.min && n <= eq.max) { al.className = 'temp-alerta ok'; al.textContent = '✓ Dentro da faixa (' + eq.min + '–' + eq.max + 'ºC)'; }
+  else { al.className = 'temp-alerta fora'; al.textContent = '⚠ Fora da faixa (' + eq.min + '–' + eq.max + 'ºC) — verifique a geladeira'; }
+  al.style.display = 'block';
+}
+document.getElementById('tempValor').addEventListener('input', checarFaixaTemp);
+document.getElementById('tempRegCancelar').addEventListener('click', function () { document.getElementById('mTempReg').classList.remove('show'); });
+document.getElementById('tempRegSalvar').addEventListener('click', async function () {
+  var eq = TEMP_EQ_ATUAL; if (!eq) return;
+  var v = document.getElementById('tempValor').value;
+  if (v === '' || isNaN(Number(v))) { Op.toast('Informe a temperatura', 'erro'); return; }
+  var btn = this; btn.disabled = true;
+  var editando = !!_tempEditId;
+  try {
+    var payload = {
+      local: eq.nome, temperatura: Number(v), faixa_min: eq.min, faixa_max: eq.max,
+      data: document.getElementById('tempData').value || Op.hoje(),
+      hora: document.getElementById('tempHora').value || nowHHMM(),
+      observacoes: document.getElementById('tempObs').value.trim(),
+    };
+    if (editando) payload.id = _tempEditId;
+    var r = await Op.callApi(editando ? 'atualizarTemperatura' : 'registrarTemperatura', payload);
+    if (r && r.erro) throw new Error(r.erro);
+    Op.toast(editando ? 'Registro corrigido' : (r && r.dentro_faixa === false ? 'Registrado · fora da faixa!' : 'Temperatura registrada'), r && r.dentro_faixa === false ? 'aviso' : 'sucesso');
+    document.getElementById('mTempReg').classList.remove('show');
+    _tempEditId = null;
+    await carregarTemperaturas();
+    if (editando && _tempHistEq) abrirTempHist(_tempHistEq);   // volta pro histórico atualizado
+  } catch (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); }
+  finally { btn.disabled = false; }
+});
+
+var _tempHistEq = null;
+var _tempEditMode = false;   // só a gestão liga (lápis); deixa as linhas editáveis
+var _tempEditId = null;      // id da leitura sendo corrigida (null = registro novo)
+function abrirTempHist(eq) {
+  _tempHistEq = eq;
+  document.getElementById('tempHistSub').textContent = _tempEditMode
+    ? 'Modo edição: clique num registro pra corrigir'
+    : eq.nome;
+  var lista = document.getElementById('tempHistLista');
+  while (lista.firstChild) lista.removeChild(lista.firstChild);
+  var leituras = TEMP_LEITURAS.filter(function (l) { return ehDoEquip(l, eq); });
+  if (!leituras.length) {
+    lista.appendChild(_mk('p', '', 'Sem leituras registradas ainda.')).style.cssText = 'color:var(--muted);font-style:italic;padding:14px 0';
+  } else {
+    leituras.forEach(function (l) {
+      var dentro = l.dentro_faixa;
+      var lin = _mk('div', 'temp-linha');
+      var quando = _mk('div');
+      quando.appendChild(_mk('div', '', fmtDataBRt(l.data) + (l.hora ? ' · ' + l.hora : '')));
+      var q2 = _mk('div', 'quando', (l.operador || '—')); quando.appendChild(q2);
+      lin.appendChild(quando);
+      lin.appendChild(_mk('div', 'valor ' + (dentro ? 'ok' : 'fora'), fmtTemp(l.temperatura) + (dentro ? '' : ' ⚠')));
+      if (_tempEditMode) {
+        lin.style.cursor = 'pointer';
+        lin.title = 'Clique pra corrigir este registro';
+        lin.addEventListener('click', (function (leit) { return function () { abrirTempEdit(leit); }; })(l));
+      }
+      lista.appendChild(lin);
+    });
+  }
+  document.getElementById('mTempHist').classList.add('show');
+}
+// Abre o modal de registro em modo EDIÇÃO, pré-preenchido com a leitura.
+function abrirTempEdit(l) {
+  var eq = _tempHistEq; if (!eq) return;
+  TEMP_EQ_ATUAL = eq;
+  _tempEditId = l.id;
+  document.querySelector('#mTempReg h3').textContent = 'Editar temperatura';
+  document.getElementById('tempRegSub').textContent = 'Corrigir leitura · ' + eq.nome;
+  document.getElementById('tempRegSalvar').textContent = 'Salvar';
+  document.getElementById('tempValor').value = l.temperatura;
+  document.getElementById('tempData').value = (l.data || '').slice(0, 10);
+  document.getElementById('tempHora').value = l.hora || '';
+  document.getElementById('tempObs').value = l.observacoes || '';
+  ['tempData', 'tempHora'].forEach(function (id) {
+    try { document.getElementById(id).dispatchEvent(new Event('change')); } catch (e) {}
+  });
+  checarFaixaTemp();
+  document.getElementById('mTempHist').classList.remove('show');
+  document.getElementById('mTempReg').classList.add('show');
+}
+document.getElementById('tempHistFechar').addEventListener('click', function () { document.getElementById('mTempHist').classList.remove('show'); _resetTempEdit(); });
+function _resetTempEdit() {
+  _tempEditMode = false;
+  var b = document.getElementById('tempHistEdit');
+  if (b) { b.style.background = 'transparent'; b.style.color = 'var(--muted)'; b.style.borderColor = 'var(--card-border)'; }
+}
+(function () {
+  var b = document.getElementById('tempHistEdit');
+  if (!b) return;
+  b.addEventListener('click', function () {
+    _tempEditMode = !_tempEditMode;
+    b.style.background = _tempEditMode ? 'var(--gold)' : 'transparent';
+    b.style.color = _tempEditMode ? '#fff' : 'var(--muted)';
+    b.style.borderColor = _tempEditMode ? 'var(--gold)' : 'var(--card-border)';
+    if (_tempHistEq) abrirTempHist(_tempHistEq);
+  });
+})();
+
+// Imprime o histórico da geladeira aberta — abre uma janela limpa (montada via
+// DOM, sem document.write) e chama print().
+function imprimirTempHist() {
+  var eq = _tempHistEq || { nome: 'Geladeira', min: 2, max: 8 };
+  var leituras = TEMP_LEITURAS.filter(function (l) { return ehDoEquip(l, eq); });
+  var d = new Date();
+  var pad = function (n) { return String(n).padStart(2, '0'); };
+  var agora = pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  var faixa = (eq.min != null ? eq.min : 2) + '–' + (eq.max != null ? eq.max : 8) + 'ºC';
+
+  var w = window.open('', '_blank');
+  if (!w) { Op.toast('Permita pop-ups para imprimir o histórico', 'erro'); return; }
+  var doc = w.document;
+  doc.title = 'Histórico de temperatura — ' + eq.nome;
+  var mk = function (tag, txt) { var e = doc.createElement(tag); if (txt != null) e.textContent = txt; return e; };
+
+  var style = doc.createElement('style');
+  style.textContent = 'body{font-family:Arial,Helvetica,sans-serif;color:#111;padding:26px}h1{font-size:18px;margin:0 0 2px}.sub{color:#555;font-size:12px;margin:0 0 16px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #ccc;padding:6px 9px;text-align:left}th{background:#f2f2f2}.fora{color:#b91c1c;font-weight:bold}@media print{@page{margin:14mm}}';
+  doc.head.appendChild(style);
+
+  doc.body.appendChild(mk('h1', 'Histórico de temperatura — ' + eq.nome));
+  var sub = mk('p', 'Clínica Pinhabel · Faixa ideal: ' + faixa + ' · ' + leituras.length + ' leitura(s) · Impresso em ' + agora);
+  sub.className = 'sub';
+  doc.body.appendChild(sub);
+
+  var table = doc.createElement('table');
+  var thead = doc.createElement('thead');
+  var trh = doc.createElement('tr');
+  ['Data', 'Hora', 'Registrado por', 'Temperatura', 'Status'].forEach(function (h) { trh.appendChild(mk('th', h)); });
+  thead.appendChild(trh); table.appendChild(thead);
+  var tbody = doc.createElement('tbody');
+  if (!leituras.length) {
+    var trv = doc.createElement('tr'); var tdv = mk('td', 'Sem leituras registradas.');
+    tdv.setAttribute('colspan', '5'); tdv.style.cssText = 'text-align:center;color:#888'; trv.appendChild(tdv); tbody.appendChild(trv);
+  } else {
+    leituras.forEach(function (l) {
+      var tr = doc.createElement('tr');
+      tr.appendChild(mk('td', fmtDataBRt(l.data)));
+      tr.appendChild(mk('td', l.hora || ''));
+      tr.appendChild(mk('td', l.operador || '—'));
+      tr.appendChild(mk('td', fmtTemp(l.temperatura)));
+      var tdSt = mk('td', l.dentro_faixa ? 'Dentro da faixa' : 'FORA da faixa');
+      if (!l.dentro_faixa) tdSt.className = 'fora';
+      tr.appendChild(tdSt);
+      tbody.appendChild(tr);
+    });
+  }
+  table.appendChild(tbody);
+  doc.body.appendChild(table);
+
+  w.focus();
+  setTimeout(function () { try { w.print(); } catch (e) {} }, 350);
+}
+document.getElementById('tempHistPrint').addEventListener('click', imprimirTempHist);
+
+// ── Produtos + lotes (FIFO) ─────────────────────────────────────────────────
+var selProduto = document.getElementById('produto');
+var selLote = document.getElementById('loteSel');
+var fifoBox = document.getElementById('fifoBox');
+var btnSalvarRef = document.getElementById('btnSalvar');
+var LOTES_MJ = [];  // lotes do produto atual (pra caixinha refletir a escolha)
+
+function fmtDataBR(iso) { if (!iso) return '—'; var p = String(iso).slice(0, 10).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : iso; }
+function limparBox(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+
+async function carregarProdutosMj() {
+  try {
+    var r = await Op.callApi('listarProdutosMounjaro', {});
+    var itens = ((r && r.itens) || []).filter(function (p) { return p.status !== 'Inativo'; });
+    while (selProduto.options.length > 1) selProduto.remove(1);
+    itens.forEach(function (p) {
+      var o = document.createElement('option');
+      o.value = p.id; o.textContent = p.nome;
+      selProduto.appendChild(o);
+    });
+    if (itens.length === 1) { selProduto.value = itens[0].id; carregarLotesMj(itens[0].id); }
+  } catch (e) { /* fail-soft: backend acusa se faltar produto */ }
+}
+
+async function carregarLotesMj(produtoId) {
+  while (selLote.options.length > 1) selLote.remove(1);
+  fifoBox.style.display = 'none';
+  fifoBox.className = 'fifo-box';
+  LOTES_MJ = [];
+  if (!produtoId) return;
+  try {
+    var r = await Op.callApi('listarLotesMounjaro', { produto_id: produtoId, situacao: 'Disponível' });
+    var lotes = (r && r.itens) || [];
+    if (!lotes.length) {
+      fifoBox.className = 'fifo-box sem';
+      limparBox(fifoBox);
+      fifoBox.appendChild(document.createTextNode('Sem lote disponível para este produto. Registre uma entrada em '));
+      var a = document.createElement('a'); a.href = 'form-estoque-mounjaro.html'; a.textContent = 'Estoque Injetáveis';
+      fifoBox.appendChild(a); fifoBox.appendChild(document.createTextNode('.'));
+      fifoBox.style.display = 'block';
+      btnSalvarRef.disabled = true;
+      return;
+    }
+    btnSalvarRef.disabled = false;
+    LOTES_MJ = lotes;
+    lotes.forEach(function (l, i) {
+      var o = document.createElement('option');
+      o.value = l.id;
+      o.textContent = (l.numero_lote || l.codigo) + ' · vence ' + fmtDataBR(l.data_validade)
+        + ' · ' + l.quantidade_disponivel + ' mg' + (i === 0 ? ' (vence primeiro)' : '');
+      if (i === 0) o.selected = true;
+      selLote.appendChild(o);
+    });
+    renderFifoBox();  // mostra o lote selecionado (default = o que vence primeiro)
+  } catch (e) { /* fail-soft */ }
+}
+
+// Atualiza a caixinha azul conforme o lote SELECIONADO no seletor (ou o que
+// vence primeiro, quando está em "Automático"). Reflete a escolha de verdade.
+function renderFifoBox() {
+  if (!LOTES_MJ.length) { fifoBox.style.display = 'none'; return; }
+  var id = selLote.value;
+  var auto = !id;
+  var lote = auto ? LOTES_MJ[0]
+    : (LOTES_MJ.filter(function (l) { return String(l.id) === String(id); })[0] || LOTES_MJ[0]);
+  fifoBox.className = 'fifo-box';
+  limparBox(fifoBox);
+  fifoBox.appendChild(document.createTextNode('Sai do lote '));
+  var st = document.createElement('strong');
+  st.textContent = lote.numero_lote || lote.codigo;
+  fifoBox.appendChild(st);
+  var mgFrasco = parseFloat((String(lote.dose || '').replace(',', '.').match(/[\d.]+/) || [0])[0]) || 0;
+  var frascos = mgFrasco > 0 ? Math.floor(Number(lote.quantidade_disponivel) / mgFrasco) : 0;
+  fifoBox.appendChild(document.createTextNode(', vence ' + fmtDataBR(lote.data_validade)
+    + ', ' + lote.quantidade_disponivel + ' mg disponíveis'
+    + (frascos > 0 ? ' (' + frascos + (frascos === 1 ? ' frasco' : ' frascos') + ')' : '') + '.'
+    + (auto ? ' (o que vence primeiro, pode trocar abaixo)' : '')));
+  fifoBox.style.display = 'block';
+}
+selLote.addEventListener('change', renderFifoBox);
+selProduto.addEventListener('change', function () { carregarLotesMj(this.value); });
+carregarProdutosMj();
+
+var inputPaciente = document.getElementById('paciente');
+var hiddenPaciente = document.getElementById('pacienteSel');
+var badge = document.getElementById('badgePaciente');
+var badgeText = document.getElementById('badgeText');
+var btnNovo = document.getElementById('btnNovoPaciente');
+// Qual campo disparou o cadastro — o modal (compartilhado) usa isso pra saber
+// onde escrever o nome recém-cadastrado: 'aplicacao' (padrão) ou 'venda'.
+var pacienteAlvo = 'aplicacao';
+
+var ac = Op.setupPacienteAutocomplete({
+  input: inputPaciente,
+  hidden: hiddenPaciente,
+  onPick: function (paciente) {
+    var nome = typeof paciente === 'string' ? paciente : paciente.nome;
+    badgeText.textContent = nome;
+    badge.classList.add('show');
+    btnNovo.classList.remove('show');
+  },
+  onNotFound: function () { pacienteAlvo = 'aplicacao'; btnNovo.classList.add('show'); },
+});
+
+inputPaciente.addEventListener('input', function () {
+  if (!inputPaciente.value.trim()) { btnNovo.classList.remove('show'); badge.classList.remove('show'); }
+});
+document.getElementById('clearPaciente').addEventListener('click', function () {
+  inputPaciente.value = ''; hiddenPaciente.value = '';
+  badge.classList.remove('show'); btnNovo.classList.remove('show');
+  inputPaciente.focus();
+});
+btnNovo.addEventListener('click', function () {
+  pacienteAlvo = 'aplicacao';
+  document.getElementById('novoPacienteNome').value = inputPaciente.value.trim();
+  document.getElementById('modalCadastro').classList.add('show');
+});
+document.getElementById('btnCancelarCadastro').addEventListener('click', function () {
+  document.getElementById('modalCadastro').classList.remove('show');
+});
+document.getElementById('btnConfirmarCadastro').addEventListener('click', async function () {
+  var nome = document.getElementById('novoPacienteNome').value.trim();
+  var telefone = document.getElementById('novoPacienteTelefone').value.trim();
+  if (!nome || nome.length < 3) { Op.toast('Nome muito curto', 'erro'); return; }
+  var sim = await Op.checarDuplicata(nome);
+  if (sim.length > 0 && sim[0].score >= 0.92) {
+    if (!(await Op.confirmar({ titulo: 'Paciente parecido', mensagem: 'Já existe um paciente parecido: "' + sim[0].nome + '" (' + Math.round(sim[0].score * 100) + '%). Cadastrar mesmo assim?', textoConfirmar: 'Cadastrar mesmo assim', textoCancelar: 'Cancelar' }))) return;
+  }
+  var btn = this;
+  btn.disabled = true; btn.textContent = 'Cadastrando…';
+  try {
+    var res = await Op.callApi('cadastrarPaciente', { nome: nome, telefone: telefone });
+    if (res && res.ok) {
+      ac.refresh();  // invalida o cache compartilhado (vale pros dois autocompletes)
+      if (pacienteAlvo === 'venda') {
+        var vp = document.getElementById('vPaciente');
+        if (vp) vp.value = nome;
+      } else {
+        inputPaciente.value = nome; hiddenPaciente.value = nome;
+        badgeText.textContent = nome + ' (recém-cadastrado)';
+        badge.classList.add('show'); btnNovo.classList.remove('show');
+      }
+      document.getElementById('modalCadastro').classList.remove('show');
+      Op.toast('Paciente "' + nome + '" cadastrado', 'sucesso');
+    } else throw new Error(res.erro || 'falha');
+  } catch (err) { Op.toast('Erro: ' + err.message, 'erro'); }
+  finally { btn.disabled = false; btn.textContent = 'Cadastrar e usar'; }
+});
+
+document.getElementById('formMounjaro').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  if (!hiddenPaciente.value) { Op.toast('Selecione um paciente válido', 'erro'); inputPaciente.focus(); return; }
+  if (!selProduto.value) { Op.toast('Selecione o produto', 'erro'); return; }
+  var nDoses = Number(document.getElementById('nDoses').value) || 0;
+  if (nDoses <= 0) { Op.toast('Informe a quantidade de mg', 'erro'); return; }
+  var mgTxt = String(nDoses).replace('.', ',') + ' mg';
+  var dados = {
+    paciente: hiddenPaciente.value,
+    produto_id: selProduto.value,
+    lote_id: selLote.value || '',   // vazio = automático (FIFO no backend)
+    quantidade: nDoses,
+    data: document.getElementById('dataAplicacao').value,
+    observacoes: document.getElementById('obs').value.trim(),
+  };
+  var btn = document.getElementById('btnSalvar');
+  btn.disabled = true; btn.textContent = 'Registrando…';
+  try {
+    var res = await Op.callApi('aplicarMounjaro', dados);
+    if (res && res.erro) throw new Error(res.erro);
+    if (res && res.ok) {
+      var usados = (res.lotes_usados || []).map(function (u) { return u.numero_lote + ' (' + u.usado + ')'; }).join(', ');
+      document.getElementById('sucessoTxt').textContent =
+        dados.paciente + ' · ' + mgTxt + (usados ? ' · lote ' + usados : '');
+      document.getElementById('formWrap').style.display = 'none';
+      document.getElementById('sucessoTela').classList.add('show');
+      if (res.simulado) Op.toast('Registrado em modo offline', 'aviso');
+    } else throw new Error((res && res.erro) || 'falha');
+  } catch (err) {
+    Op.toast('Erro: ' + err.message, 'erro');
+    btn.disabled = false; btn.textContent = 'Registrar aplicação';
+  }
+});
+
+function resetar() {
+  document.getElementById('formMounjaro').reset();
+  inputPaciente.value = ''; hiddenPaciente.value = '';
+  badge.classList.remove('show'); btnNovo.classList.remove('show');
+  document.getElementById('dataAplicacao').value = Op.hoje();
+  document.getElementById('nDoses').value = '5';
+  document.getElementById('obs').value = '';
+  document.getElementById('sucessoTela').classList.remove('show');
+  document.getElementById('formWrap').style.display = 'block';
+  var btn = document.getElementById('btnSalvar');
+  btn.disabled = false; btn.textContent = 'Registrar aplicação';
+  carregarProdutosMj();  // recarrega produto/lote (saldo atualizado)
+  inputPaciente.focus();
+}
+// ══ ABAS + VENDA DE INJETÁVEIS ══════════════════════════════════════════════
+(function () {
+  var tabBtns = document.querySelectorAll('.tab-btn');
+  var vProduto = document.getElementById('vProduto');
+  var vLote = document.getElementById('vLote');
+  var vDose = document.getElementById('vDose');
+  var vDoseHint = document.getElementById('vDoseHint');
+  var vCanetas = document.getElementById('vCanetas');
+  var VENDA_LOTES = [];
+  var _vendaInit = false;
+  var _vPg = null;
+
+  function doseMg(d) { var m = String(d || '').replace(',', '.').match(/[\d.]+/); return m ? parseFloat(m[0]) : 0; }
+
+  tabBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var aba = b.getAttribute('data-aba');
+      tabBtns.forEach(function (x) { x.classList.toggle('active', x === b); });
+      document.querySelectorAll('.aba').forEach(function (x) { x.classList.toggle('active', x.id === 'aba-' + aba); });
+      if (aba === 'venda' && !_vendaInit) initVenda();
+    });
+  });
+
+  function initVenda() {
+    _vendaInit = true;
+    document.getElementById('vData').value = Op.hoje();
+    Op.setupPacienteAutocomplete({
+      input: document.getElementById('vPaciente'), hidden: null,
+      // mesma opção de cadastrar dos outros painéis: abre o modal compartilhado
+      // e marca o alvo pra o nome cair no campo da venda.
+      onNotFound: function () { pacienteAlvo = 'venda'; },
+    });
+    _vPg = Op.setupPagamentos(document.getElementById('vPgto'), {
+      getTotal: function () { return Number(document.getElementById('vValor').value) || 0; },
+    });
+    carregarVendaProdutos();
+  }
+
+  async function carregarVendaProdutos() {
+    try {
+      var r = await Op.callApi('listarProdutosMounjaro', {});
+      var itens = ((r && r.itens) || []).filter(function (p) { return p.status !== 'Inativo'; });
+      while (vProduto.options.length > 1) vProduto.remove(1);
+      itens.forEach(function (p) { var o = document.createElement('option'); o.value = p.id; o.textContent = p.nome; vProduto.appendChild(o); });
+      if (itens.length === 1) { vProduto.value = itens[0].id; carregarVendaLotes(itens[0].id); }
+    } catch (e) {}
+  }
+
+  // "3 unidades" / "1 unidade" — concorda o número com a palavra
+  function plural(n, sing, plur) { return n + ' ' + (Number(n) === 1 ? sing : plur); }
+
+  // quantas unidades INTEIRAS (canetas/frascos) sem uso esse registro ainda tem
+  function unidadesInteiras(l) {
+    var mg = doseMg(l.dose);
+    return mg > 0 ? Math.floor(Number(l.quantidade_disponivel) / mg) : 0;
+  }
+
+  async function carregarVendaLotes(produtoId) {
+    while (vLote.options.length > 1) vLote.remove(1);
+    limparDoses();
+    VENDA_LOTES = [];
+    if (!produtoId) return;
+    try {
+      var r = await Op.callApi('listarLotesMounjaro', { produto_id: produtoId, situacao: 'Disponível' });
+      VENDA_LOTES = (r && r.itens) || [];
+      // agrupa por número do lote; total de unidades = soma das unidades inteiras dos registros
+      var grupos = {};
+      var ordem = [];
+      VENDA_LOTES.forEach(function (l) {
+        var un = unidadesInteiras(l);
+        if (un < 1) return;                       // só entra o que tem unidade sem uso
+        var cod = l.numero_lote || '(sem lote)';
+        if (!grupos[cod]) { grupos[cod] = { un: 0, validade: l.data_validade }; ordem.push(cod); }
+        grupos[cod].un += un;
+        if (l.data_validade && (!grupos[cod].validade || l.data_validade < grupos[cod].validade)) grupos[cod].validade = l.data_validade;
+      });
+      ordem.forEach(function (cod) {
+        var g = grupos[cod];
+        var o = document.createElement('option');
+        o.value = cod;
+        o.textContent = cod + (g.validade ? ' · vence ' + fmtDataBR(g.validade) : '') + ' · ' + g.un + ' unid.';
+        vLote.appendChild(o);
+      });
+    } catch (e) {}
+  }
+
+  function limparDoses() {
+    while (vDose.options.length > 1) vDose.remove(1);
+    vDose.options[0].textContent = '— selecione o lote primeiro —';
+    vDoseHint.style.display = 'none';
+  }
+
+  // ao escolher o lote, mostra as mg disponíveis (só unidades sem uso)
+  function preencherDoses() {
+    while (vDose.options.length > 1) vDose.remove(1);
+    vDoseHint.style.display = 'none';
+    var cod = vLote.value;
+    if (!cod) { vDose.options[0].textContent = '— selecione o lote primeiro —'; return; }
+    var rows = VENDA_LOTES.filter(function (l) { return (l.numero_lote || '(sem lote)') === cod && unidadesInteiras(l) >= 1; });
+    if (!rows.length) { vDose.options[0].textContent = '— sem unidades disponíveis —'; return; }
+    vDose.options[0].textContent = '— selecionar mg —';
+    rows.forEach(function (l) {
+      var un = unidadesInteiras(l);
+      var o = document.createElement('option');
+      o.value = l.id;                                    // cada mg aponta pro registro de lote específico
+      o.textContent = String(doseMg(l.dose)).replace('.', ',') + ' mg · disponível ' + plural(un, 'unidade', 'unidades');
+      vDose.appendChild(o);
+    });
+    if (rows.length === 1) { vDose.value = rows[0].id; atualizarVDoseHint(); }
+  }
+
+  function atualizarVDoseHint() {
+    var l = VENDA_LOTES.filter(function (x) { return String(x.id) === String(vDose.value); })[0];
+    if (!l) { vDoseHint.style.display = 'none'; return; }
+    var un = unidadesInteiras(l);
+    vDoseHint.style.display = 'block';
+    vDoseHint.style.color = 'var(--muted)';
+    vDoseHint.textContent = 'Dará baixa de ' + String(doseMg(l.dose)).replace('.', ',') + ' mg por unidade vendida · ' + plural(un, 'disponível', 'disponíveis');
+  }
+
+  vProduto.addEventListener('change', function () { carregarVendaLotes(this.value); });
+  vLote.addEventListener('change', preencherDoses);
+  vDose.addEventListener('change', atualizarVDoseHint);
+
+  document.getElementById('formVenda').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var paciente = document.getElementById('vPaciente').value.trim();
+    if (!paciente) { Op.toast('Informe o paciente/cliente', 'erro'); return; }
+    if (!vProduto.value) { Op.toast('Selecione o produto', 'erro'); return; }
+    if (!vLote.value) { Op.toast('Selecione o lote', 'erro'); return; }
+    if (!vDose.value) { Op.toast('Selecione a mg (unidade) que vai vender', 'erro'); return; }
+    var canetas = Number(vCanetas.value) || 0;
+    if (canetas < 1) { Op.toast('Informe a quantidade (unidades)', 'erro'); return; }
+    var loteSel = VENDA_LOTES.filter(function (x) { return String(x.id) === String(vDose.value); })[0];
+    if (loteSel && canetas > unidadesInteiras(loteSel)) {
+      Op.toast('Só há ' + plural(unidadesInteiras(loteSel), 'unidade disponível', 'unidades disponíveis') + ' dessa mg', 'erro'); return;
+    }
+    var valor = Number(document.getElementById('vValor').value) || 0;
+    if (valor <= 0) { Op.toast('Informe o valor', 'erro'); return; }
+    var pagamentos = _vPg.getPagamentos();
+    if (!pagamentos) return;
+    var dados = {
+      paciente: paciente,
+      produto_id: vProduto.value,
+      lote_id: vDose.value,
+      canetas: canetas,
+      valor: valor,
+      pagamentos: pagamentos,
+      data: document.getElementById('vData').value,
+      observacoes: document.getElementById('vObs').value.trim(),
+    };
+    var btn = document.getElementById('vBtnSalvar');
+    btn.disabled = true; btn.textContent = 'Registrando…';
+    try {
+      var res = await Op.callApi('vendaInjetavel', dados);
+      if (!res || res.erro) throw new Error((res && res.erro) || 'falha');
+      Op.toast('Venda registrada · baixa no estoque + receita lançada', 'sucesso');
+      document.getElementById('vValor').value = '';
+      document.getElementById('vObs').value = '';
+      document.getElementById('vPaciente').value = '';
+      if (_vPg && _vPg.reset) _vPg.reset();
+      carregarVendaLotes(vProduto.value);  // atualiza o saldo dos lotes
+    } catch (err) { Op.toast('Erro: ' + (err.message || err), 'erro'); }
+    finally { btn.disabled = false; btn.textContent = 'Registrar venda'; }
+  });
+})();
+
+if (window.Op && Op.aplicarTitleCaseNaPagina) Op.aplicarTitleCaseNaPagina();
+</script>
+</body>
+</html>

@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Resumo Financeiro · Clínica Pinhabel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/form-style.css?v=3">
+<script src="shared/operacao.js?v=31"></script>
+<script src="shared/date-picker.js?v=3"></script>
+<script src="shared/catalogo-despesas.js?v=3"></script>
+<style>
+:root, html, body { color-scheme: light !important; }
+select, input { color-scheme: light !important; background-color: #ffffff !important; color: #1e293b !important; }
+
+.container{max-width:1200px}
+.filtros{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:24px}
+.filtros .filtro{display:flex;flex-direction:column;gap:4px}
+.filtros .filtro label{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--gold);font-weight:600}
+.filtros .filtro input,.filtros .filtro select{padding:9px 12px;border-radius:8px;border:1px solid var(--card-border);background:#fff;color:#1e293b;font-family:inherit;font-size:13px;min-width:140px}
+.filtros .btn-limpar{background:transparent;border:1px solid var(--card-border);color:var(--text);border-radius:8px;padding:9px 14px;font-family:inherit;font-size:12px;cursor:pointer;height:38px}
+.filtros .btn-limpar:hover{border-color:var(--gold);color:var(--gold)}
+
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:28px}
+@media(max-width:820px){.kpis{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.kpis{grid-template-columns:1fr}}
+.kpi{background:#fff;border:1px solid var(--card-border);border-radius:14px;padding:20px 22px;box-shadow:0 2px 8px rgba(30,41,59,.04)}
+.kpi .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--gold);font-weight:700;margin-bottom:8px}
+.kpi .val{font-size:25px;font-weight:800;color:#1e293b;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi.fatur .val{color:#1e3a8a}
+.kpi.entradas .val{color:#2ecc71}
+.kpi.saidas .val{color:#e74c3c}
+.kpi.lucro .val{color:#1e3a8a}
+.kpi.lucro.negativo .val{color:#e74c3c}
+.kpi.retiradas .val{color:#7c3aed}
+.kpi.saldo .val{color:#2ecc71}
+.kpi.saldo.negativo .val{color:#e74c3c}
+.kpi .margem{font-size:13px;font-weight:600;color:var(--muted);margin-left:8px;vertical-align:middle;font-variant-numeric:tabular-nums}
+.kpi.lucro:not(.negativo) .margem{color:#2ecc71}
+.kpi.lucro.negativo .margem{color:#e74c3c}
+.kpi.retiradas .margem{color:#7c3aed}
+.kpi .sub{font-size:11.5px;color:var(--muted);margin-top:6px}
+
+.colunas{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:960px){.colunas{grid-template-columns:1fr}}
+.coluna{background:#fff;border:1px solid var(--card-border);border-radius:12px;overflow:hidden}
+.coluna-header{padding:14px 18px;background:rgba(37,99,235,.04);border-bottom:1px solid var(--card-border);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.coluna-header h3{font-size:14px;font-weight:700;color:#1e3a8a;letter-spacing:.04em;text-transform:uppercase}
+.coluna-header .contador{font-size:12px;color:var(--muted)}
+.coluna-filtro{display:flex;align-items:center;gap:8px;padding:10px 18px;border-bottom:1px solid var(--card-border);background:#fafbfc}
+.coluna-filtro label{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--gold);font-weight:600;white-space:nowrap}
+.coluna-filtro select{flex:1;padding:7px 10px;border-radius:6px;border:1px solid var(--card-border);background:#fff;color:#1e293b;font-family:inherit;font-size:13px;cursor:pointer}
+.coluna-filtro .soma-filtro{font-size:12px;color:#1e3a8a;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tabela-wrap{max-height:520px;overflow-y:auto}
+.tabela-wrap table{width:100%;border-collapse:collapse;font-size:13px}
+.tabela-wrap th{background:#f8fafc;padding:10px 12px;text-align:left;font-weight:600;color:var(--text);font-size:11px;text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid var(--card-border);position:sticky;top:0;z-index:1}
+.tabela-wrap td{padding:10px 12px;border-bottom:1px solid rgba(37,99,235,.06);color:#1e293b}
+.tabela-wrap tr:hover td{background:rgba(37,99,235,.03)}
+.col-data{white-space:nowrap;color:var(--muted);font-size:12px}
+.col-valor{text-align:right;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.empty-state{text-align:center;padding:32px 18px;color:var(--muted);font-style:italic}
+</style>
+  <!-- App icons / PWA (logo Clínica Pinhabel) -->
+  <link rel="icon" href="/icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pinhabel">
+</head>
+<body>
+
+<header class="topbar">
+  <a href="form-controle-pagamentos.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title">
+    <strong>Resumo Financeiro</strong>
+    <small>Painel Central · Entradas vs Saídas</small>
+  </div>
+  <div class="topbar-op">Logado: <strong id="opNome">—</strong></div>
+</header>
+
+<div class="container">
+  <div class="acesso-bloqueado" id="acessoBloqueado" style="display:none">
+    <h2>Acesso restrito</h2><p id="acessoMsg">Você precisa entrar pelo <a href="index.html">painel principal</a> primeiro.</p>
+  </div>
+
+  <div id="conteudo">
+    <div class="filtros">
+      <div class="filtro"><label for="fDe">De</label><input type="date" id="fDe"></div>
+      <div class="filtro"><label for="fAte">Até</label><input type="date" id="fAte"></div>
+      <div class="filtro"><label for="fMes">Mês fechado</label><input type="month" id="fMes"></div>
+      <button type="button" class="btn-limpar" id="fLimpar">Limpar</button>
+      <button type="button" class="btn-limpar" id="fAtualizar" style="background:var(--gold);color:#fff;border-color:var(--gold)">Atualizar</button>
+    </div>
+
+    <!-- 6 KPIs -->
+    <div class="kpis">
+      <div class="kpi fatur">
+        <div class="lbl">Faturamento</div>
+        <div class="val" id="kpiFatur">R$ 0,00</div>
+        <div class="sub">Vendas com data no período (bruto)</div>
+      </div>
+      <div class="kpi entradas">
+        <div class="lbl">Total de Entradas</div>
+        <div class="val" id="kpiEntradas">R$ 0,00</div>
+        <div class="sub">Recebido no período (regime de caixa)</div>
+      </div>
+      <div class="kpi saidas">
+        <div class="lbl">Total de Saídas</div>
+        <div class="val" id="kpiSaidas">R$ 0,00</div>
+        <div class="sub">Operacionais (exclui retiradas)</div>
+      </div>
+      <div class="kpi lucro" id="kpiLucroBox">
+        <div class="lbl">Lucro do período</div>
+        <div class="val"><span id="kpiLucro">R$ 0,00</span><span class="margem" id="kpiMargem"></span></div>
+        <div class="sub">Entradas − Saídas</div>
+      </div>
+      <div class="kpi retiradas" id="kpiRetBox">
+        <div class="lbl">Retiradas (sócios)</div>
+        <div class="val"><span id="kpiRet">R$ 0,00</span><span class="margem" id="kpiRetPct"></span></div>
+        <div class="sub">Distribuição de lucros etc.</div>
+      </div>
+      <div class="kpi saldo" id="kpiSaldoBox">
+        <div class="lbl">Saldo em caixa</div>
+        <div class="val" id="kpiSaldo">R$ 0,00</div>
+        <div class="sub">Acumulado até hoje (ignora o período)</div>
+      </div>
+    </div>
+
+    <!-- Detalhamento lado a lado -->
+    <div class="colunas">
+      <div class="coluna">
+        <div class="coluna-header"><h3>Entradas</h3><div class="contador" id="contEntradas">0</div></div>
+        <div class="coluna-filtro">
+          <label for="fTipoEntrada">Tipo:</label>
+          <select id="fTipoEntrada"><option value="">Todos</option><option value="Cirurgia">Cirurgia</option><option value="Consulta">Consulta</option><option value="Produto">Produto</option><option value="Protocolo">Protocolo</option></select>
+          <div class="soma-filtro" id="somaEntradas">R$ 0,00</div>
+        </div>
+        <div class="tabela-wrap">
+          <table>
+            <thead><tr><th class="col-data">Data</th><th>Paciente</th><th>Tipo</th><th class="col-valor">Valor</th></tr></thead>
+            <tbody id="tbEntradas"><tr><td colspan="4" class="empty-state">Selecione o período…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="coluna">
+        <div class="coluna-header"><h3>Saídas</h3><div class="contador" id="contSaidas">0</div></div>
+        <div class="coluna-filtro">
+          <label for="fCatSaida">Categoria:</label>
+          <select id="fCatSaida"><option value="">Todas</option></select>
+          <div class="soma-filtro" id="somaSaidas">R$ 0,00</div>
+        </div>
+        <div class="tabela-wrap">
+          <table>
+            <thead><tr><th class="col-data">Data</th><th>Beneficiário</th><th>Categoria</th><th class="col-valor">Valor</th></tr></thead>
+            <tbody id="tbSaidas"><tr><td colspan="4" class="empty-state">Selecione o período…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var op = Op.getOperadorAtual();
+var ehAdmin = Op.ehAdminSeguro(op);
+if (!op.hash || !op.nome) {
+  document.getElementById('acessoBloqueado').style.display = 'block';
+  document.getElementById('conteudo').style.display = 'none';
+} else if (!ehAdmin) {
+  document.getElementById('acessoMsg').textContent = 'O Resumo Financeiro é restrito à gestão. Volte ao painel principal.';
+  document.getElementById('acessoBloqueado').style.display = 'block';
+  document.getElementById('conteudo').style.display = 'none';
+} else {
+  document.getElementById('opNome').textContent = op.nome;
+}
+
+var _iso = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+var HOJE = _iso(new Date());
+
+// Default: mês vigente
+(function () {
+  var h = new Date();
+  document.getElementById('fDe').value = _iso(new Date(h.getFullYear(), h.getMonth(), 1));
+  document.getElementById('fAte').value = _iso(h);
+})();
+
+// "Mês fechado" = input type=month (seletor de mês navy). Default: mês vigente.
+(function () {
+  var h = new Date();
+  document.getElementById('fMes').value = h.getFullYear() + '-' + String(h.getMonth() + 1).padStart(2, '0');
+})();
+
+// Atualiza o rótulo do date-picker de um campo SEM disparar 'change' (evita loop
+// entre "Mês fechado" e De/Até, que são ligados).
+function _dpRefresh(id) { var el = document.getElementById(id); if (el && el._dpRefresh) el._dpRefresh(); }
+
+document.getElementById('fMes').addEventListener('change', function () {
+  var v = this.value; if (!v) return;
+  var p = v.split('-'); var ano = +p[0], mes = +p[1];
+  document.getElementById('fDe').value = ano + '-' + String(mes).padStart(2, '0') + '-01';
+  document.getElementById('fAte').value = _iso(new Date(ano, mes, 0));
+  _dpRefresh('fDe'); _dpRefresh('fAte');
+  recomputar();
+});
+['fDe', 'fAte'].forEach(function (id) {
+  document.getElementById(id).addEventListener('change', function () {
+    document.getElementById('fMes').value = ''; _dpRefresh('fMes'); recomputar();
+  });
+});
+document.getElementById('fLimpar').addEventListener('click', function () {
+  document.getElementById('fDe').value = ''; document.getElementById('fAte').value = ''; document.getElementById('fMes').value = '';
+  _dpRefresh('fDe'); _dpRefresh('fAte'); _dpRefresh('fMes');
+  recomputar();
+});
+document.getElementById('fAtualizar').addEventListener('click', carregar);
+
+function fmtDataBR(iso) { if (!iso) return '—'; var p = String(iso).slice(0, 10).split('-'); return p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : iso; }
+function setTbodyMsg(tbody, msg, colspan) {
+  while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+  var tr = document.createElement('tr'); var td = document.createElement('td');
+  td.colSpan = colspan; td.className = 'empty-state'; td.textContent = msg; tr.appendChild(td); tbody.appendChild(tr);
+}
+function noPeriodo(d, de, ate) { d = String(d || '').slice(0, 10); if (de && d < de) return false; if (ate && d > ate) return false; return true; }
+
+// Parcela k da entrada cai em mês+k (crédito: 1ª só daqui ~30 dias). À vista
+// (parcelas ≤ 1) cai na própria data. Espelha o Histórico de Entradas.
+function somarMeses(iso, k) {
+  var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return iso;
+  var dia = +m[3]; var base = new Date(+m[1], (+m[2] - 1) + k, 1);
+  var ult = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate();
+  return base.getFullYear() + '-' + String(base.getMonth() + 1).padStart(2, '0') + '-' + String(Math.min(dia, ult)).padStart(2, '0');
+}
+function parcelasDaEntrada(it) {
+  var n = Math.max(1, Math.round(Number(it.parcelas) || 1));
+  var total = Number(it.valor) || 0;
+  if (n <= 1) return [{ data: String(it.data || '').slice(0, 10), valor: total }];
+  var vp = total / n; var out = [];
+  for (var k = 1; k <= n; k++) out.push({ data: somarMeses(it.data, k), valor: vp });
+  return out;
+}
+
+var ENTRADAS = [], SAIDAS = [], NAO_OP = [];
+function ehNaoOp(cat) { return NAO_OP.indexOf(cat) >= 0; }
+
+async function carregar() {
+  var tbE = document.getElementById('tbEntradas'), tbS = document.getElementById('tbSaidas');
+  setTbodyMsg(tbE, 'Carregando…', 4); setTbodyMsg(tbS, 'Carregando…', 4);
+  try {
+    var r = await Promise.all([
+      Op.callApi('listarEntradas', {}),
+      Op.callApi('listarSaidas', {}),
+      Op.getCatalogoDespesas().then(function () { var m = Op.getCatalogoMeta(); return (m && m.nao_operacionais) || []; }).catch(function () { return []; }),
+    ]);
+    ENTRADAS = (r[0].itens || []).filter(function (it) { return String(it.status || '').toLowerCase() !== 'cancelada'; });
+    SAIDAS = (r[1].itens || []).filter(function (it) { return String(it.status || '').toLowerCase() !== 'cancelada'; });
+    NAO_OP = r[2] || [];
+    popularCategoriasSaida();
+    recomputar();
+  } catch (e) {
+    Op.toast('Erro: ' + e.message, 'erro');
+    setTbodyMsg(tbE, 'Erro ao carregar.', 4); setTbodyMsg(tbS, 'Erro ao carregar.', 4);
+  }
+}
+
+function recomputar() {
+  var de = document.getElementById('fDe').value, ate = document.getElementById('fAte').value;
+
+  // 1. Faturamento = entradas com DATA (lançamento) no período — valor bruto.
+  var fatur = ENTRADAS.filter(function (it) { return noPeriodo(it.data, de, ate); }).reduce(function (s, it) { return s + (Number(it.valor) || 0); }, 0);
+
+  // 2. Total de Entradas (caixa) = parcelas caindo no período.
+  var entradasCaixa = 0;
+  ENTRADAS.forEach(function (it) { parcelasDaEntrada(it).forEach(function (p) { if (noPeriodo(p.data, de, ate)) entradasCaixa += p.valor; }); });
+
+  // 3/5. Saídas operacionais × Retiradas (por data no período).
+  var saidasOp = 0, retiradas = 0;
+  SAIDAS.forEach(function (it) {
+    if (!noPeriodo(it.data, de, ate)) return;
+    if (ehNaoOp(it.categoria)) retiradas += (Number(it.valor) || 0); else saidasOp += (Number(it.valor) || 0);
+  });
+
+  // 4. Lucro + margem
+  var lucro = entradasCaixa - saidasOp;
+  var margem = entradasCaixa > 0 ? (lucro / entradasCaixa) * 100 : 0;
+
+  // 6. Saldo em caixa = acumulado ATÉ HOJE (ignora o período). Retiradas saem do caixa.
+  var entAteHoje = 0;
+  ENTRADAS.forEach(function (it) { parcelasDaEntrada(it).forEach(function (p) { if (p.data && p.data <= HOJE) entAteHoje += p.valor; }); });
+  var saiAteHoje = SAIDAS.reduce(function (s, it) { return s + ((String(it.data || '').slice(0, 10) <= HOJE) ? (Number(it.valor) || 0) : 0); }, 0);
+  var saldo = entAteHoje - saiAteHoje;
+
+  document.getElementById('kpiFatur').textContent = Op.fmtMoeda(fatur);
+  document.getElementById('kpiEntradas').textContent = Op.fmtMoeda(entradasCaixa);
+  document.getElementById('kpiSaidas').textContent = Op.fmtMoeda(saidasOp);
+  document.getElementById('kpiLucro').textContent = Op.fmtMoeda(lucro);
+  document.getElementById('kpiLucroBox').classList.toggle('negativo', lucro < 0);
+  document.getElementById('kpiMargem').textContent = entradasCaixa > 0 ? (margem.toFixed(1).replace('.', ',') + '%') : '';
+  document.getElementById('kpiRet').textContent = Op.fmtMoeda(retiradas);
+  document.getElementById('kpiRetPct').textContent = (lucro > 0 && retiradas > 0) ? (((retiradas / lucro) * 100).toFixed(0) + '% do lucro') : '';
+  document.getElementById('kpiSaldo').textContent = Op.fmtMoeda(saldo);
+  document.getElementById('kpiSaldoBox').classList.toggle('negativo', saldo < 0);
+
+  renderEntradas(de, ate);
+  renderSaidas(de, ate);
+}
+
+function popularCategoriasSaida() {
+  var sel = document.getElementById('fCatSaida'); var ant = sel.value; var cats = {};
+  SAIDAS.forEach(function (it) { var c = String(it.categoria || '').trim(); if (c) cats[c] = true; });
+  while (sel.firstChild) sel.removeChild(sel.firstChild);
+  sel.appendChild(new Option('Todas', ''));
+  Object.keys(cats).sort(function (a, b) { return a.localeCompare(b, 'pt-BR'); }).forEach(function (c) { sel.appendChild(new Option(c, c)); });
+  if (ant && cats[ant]) sel.value = ant;
+}
+
+function renderEntradas(de, ate) {
+  var tbody = document.getElementById('tbEntradas');
+  var tipo = document.getElementById('fTipoEntrada').value;
+  var itens = ENTRADAS.filter(function (it) {
+    if (!noPeriodo(it.data, de, ate)) return false;
+    if (tipo && String(it.tipo || '').toLowerCase() !== tipo.toLowerCase()) return false;
+    return true;
+  });
+  var soma = itens.reduce(function (s, it) { return s + (Number(it.valor) || 0); }, 0);
+  document.getElementById('contEntradas').textContent = itens.length + (itens.length === 1 ? ' item' : ' itens');
+  document.getElementById('somaEntradas').textContent = Op.fmtMoeda(soma);
+  while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+  if (!itens.length) { setTbodyMsg(tbody, 'Nenhuma entrada no período.', 4); return; }
+  itens.sort(function (a, b) { return (b.data || '').localeCompare(a.data || ''); }).forEach(function (it) {
+    var tr = document.createElement('tr');
+    var a = document.createElement('td'); a.className = 'col-data'; a.textContent = fmtDataBR(it.data); tr.appendChild(a);
+    var b = document.createElement('td'); b.textContent = it.paciente || '—'; tr.appendChild(b);
+    var c = document.createElement('td'); c.textContent = it.tipo_lancamento || it.tipo || '—'; tr.appendChild(c);
+    var d = document.createElement('td'); d.className = 'col-valor'; d.textContent = Op.fmtMoeda(it.valor); tr.appendChild(d);
+    tbody.appendChild(tr);
+  });
+}
+
+function renderSaidas(de, ate) {
+  var tbody = document.getElementById('tbSaidas');
+  var cat = document.getElementById('fCatSaida').value;
+  var itens = SAIDAS.filter(function (it) {
+    if (!noPeriodo(it.data, de, ate)) return false;
+    if (cat && String(it.categoria || '').trim() !== cat) return false;
+    return true;
+  });
+  var soma = itens.reduce(function (s, it) { return s + (Number(it.valor) || 0); }, 0);
+  document.getElementById('contSaidas').textContent = itens.length + (itens.length === 1 ? ' item' : ' itens');
+  document.getElementById('somaSaidas').textContent = Op.fmtMoeda(soma);
+  while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+  if (!itens.length) { setTbodyMsg(tbody, 'Nenhuma saída no período.', 4); return; }
+  itens.sort(function (a, b) { return (b.data || '').localeCompare(a.data || ''); }).forEach(function (it) {
+    var tr = document.createElement('tr');
+    var a = document.createElement('td'); a.className = 'col-data'; a.textContent = fmtDataBR(it.data); tr.appendChild(a);
+    var b = document.createElement('td'); b.textContent = it.beneficiario || it.descricao || '—'; tr.appendChild(b);
+    var c = document.createElement('td'); c.textContent = it.categoria || it.subcategoria || '—'; tr.appendChild(c);
+    var d = document.createElement('td'); d.className = 'col-valor'; d.textContent = Op.fmtMoeda(it.valor); tr.appendChild(d);
+    tbody.appendChild(tr);
+  });
+}
+
+document.getElementById('fTipoEntrada').addEventListener('change', function () { recomputar(); });
+document.getElementById('fCatSaida').addEventListener('change', function () { recomputar(); });
+
+carregar();
+</script>
+</body>
+</html>

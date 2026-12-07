@@ -31,7 +31,23 @@ final class ModuleRegistry
                     throw new InvalidModuleManifest("Módulo {$manifest->slug}: dependência inválida ({$dependency}).");
                 }
             }
+
+            foreach ($manifest->features as $key => $feature) {
+                foreach ($feature['needs'] as $need) {
+                    if (! isset($this->manifests[(string) strstr($need, '.', true)]->features[$need])) {
+                        throw new InvalidModuleManifest("Funcionalidade {$key}: needs aponta para funcionalidade inexistente ({$need}).");
+                    }
+                }
+            }
         }
+    }
+
+    /** "Operação: Agendamentos · Mychelle", para dizer na plataforma o que uma funcionalidade exige de outro módulo. */
+    public function featureLabel(string $slug): string
+    {
+        $manifest = $this->get((string) strstr($slug, '.', true));
+
+        return $manifest->name.': '.($manifest->features[$slug]['name'] ?? $slug);
     }
 
     /** @return array<string, ModuleManifest> */
@@ -44,6 +60,16 @@ final class ModuleRegistry
     public function business(): array
     {
         return array_diff_key($this->manifests, [self::CORE => true]);
+    }
+
+    /**
+     * O que a plataforma libera por cliente: módulos de negócio e o núcleo, se ele tiver funcionalidades.
+     *
+     * @return array<string, ModuleManifest>
+     */
+    public function releasable(): array
+    {
+        return array_filter($this->manifests, fn (ModuleManifest $m): bool => $m->slug !== self::CORE || $m->features !== []);
     }
 
     public function has(string $slug): bool

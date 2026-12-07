@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Histórico de Entradas · Clínica Pinhabel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/form-style.css?v=3">
+<script src="shared/operacao.js?v=32"></script>
+<script src="shared/date-picker.js?v=4"></script>
+<style>
+  .container{max-width:1100px}
+  /* Botão "Auditar inconsistências" — só admin enxerga */
+  .admin-only{display:none}
+  body.is-admin .admin-only{display:inline-flex}
+  .filtros{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:18px}
+  .filtros .filtro{display:flex;flex-direction:column;gap:4px}
+  .filtros .filtro label{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--gold);font-weight:600}
+  .filtros .filtro input,.filtros .filtro select{padding:9px 12px;border-radius:8px;border:1px solid var(--card-border);background:#fff;color:#1e293b;font-family:inherit;font-size:13px;min-width:140px}
+  .filtros .btn-limpar{background:transparent;border:1px solid var(--card-border);color:var(--text);border-radius:8px;padding:9px 14px;font-family:inherit;font-size:12px;cursor:pointer;height:38px}
+  .filtros .btn-limpar:hover{border-color:var(--gold);color:var(--gold)}
+  /* Dropdown customizado de Mês fechado (multi-select com checkboxes) */
+  .filtro-multi{position:relative}
+  .filtro-multi-btn{padding:9px 12px;border-radius:8px;border:1px solid var(--card-border);background:#fff;color:#1e293b;font-family:inherit;font-size:13px;min-width:180px;cursor:pointer;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px;height:38px;transition:border-color .12s}
+  .filtro-multi-btn:hover{border-color:var(--gold)}
+  .filtro-multi-btn[aria-expanded="true"]{border-color:var(--gold)}
+  .filtro-multi-btn .seta{color:var(--muted);font-size:9px;flex-shrink:0;transition:transform .15s}
+  .filtro-multi-btn[aria-expanded="true"] .seta{transform:rotate(180deg)}
+  .filtro-multi-drop{display:none;position:absolute;top:calc(100% + 4px);left:0;background:#fff;border:1px solid var(--card-border);border-radius:10px;box-shadow:0 8px 24px rgba(30,41,59,.10);min-width:220px;max-height:320px;overflow-y:auto;z-index:50;padding:6px 0}
+  .filtro-multi-drop.open{display:block}
+  /* `.filtros .filtro` prefix sobe a especificidade pra ganhar dos resets
+     `.filtros .filtro label{font-size:10px;...}` e
+     `.filtros .filtro input{padding:9px 12px;min-width:140px;...}` herdados */
+  .filtros .filtro .filtro-multi-item{display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;font-size:13px;color:#1e293b;user-select:none;transition:background .1s;text-transform:none;letter-spacing:normal;font-weight:400;margin:0;white-space:nowrap}
+  .filtros .filtro .filtro-multi-item span{flex:1;text-align:left}
+  .filtros .filtro .filtro-multi-item:hover{background:rgba(37,99,235,.06)}
+  /* RESET das regras genéricas de inputs: tira padding/min-width que faria o
+     checkbox virar uma caixa de 140px de largura */
+  .filtros .filtro .filtro-multi-item input[type="checkbox"]{cursor:pointer;width:14px;height:14px;accent-color:var(--gold);margin:0;flex-shrink:0;padding:0;min-width:0;border-radius:3px}
+  .filtros .filtro .filtro-multi-item.especial{border-bottom:1px solid var(--card-border);font-weight:600;color:var(--gold-dark);font-size:13px}
+  .acoes-cell{white-space:nowrap;text-align:center}
+  .btn-acao{background:transparent;border:1px solid var(--card-border);border-radius:6px;padding:6px 9px;cursor:pointer;font-size:13px;line-height:1;margin:0 2px;transition:all .12s;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}
+.btn-acao svg{display:block}
+.btn-acao:hover svg{stroke:var(--gold)}
+.btn-acao.danger:hover svg{stroke:var(--danger)}
+  .btn-acao:hover{background:var(--card-bg);border-color:var(--gold)}
+  .btn-acao.danger:hover{border-color:var(--danger);color:var(--danger)}
+  .row-cancelada{opacity:.55;text-decoration:line-through}
+  .badge-tipo{display:inline-block;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:600;background:rgba(37,99,235,.10);color:var(--gold)}
+  .badge-cancel{display:inline-block;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:700;background:rgba(231,76,60,.12);color:var(--danger)}
+  .badge-nf{display:inline-block;padding:3px 9px;border-radius:5px;font-size:11px;font-weight:600;background:rgba(148,163,184,.18);color:#64748b}
+  .badge-nf.ok{background:rgba(46,204,113,.14);color:#16a34a}
+  .badge-nf.pend{background:rgba(243,156,18,.15);color:#b7791f}
+  /* Toggle de visão: Faturamento (total no lançamento) × Fluxo de caixa (parcelas por mês) */
+  .visao-toggle{display:inline-flex;border:1px solid var(--card-border);border-radius:9px;overflow:hidden;background:#fff}
+  .visao-toggle button{border:0;background:transparent;padding:8px 16px;font-family:inherit;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;transition:all .12s;letter-spacing:.02em}
+  .visao-toggle button.ativo{background:#1e293b;color:#fff}
+  .visao-toggle button:not(.ativo):hover{color:var(--gold)}
+  .visao-hint{font-size:11.5px;color:var(--muted);margin-bottom:12px;line-height:1.4}
+  .parcela-tag{color:var(--gold);font-weight:600}
+  .valor-legenda{display:block;font-size:10.5px;color:var(--muted);font-weight:400;margin-top:1px}
+  /* Modais */
+  .modal-overlay{position:fixed;inset:0;background:rgba(30,58,138,.5);display:none;align-items:center;justify-content:center;z-index:200;padding:20px}
+  .modal-overlay.show{display:flex}
+  .modal{background:#fff;border:1px solid var(--gold-dark);border-radius:14px;padding:24px;max-width:520px;width:100%}
+  .modal h3{font-size:18px;color:#1e293b;font-weight:600;margin-bottom:6px}
+  .modal-sub{font-size:13px;color:var(--muted);margin-bottom:18px}
+  .modal .field{margin-bottom:12px}
+  .modal .field label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--gold);font-weight:600;margin-bottom:5px}
+  .modal .field input,.modal .field select{width:100%;padding:10px 12px;border:1px solid var(--card-border);border-radius:8px;font-family:inherit;font-size:14px;background:#fff;color:#1e293b}
+  .modal-row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  /* Override do dropdown de autocomplete dentro do modal — pra ficar no tema claro */
+  .modal .ac-box{background:#fff !important;border:1px solid var(--card-border) !important;box-shadow:0 8px 24px rgba(30,41,59,.15) !important}
+  .modal .ac-box > div{color:#1e293b !important}
+  .modal .ac-box > div:hover{background:rgba(37,99,235,.06) !important}
+  .modal .ac-box button{background:rgba(37,99,235,.08) !important;color:var(--gold-dark) !important;border-top-color:var(--card-border) !important}
+  .modal-actions{display:flex;gap:10px;margin-top:18px;justify-content:flex-end}
+  .modal-actions button{padding:10px 16px;border-radius:8px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;border:0;letter-spacing:.04em;text-transform:uppercase}
+  .modal-actions .btn-cancel{background:transparent;color:#1e293b;border:1px solid var(--card-border)}
+  .modal-actions .btn-primary{background:#1e293b;color:#fff}
+  .modal-actions .btn-danger{background:var(--danger);color:#fff}
+</style>
+<style>:root,html,body{color-scheme:light !important}select,select option{background:#fff !important;color:#1e293b !important}</style>
+  <!-- App icons / PWA (logo Clínica Pinhabel) -->
+  <link rel="icon" href="/icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pinhabel">
+</head>
+<body>
+
+<header class="topbar">
+  <a href="index.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title"><strong>Histórico de Entradas</strong><small>Financeiro · Controle de Entrada</small></div>
+  <div class="topbar-op">Logado: <strong id="opNome">—</strong></div>
+</header>
+
+<div class="container">
+  <div class="acesso-bloqueado" id="acessoBloqueado" style="display:none">
+    <h2>Acesso restrito</h2><p>Você precisa entrar pelo <a href="index.html">painel principal</a> primeiro.</p>
+  </div>
+  <div id="conteudo">
+    <div class="filtros">
+      <div class="filtro"><label for="fDe">De</label><input type="date" id="fDe"></div>
+      <div class="filtro"><label for="fAte">Até</label><input type="date" id="fAte"></div>
+      <div class="filtro filtro-multi">
+        <label>Mês fechado</label>
+        <button type="button" id="fMesBotao" class="filtro-multi-btn" aria-expanded="false"><span id="fMesLabel">— selecionar —</span><span class="seta">▼</span></button>
+        <div id="fMesDropdown" class="filtro-multi-drop">
+          <div id="fMesOpcoes"></div>
+        </div>
+        <!-- Select escondido — fonte de verdade, JS sincroniza com checkboxes -->
+        <select id="fMes" multiple style="display:none"><option value="ALL" selected>— Todos os meses —</option><option value="TODAY">— Diário (Hoje) —</option></select>
+      </div>
+      <div class="filtro"><label for="fTipo">Tipo</label><select id="fTipo"><option value="">Todos</option><option value="Cirurgia">Cirurgia</option><option value="Consulta">Consulta</option><option value="Produto">Produto</option><option value="Protocolo">Protocolo</option></select></div>
+      <div class="filtro" style="flex:1;min-width:200px"><label for="fPac">Paciente</label><input type="text" id="fPac" placeholder="Buscar por nome…"></div>
+      <button type="button" class="btn-limpar" id="fLimpar">Limpar</button>
+      <button type="button" class="btn-limpar admin-only" id="bAuditar" style="border-color:rgba(231,76,60,.3);color:#e74c3c">⚠ Auditar inconsistências</button>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px">
+      <div style="font-size:12px;color:var(--muted)" id="contador">0 entradas</div>
+      <div class="visao-toggle" role="tablist" aria-label="Visão">
+        <button type="button" id="btnFaturamento" class="ativo" aria-pressed="true">Faturamento</button>
+        <button type="button" id="btnFluxo" aria-pressed="false">Fluxo de caixa</button>
+      </div>
+    </div>
+    <div class="visao-hint" id="visaoHint">Cada lançamento aparece uma vez, com o valor total na data em que foi feito.</div>
+
+    <div class="card" style="padding:0">
+      <div class="tabela-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="col-data">Data</th>
+              <th>Paciente</th>
+              <th>Tipo</th>
+              <th>Forma</th>
+              <th class="col-valor">Valor</th>
+              <th>Status</th>
+              <th>Nota Fiscal</th>
+              <th class="acoes-cell">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"><tr><td colspan="8" class="empty-state">Carregando…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL AUDITAR INCONSISTÊNCIAS -->
+<div class="modal-overlay" id="mAuditar">
+  <div class="modal" style="max-width:780px;width:100%">
+    <h3>Auditar inconsistências</h3>
+    <p class="modal-sub">Entradas com problemas no vínculo (id_referencia). Corrigir agora evita divergência nos totais do Painel Central.</p>
+    <div id="auditarConteudo" style="max-height:60vh;overflow-y:auto;margin-top:10px;font-size:13px"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-cancel" data-fechar="mAuditar">Fechar</button>
+      <button type="button" class="btn-primary" id="bRecarregarAuditar">Recarregar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDITAR -->
+<div class="modal-overlay" id="mEdit">
+  <div class="modal">
+    <h3>Editar entrada</h3>
+    <p class="modal-sub" id="mEditSub">—</p>
+    <div class="modal-row-2">
+      <div class="field"><label>Data</label><input type="date" id="eData"></div>
+      <div class="field"><label>Valor (R$)</label><input type="number" id="eValor" min="0" step="0.01"></div>
+    </div>
+    <div class="modal-row-2">
+      <div class="field"><label>Forma de pagamento</label><select id="eForma"><option value="Pix Maquineta">Pix Maquineta</option><option value="Pix PJ">Pix PJ</option><option value="Crédito">Crédito</option><option value="Débito">Débito</option><option value="Dinheiro">Dinheiro</option><option value="Transferência">Transferência</option><option value="Boleto">Boleto</option></select></div>
+      <div class="field"><label>Nº de parcelas</label><input type="number" id="eParcelas" min="1" step="1" value="1"></div>
+    </div>
+    <div class="field">
+      <label>Origem (quem transferiu)</label>
+      <input type="text" id="eOrigem" autocomplete="off" placeholder="Nome de quem enviou o pagamento">
+    </div>
+    <div class="field">
+      <label>Paciente</label>
+      <input type="text" id="ePac" autocomplete="off" placeholder="Comece a digitar o nome…">
+      <input type="hidden" id="ePacSel">
+      <button type="button" id="bNovoPacEdit" style="display:none;margin-top:6px;font-size:12px;padding:6px 12px;background:transparent;border:1px solid rgba(37,99,235,.3);border-radius:6px;cursor:pointer;color:var(--gold);font-family:inherit">+ Cadastrar como novo paciente</button>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px">Selecione da lista ou cadastre — não dá pra digitar livremente (evita conflito de nomes).</div>
+    </div>
+    <!-- ID Referência escondido — preenchido automaticamente pelo sistema (não editável) -->
+    <input type="hidden" id="eIdRef">
+    <div class="field">
+      <label>Tipo de Lançamento</label>
+      <select id="eTipoLanc"><option value="">— selecionar —</option></select>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px">Ex: Reserva consulta, Total cirurgia, Produto. Vem da aba "Tipos de lançamentos" do Cadastros.</div>
+    </div>
+    <!-- Tipo (broad) — escondido. Preenchido automático a partir do Tipo de Lançamento. -->
+    <select id="eTipo" style="display:none"><option value=""></option><option value="Cirurgia">Cirurgia</option><option value="Consulta">Consulta</option><option value="Produto">Produto</option><option value="Protocolo">Protocolo</option></select>
+    <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;font-weight:700;margin:14px 0 8px">Nota Fiscal</div>
+    <div id="eEntrNFBloco"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-cancel" data-fechar="mEdit">Cancelar</button>
+      <button type="button" class="btn-primary" id="bEditSalvar">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CADASTRAR PACIENTE (acionado pelo "+ Cadastrar" dentro do mEdit) -->
+<div class="modal-overlay" id="modalCadastro">
+  <div class="modal">
+    <h3>Cadastrar novo paciente</h3>
+    <p class="modal-sub">Esse nome ainda não está na base. Vamos cadastrar?</p>
+    <div class="field"><label>Nome completo</label><input type="text" id="novoPacienteNome" data-titlecase></div>
+    <div class="field"><label>Telefone</label><input type="tel" id="novoPacienteTelefone" placeholder="(00) 00000-0000"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn-cancel" id="btnCancelarCadastro">Cancelar</button>
+      <button type="button" class="btn-primary" id="btnConfirmarCadastro">Cadastrar e usar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CANCELAR -->
+<div class="modal-overlay" id="mCancel">
+  <div class="modal">
+    <h3>Cancelar entrada?</h3>
+    <p class="modal-sub" id="mCancelSub">—</p>
+    <p style="font-size:13px;color:var(--text);margin-bottom:18px">A linha fica marcada como <strong>Cancelada</strong>. O sistema vai ignorar ela no Controle de Pagamentos (recalcula automaticamente). A linha NÃO é apagada — fica como histórico.</p>
+    <div class="modal-actions">
+      <button type="button" class="btn-cancel" data-fechar="mCancel">Não, voltar</button>
+      <button type="button" class="btn-danger" id="bCancelConfirmar">Sim, cancelar entrada</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var op = Op.getOperadorAtual();
+// Acesso pela sub-permissão 'historico-entradas' (gestão legada entra pela regra antiga).
+var podeVer = Op.temPermissao(op, 'historico-entradas');
+if (!op.hash || !op.nome || !podeVer) {
+  document.getElementById('acessoBloqueado').style.display = 'block';
+  document.getElementById('conteudo').style.display = 'none';
+} else {
+  document.getElementById('opNome').textContent = op.nome;
+  // Marca body.is-admin pra mostrar botão "Auditar" (gestão = admin OU sem consultora)
+  var ehAdmin = Op.ehAdminSeguro(op);
+  if (ehAdmin) document.body.classList.add('is-admin');
+}
+
+// Popula o select escondido "Mês fechado" + o dropdown visual de checkboxes.
+// Default: "Todos os meses" (marcado no HTML) — usuária prefere ver tudo e
+// filtrar quando precisar.
+var MESES_NOMES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+(function preencherSelectMes() {
+  var sel = document.getElementById('fMes');
+  var opcoesDiv = document.getElementById('fMesOpcoes');
+  var hoje = new Date();
+  // 1. Popula o <select> escondido (fonte de verdade pro restante do código)
+  for (var i = 0; i < 18; i++) {
+    var d = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1);
+    var ym = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2,'0');
+    var opt = document.createElement('option');
+    opt.value = ym;
+    opt.textContent = MESES_NOMES[d.getMonth()] + ' / ' + d.getFullYear();
+    sel.appendChild(opt);
+  }
+  // 2. Espelha como checkboxes visuais
+  function criarLinha(value, label, isSpecial) {
+    var lin = document.createElement('label');
+    lin.className = 'filtro-multi-item' + (isSpecial ? ' especial' : '');
+    var chk = document.createElement('input');
+    chk.type = 'checkbox';
+    chk.value = value;
+    chk.addEventListener('change', function () { _aoMudarCheckbox(value, chk.checked); });
+    lin.appendChild(chk);
+    var txt = document.createElement('span');
+    txt.textContent = label;
+    lin.appendChild(txt);
+    opcoesDiv.appendChild(lin);
+    return chk;
+  }
+  criarLinha('ALL', '— Todos os meses —', true);
+  criarLinha('TODAY', '— Diário (Hoje) —', true);
+  Array.from(sel.options).forEach(function (o) {
+    if (o.value && o.value !== 'ALL' && o.value !== 'TODAY') criarLinha(o.value, o.textContent, false);
+  });
+  // Sincroniza estado inicial (mês vigente já vem marcado)
+  _sincronizarCheckboxesComSelect();
+  _atualizarLabelBotao();
+})();
+
+// Sincroniza visual dos checkboxes com o estado do <select> escondido.
+function _sincronizarCheckboxesComSelect() {
+  var sel = document.getElementById('fMes');
+  var selecionados = {};
+  Array.from(sel.selectedOptions).forEach(function (o) { selecionados[o.value] = true; });
+  document.querySelectorAll('#fMesOpcoes input[type=checkbox]').forEach(function (chk) {
+    chk.checked = !!selecionados[chk.value];
+  });
+}
+
+// Atualiza o texto do botão com resumo do que está selecionado.
+function _atualizarLabelBotao() {
+  var sel = document.getElementById('fMes');
+  var marcados = Array.from(sel.selectedOptions)
+    .map(function (o) { return o.value; })
+    .filter(function (v) { return v; });
+  var label = document.getElementById('fMesLabel');
+  if (marcados.indexOf('ALL') >= 0) {
+    label.textContent = 'Todos os meses';
+  } else if (marcados.indexOf('TODAY') >= 0) {
+    var h = new Date();
+    label.textContent = 'Diário (' + String(h.getDate()).padStart(2,'0') + '/' + String(h.getMonth()+1).padStart(2,'0') + ')';
+  } else if (marcados.length === 0) {
+    label.textContent = '— selecionar —';
+  } else if (marcados.length === 1) {
+    var opt = sel.querySelector('option[value="' + marcados[0] + '"]');
+    label.textContent = opt ? opt.textContent : marcados[0];
+  } else {
+    label.textContent = marcados.length + ' meses selecionados';
+  }
+}
+
+// Quando uma checkbox muda — aplica exclusividade ALL vs específicos, atualiza
+// o <select> escondido e dispara o evento 'change' (que recalcula De/Até).
+function _aoMudarCheckbox(value, marcado) {
+  var sel = document.getElementById('fMes');
+  if (value === 'ALL' && marcado) {
+    // Marcou "Todos" → desmarca os outros
+    Array.from(sel.options).forEach(function (o) { o.selected = (o.value === 'ALL'); });
+  } else if (value === 'TODAY' && marcado) {
+    // "Diário" é mutuamente exclusivo (não combina com mês nem com Todos)
+    Array.from(sel.options).forEach(function (o) { o.selected = (o.value === 'TODAY'); });
+  } else if (value !== 'ALL' && marcado) {
+    // Marcou um mês específico → desmarca "Todos" e "Diário"
+    var optAll = sel.querySelector('option[value="ALL"]');
+    if (optAll) optAll.selected = false;
+    var optToday = sel.querySelector('option[value="TODAY"]');
+    if (optToday) optToday.selected = false;
+    var opt = sel.querySelector('option[value="' + value + '"]');
+    if (opt) opt.selected = true;
+  } else {
+    // Desmarcou
+    var opt2 = sel.querySelector('option[value="' + value + '"]');
+    if (opt2) opt2.selected = false;
+  }
+  _sincronizarCheckboxesComSelect();
+  _atualizarLabelBotao();
+  sel.dispatchEvent(new Event('change'));
+}
+
+// Abre/fecha o dropdown — usa classe + aria-expanded (CSS faz o resto)
+document.getElementById('fMesBotao').addEventListener('click', function (e) {
+  e.stopPropagation();
+  var d = document.getElementById('fMesDropdown');
+  var btn = this;
+  var abrindo = !d.classList.contains('open');
+  d.classList.toggle('open', abrindo);
+  btn.setAttribute('aria-expanded', abrindo ? 'true' : 'false');
+});
+// Fecha ao clicar fora
+document.addEventListener('click', function (e) {
+  var dd = document.getElementById('fMesDropdown');
+  var btn = document.getElementById('fMesBotao');
+  if (dd && btn && !dd.contains(e.target) && !btn.contains(e.target)) {
+    dd.classList.remove('open');
+    btn.setAttribute('aria-expanded', 'false');
+  }
+});
+
+// MULTI-SELECT: pode escolher vários meses OU "Todos" OU "Personalizado".
+// Se selecionou ALL, desmarca os outros. Se selecionou específicos, desmarca ALL.
+// De/Até = mês mais antigo (dia 1) → mês mais novo (último dia). "Todos" = sem filtro.
+function _formatarYmd(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+// Handler do change — calcula range De/Até e dispara carregar.
+// Exclusividade ALL ↔ específicos já tá tratada em _aoMudarCheckbox.
+document.getElementById('fMes').addEventListener('change', function () {
+  var sel = this;
+  var marcados = Array.from(sel.selectedOptions).map(function (o) { return o.value; }).filter(Boolean);
+  if (marcados.indexOf('ALL') >= 0) {
+    document.getElementById('fDe').value = '';
+    document.getElementById('fAte').value = '';
+  } else if (marcados.indexOf('TODAY') >= 0) {
+    // Diário: De/Até = hoje
+    var hojeStr = _formatarYmd(new Date());
+    document.getElementById('fDe').value = hojeStr;
+    document.getElementById('fAte').value = hojeStr;
+  } else if (marcados.length > 0) {
+    marcados.sort();
+    var primeiro = marcados[0].split('-');
+    var ultimo = marcados[marcados.length - 1].split('-');
+    var fim = new Date(+ultimo[0], +ultimo[1], 0);
+    document.getElementById('fDe').value = primeiro[0] + '-' + primeiro[1] + '-01';
+    document.getElementById('fAte').value = _formatarYmd(fim);
+  }
+  render();  // período é filtro client-side — só re-renderiza
+});
+
+// Se a operadora ajustar De/Até manualmente, desmarca todos os meses do select + UI
+['fDe','fAte'].forEach(function (id) {
+  document.getElementById(id).addEventListener('change', function () {
+    var sel = document.getElementById('fMes');
+    Array.from(sel.options).forEach(function (o) { o.selected = false; });
+    _sincronizarCheckboxesComSelect();
+    _atualizarLabelBotao();
+  });
+});
+
+document.querySelectorAll('[data-fechar]').forEach(function (b) {
+  b.addEventListener('click', function () { document.getElementById(b.getAttribute('data-fechar')).classList.remove('show'); });
+});
+
+function setMsg(tbody, msg, colspan) {
+  while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+  var tr = document.createElement('tr');
+  var td = document.createElement('td');
+  td.colSpan = colspan; td.className = 'empty-state'; td.textContent = msg;
+  tr.appendChild(td); tbody.appendChild(tr);
+}
+
+var ITENS = [];
+var ctxEdit = null;
+var ctxCancel = null;
+// Visão atual: 'faturamento' (total no lançamento) ou 'fluxo' (parcelas por mês)
+var VISAO = 'faturamento';
+
+// Soma k meses a uma data ISO, preservando o dia (com clamp p/ meses curtos).
+// Ex: 31/01 + 1 mês → 28/02. Mesma regra usada no Histórico de Saídas.
+function somarMeses(iso, k) {
+  var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return iso;
+  var dia = +m[3];
+  var base = new Date(+m[1], (+m[2] - 1) + k, 1);
+  var ultimoDia = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate();
+  var diaFinal = Math.min(dia, ultimoDia);
+  return base.getFullYear() + '-' + String(base.getMonth() + 1).padStart(2, '0') + '-' + String(diaFinal).padStart(2, '0');
+}
+
+// Explode uma entrada em N linhas virtuais (uma por parcela mensal). Entradas à
+// vista (parcelas ≤ 1) viram 1 linha. Cada linha guarda __ent (a entrada-mãe)
+// para editar/cancelar. valorLinha = valor daquela parcela; valorTotal = total.
+// NÃO toca em parcelas_cartao — é só uma projeção visual (sem risco de dobrar).
+// REGRA DO CRÉDITO: o dinheiro só cai ~30 dias depois, então a 1ª parcela cai no
+// MÊS SEGUINTE ao lançamento (parcela k = data + k meses). Bate com o backend
+// (gerarParcelasCartao_, que grava as parcelas reais também em mês+1).
+function explodirEntrada(it) {
+  var n = Math.max(1, Math.round(Number(it.parcelas) || 1));
+  var total = Number(it.valor) || 0;
+  if (n <= 1) {
+    return [ Object.assign({}, it, { __data: it.data, __ent: it, valorLinha: total, valorTotal: total, parcelaAtual: 1, parcelasTotal: 1 }) ];
+  }
+  var valorParcela = total / n;
+  var out = [];
+  for (var k = 1; k <= n; k++) {
+    out.push(Object.assign({}, it, {
+      __data: somarMeses(it.data, k),
+      __ent: it,
+      valorLinha: valorParcela,
+      valorTotal: total,
+      parcelaAtual: k,
+      parcelasTotal: n,
+    }));
+  }
+  return out;
+}
+
+// True se a data ISO está dentro do De/Até selecionado (filtro client-side).
+function _noPeriodo(dataIso) {
+  var de = document.getElementById('fDe').value;
+  var ate = document.getElementById('fAte').value;
+  if (de && (!dataIso || dataIso < de)) return false;
+  if (ate && (!dataIso || dataIso > ate)) return false;
+  return true;
+}
+
+// Monta as linhas a exibir conforme a visão + filtro de período (client-side).
+function montarLinhas() {
+  if (VISAO === 'fluxo') {
+    var exploded = [];
+    ITENS.forEach(function (it) { explodirEntrada(it).forEach(function (p) { exploded.push(p); }); });
+    return exploded
+      .filter(function (p) { return _noPeriodo(p.__data); })
+      .sort(function (a, b) { return String(b.__data || '').localeCompare(String(a.__data || '')); });
+  }
+  // Faturamento: cada entrada uma vez, total na data do lançamento.
+  return ITENS
+    .filter(function (it) { return _noPeriodo(it.data); })
+    .map(function (it) {
+      var n = Math.max(1, Math.round(Number(it.parcelas) || 1));
+      return Object.assign({}, it, { __data: it.data, __ent: it, valorLinha: Number(it.valor) || 0, valorTotal: Number(it.valor) || 0, parcelaAtual: 1, parcelasTotal: n });
+    });
+}
+
+async function carregar() {
+  var tbody = document.getElementById('tbody');
+  setMsg(tbody, 'Carregando…', 8);
+  // Datas NÃO vão ao servidor — o filtro de período é aplicado no cliente, para
+  // que a visão "Fluxo de caixa" mostre parcelas que caem em meses futuros
+  // (fora da data do lançamento). tipo/paciente continuam no servidor.
+  var dados = {
+    tipo:       document.getElementById('fTipo').value,
+    paciente:   document.getElementById('fPac').value,
+  };
+  try {
+    var res = await Op.callApi('listarEntradas', dados);
+    ITENS = (res && res.itens) || [];
+    render();
+  } catch (e) {
+    Op.toast('Erro: ' + e.message, 'erro');
+    setMsg(tbody, 'Erro ao carregar.', 8);
+  }
+}
+
+function _nfCls(s) {
+  s = String(s).toLowerCase();
+  if (s.indexOf('emit') >= 0 || s.indexOf('envi') >= 0) return 'ok';
+  if (s.indexOf('pend') >= 0) return 'pend';
+  return '';
+}
+function render() {
+  var tbody = document.getElementById('tbody');
+  var linhas = montarLinhas();
+  var ehFluxo = VISAO === 'fluxo';
+  // Conta/soma só ATIVAS — canceladas continuam aparecendo com tachado, mas não somam
+  var ativas = linhas.filter(function (l) { return String(l.status || '').toLowerCase() !== 'cancelada'; });
+  var totalAtivo = ativas.reduce(function (acc, l) { return acc + (Number(l.valorLinha) || 0); }, 0);
+  var cont = document.getElementById('contador');
+  if (ehFluxo) {
+    cont.textContent = ativas.length + ' ' + (ativas.length === 1 ? 'parcela' : 'parcelas') + ' · ' + Op.fmtMoeda(totalAtivo) + ' no período';
+  } else {
+    cont.textContent = ativas.length + ' ' + (ativas.length === 1 ? 'entrada' : 'entradas') + ' · ' + Op.fmtMoeda(totalAtivo);
+  }
+  while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+  if (linhas.length === 0) { setMsg(tbody, 'Nenhuma entrada no filtro.', 8); return; }
+  linhas.forEach(function (row) {
+    var ent = row.__ent;
+    var cancelada = String(row.status || '').toLowerCase() === 'cancelada';
+    var parcelado = Number(row.parcelasTotal) > 1;
+    var tr = document.createElement('tr');
+    if (cancelada) tr.className = 'row-cancelada';
+    // Data (no fluxo, é a data da parcela)
+    var tdD = document.createElement('td'); tdD.className = 'col-data'; tdD.textContent = fmtDataBR(row.__data); tr.appendChild(tdD);
+    // Paciente
+    var tdP = document.createElement('td'); tdP.textContent = row.paciente || '—'; tr.appendChild(tdP);
+    // Tipo: mostra apenas o tipo_lancamento granular (Reserva consulta, Valor cirurgia…).
+    // O broad (row.tipo) continua nos dados, usado em filtros e relatórios.
+    var tdT = document.createElement('td');
+    var rotulo = row.tipo_lancamento || row.tipo;  // fallback: se não tem granular, mostra o broad
+    if (rotulo) {
+      var sp = document.createElement('span');
+      sp.className = 'badge-tipo';
+      sp.textContent = rotulo;
+      tdT.appendChild(sp);
+    } else tdT.textContent = '—';
+    tr.appendChild(tdT);
+    // Forma (no fluxo, anexa "parcela k/n")
+    var tdF = document.createElement('td');
+    tdF.appendChild(document.createTextNode(row.forma_pagamento || '—'));
+    if (ehFluxo && parcelado) {
+      var tagP = document.createElement('span');
+      tagP.className = 'parcela-tag';
+      tagP.textContent = ' · parcela ' + row.parcelaAtual + '/' + row.parcelasTotal;
+      tdF.appendChild(tagP);
+    }
+    tr.appendChild(tdF);
+    // Valor (no fluxo, o da parcela + legenda com o total)
+    var tdV = document.createElement('td'); tdV.className = 'col-valor';
+    tdV.appendChild(document.createTextNode(Op.fmtMoeda(row.valorLinha)));
+    if (ehFluxo && parcelado) {
+      var leg = document.createElement('span');
+      leg.className = 'valor-legenda';
+      leg.textContent = 'total ' + Op.fmtMoeda(row.valorTotal) + ' · ' + row.parcelasTotal + 'x';
+      tdV.appendChild(leg);
+    }
+    tr.appendChild(tdV);
+    // Status
+    var tdS = document.createElement('td');
+    if (cancelada) { var sp2 = document.createElement('span'); sp2.className = 'badge-cancel'; sp2.textContent = 'Cancelada'; tdS.appendChild(sp2); } else tdS.textContent = '—';
+    tr.appendChild(tdS);
+    // Nota Fiscal
+    var tdNF = document.createElement('td');
+    var nfStatus = row.status_nf || (String(row.nota_fiscal || '').toLowerCase() === 'sim' ? 'Pendente' : '');
+    // No fluxo, a NF é por lançamento (não por parcela): mostra texto só na 1ª parcela.
+    if (cancelada || (ehFluxo && parcelado)) {
+      tdNF.textContent = (ehFluxo && parcelado && row.parcelaAtual !== 1) ? '' : (nfStatus || '—');
+    } else {
+      var selNF = document.createElement('select');
+      selNF.className = 'badge-nf ' + _nfCls(nfStatus);
+      selNF.style.cssText = 'border:0;font-family:inherit;font-weight:600;font-size:11px;cursor:pointer;padding:3px 6px;border-radius:5px';
+      [['', '— sem NF —'], ['Pendente', 'Pendente'], ['Emitida', 'Emitida'], ['Enviada', 'Enviada']].forEach(function (o) {
+        selNF.appendChild(new Option(o[1], o[0]));
+      });
+      selNF.value = nfStatus;
+      selNF.addEventListener('change', async function () {
+        var novo = selNF.value;
+        var anterior = nfStatus;
+        selNF.disabled = true;
+        try {
+          var payload = novo ? { chave: ent.chave, nota_fiscal: 'Sim', status_nf: novo }
+                             : { chave: ent.chave, nota_fiscal: 'Não' };
+          var r = await Op.callApi('atualizarEntrada', payload);
+          if (r && r.erro) throw new Error(r.erro);
+          ent.status_nf = novo; ent.nota_fiscal = novo ? 'Sim' : 'Não'; nfStatus = novo;
+          selNF.className = 'badge-nf ' + _nfCls(novo);
+          Op.toast('NF: ' + (novo || 'sem NF'), 'sucesso');
+        } catch (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); selNF.value = anterior; }
+        finally { selNF.disabled = false; }
+      });
+      tdNF.appendChild(selNF);
+    }
+    tr.appendChild(tdNF);
+    // Ações — operam sobre a entrada-mãe (ent). No fluxo, só na 1ª parcela para
+    // deixar claro que editar/cancelar afeta o lançamento inteiro, não a parcela.
+    var tdA = document.createElement('td'); tdA.className = 'acoes-cell';
+    var mostrarAcoes = !cancelada && (!ehFluxo || !parcelado || row.parcelaAtual === 1);
+    if (mostrarAcoes) {
+      var bE = document.createElement('button'); bE.type='button'; bE.className='btn-acao'; bE.title = ehFluxo && parcelado ? 'Editar lançamento inteiro' : 'Editar'; bE.appendChild(Op.iconEditar());
+      bE.addEventListener('click', function(){ abrirEditar(ent); });
+      tdA.appendChild(bE);
+      var bC = document.createElement('button'); bC.type='button'; bC.className='btn-acao danger'; bC.title = ehFluxo && parcelado ? 'Cancelar lançamento inteiro' : 'Cancelar entrada'; bC.appendChild(Op.iconLixo());
+      bC.addEventListener('click', function(){ abrirCancelar(ent); });
+      tdA.appendChild(bC);
+    } else {
+      tdA.textContent = '—';
+    }
+    tr.appendChild(tdA);
+    tbody.appendChild(tr);
+  });
+}
+
+// Alterna entre Faturamento e Fluxo de caixa (só re-renderiza — dados já carregados).
+function setVisao(v) {
+  VISAO = v;
+  var ehFluxo = v === 'fluxo';
+  document.getElementById('btnFaturamento').classList.toggle('ativo', !ehFluxo);
+  document.getElementById('btnFaturamento').setAttribute('aria-pressed', String(!ehFluxo));
+  document.getElementById('btnFluxo').classList.toggle('ativo', ehFluxo);
+  document.getElementById('btnFluxo').setAttribute('aria-pressed', String(ehFluxo));
+  document.getElementById('visaoHint').textContent = ehFluxo
+    ? 'Crédito parcelado aparece dividido — uma linha por mês, com o valor de cada parcela. Como o crédito cai ~30 dias depois, a 1ª parcela entra no mês seguinte ao lançamento. Use o filtro de período para ver o que entra em cada mês.'
+    : 'Cada lançamento aparece uma vez, com o valor total na data em que foi feito.';
+  render();
+}
+document.getElementById('btnFaturamento').addEventListener('click', function () { setVisao('faturamento'); });
+document.getElementById('btnFluxo').addEventListener('click', function () { setVisao('fluxo'); });
+
+function fmtDataBR(iso) {
+  if (!iso) return '—';
+  var m = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? (m[3] + '/' + m[2] + '/' + m[1]) : iso;
+}
+
+var NF_IDS_EDIT_ENTRADA = null;  // lazy
+function abrirEditar(it) {
+  if (!it.chave) { Op.toast('Essa entrada não tem CHAVE — não dá pra editar pelo painel.', 'erro'); return; }
+  ctxEdit = it;
+  document.getElementById('mEditSub').textContent = (it.paciente || '—') + ' · ' + Op.fmtMoeda(it.valor);
+  document.getElementById('eData').value = it.data || '';
+  document.getElementById('eValor').value = it.valor || '';
+  document.getElementById('eForma').value = it.forma_pagamento || 'Pix';
+  document.getElementById('eParcelas').value = it.parcelas || 1;
+  document.getElementById('eOrigem').value = it.origem || '';
+  // Paciente: visível + hidden começam sincronizados (já é "selecionado").
+  // Se o usuário trocar, vai precisar pegar da lista (popula o hidden de novo).
+  document.getElementById('ePac').value = it.paciente || '';
+  document.getElementById('ePacSel').value = it.paciente || '';
+  document.getElementById('bNovoPacEdit').style.display = 'none';
+  document.getElementById('eIdRef').value = it.id_referencia || '';
+  document.getElementById('eTipo').value = it.tipo || '';
+  // Popula o dropdown de Tipo de Lançamento (idempotente — só carrega 1x)
+  Op.popularSelect(document.getElementById('eTipoLanc'), 'tipos_lancamento', { placeholder: '— selecionar —' });
+  document.getElementById('eTipoLanc').value = it.tipo_lancamento || '';
+  if (!NF_IDS_EDIT_ENTRADA) {
+    NF_IDS_EDIT_ENTRADA = Op.injetarBlocoNF('eEntrNFBloco', 'eEntrNF');
+    Op.bindNFCascata(NF_IDS_EDIT_ENTRADA);
+  }
+  Op.preencherNF(NF_IDS_EDIT_ENTRADA, it);
+  document.getElementById('mEdit').classList.add('show');
+}
+
+// Auto-preenche o "Tipo (broad)" quando muda o "Tipo de Lançamento (granular)".
+// Mesma regra do backend (_broadDoTipoLancamento_): se contém 'consulta' →
+// Consulta, 'cirurgia' → Cirurgia, etc. Operadora ainda pode editar manualmente
+// o broad depois (ex: caso especial).
+function _inferirBroad(tl) {
+  var s = String(tl || '').toLowerCase();
+  if (s.indexOf('consulta')  >= 0) return 'Consulta';
+  if (s.indexOf('cirurgia')  >= 0) return 'Cirurgia';
+  if (s.indexOf('protocolo') >= 0) return 'Protocolo';
+  if (s.indexOf('produto')   >= 0) return 'Produto';
+  return null;  // "Outro" / vazio / desconhecido → não muda
+}
+document.getElementById('eTipoLanc').addEventListener('change', function () {
+  var broad = _inferirBroad(this.value);
+  if (broad) document.getElementById('eTipo').value = broad;
+});
+
+function abrirCancelar(it) {
+  if (!it.chave) { Op.toast('Essa entrada não tem CHAVE — não dá pra cancelar pelo painel.', 'erro'); return; }
+  ctxCancel = it;
+  document.getElementById('mCancelSub').textContent = (it.paciente || '—') + ' · ' + Op.fmtMoeda(it.valor) + ' · ' + fmtDataBR(it.data);
+  document.getElementById('mCancel').classList.add('show');
+}
+
+document.getElementById('bEditSalvar').addEventListener('click', async function () {
+  if (!ctxEdit) return;
+  var btn = this; btn.disabled = true; btn.textContent = 'Salvando…';
+  try {
+    var p = { chave: ctxEdit.chave };
+    var v;
+    v = document.getElementById('eData').value; if (v) p.data = v;
+    v = document.getElementById('eValor').value; if (v !== '') p.valor = Number(v);
+    v = document.getElementById('eForma').value; if (v) p.forma_pagamento = v;
+    v = document.getElementById('eParcelas').value; if (v !== '') p.parcelas = Number(v);
+    // Lê do hidden — só populado por seleção da lista ou cadastro novo
+    v = document.getElementById('ePacSel').value.trim(); if (v) p.paciente = v;
+    // id_referencia NÃO é editável aqui — vem da vinculação feita no lançamento.
+    // (Se precisar trocar vinculação, cancela e refaz pelo form Entradas.)
+    p.tipo = document.getElementById('eTipo').value;
+    p.tipo_lancamento = document.getElementById('eTipoLanc').value;
+    p.origem = document.getElementById('eOrigem').value.trim();  // envia sempre (permite limpar)
+    if (NF_IDS_EDIT_ENTRADA) Object.assign(p, Op.coletarNF(NF_IDS_EDIT_ENTRADA));
+    var res = await Op.callApi('atualizarEntrada', p);
+    if (res && res.ok) {
+      document.getElementById('mEdit').classList.remove('show');
+      Op.toast('Alterações salvas', 'sucesso');
+      carregar();
+    } else throw new Error(res.erro || 'falha');
+  } catch (e) { Op.toast('Erro: ' + e.message, 'erro'); }
+  finally { btn.disabled = false; btn.textContent = 'Salvar'; }
+});
+
+document.getElementById('bCancelConfirmar').addEventListener('click', async function () {
+  if (!ctxCancel) return;
+  var btn = this; btn.disabled = true; btn.textContent = 'Cancelando…';
+  try {
+    var res = await Op.callApi('cancelarEntrada', { chave: ctxCancel.chave });
+    if (res && res.ok) {
+      document.getElementById('mCancel').classList.remove('show');
+      Op.toast('Entrada cancelada.', 'sucesso');
+      carregar();
+    } else throw new Error(res.erro || 'falha');
+  } catch (e) { Op.toast('Erro: ' + e.message, 'erro'); }
+  finally { btn.disabled = false; btn.textContent = 'Sim, cancelar entrada'; }
+});
+
+// Filtros: datas (De/Até) são client-side → só re-renderizam. tipo/paciente
+// vão ao servidor → refazem o fetch.
+document.getElementById('fDe').addEventListener('change', render);
+document.getElementById('fAte').addEventListener('change', render);
+document.getElementById('fTipo').addEventListener('change', carregar);
+document.getElementById('fPac').addEventListener('input', (function(){
+  var t; return function(){ clearTimeout(t); t = setTimeout(carregar, 400); };
+})());
+document.getElementById('fLimpar').addEventListener('click', function () {
+  document.getElementById('fDe').value = ''; document.getElementById('fAte').value = '';
+  // Multi-select — desmarca todas as opções + sincroniza UI (checkboxes + label)
+  Array.from(document.getElementById('fMes').options).forEach(function (o) { o.selected = false; });
+  _sincronizarCheckboxesComSelect();
+  _atualizarLabelBotao();
+  document.getElementById('fTipo').value = ''; document.getElementById('fPac').value = '';
+  carregar();
+});
+
+// Fail-closed: só busca os dados se passou pela trava de acesso.
+if (op.hash && op.nome && podeVer) carregar();
+
+// ─────────────────────────────────────────────────────────────────────
+// AUDITAR INCONSISTÊNCIAS — só admin enxerga o botão. Lista entradas
+// com tipo/id_referencia incompatíveis e entradas sem id_referencia.
+// ─────────────────────────────────────────────────────────────────────
+async function abrirAuditar() {
+  document.getElementById('mAuditar').classList.add('show');
+  await rodarAuditar();
+}
+async function rodarAuditar() {
+  var box = document.getElementById('auditarConteudo');
+  while (box.firstChild) box.removeChild(box.firstChild);
+  var carregando = document.createElement('div');
+  carregando.style.cssText = 'padding:24px;text-align:center;color:var(--muted)'; carregando.textContent = 'Verificando…';
+  box.appendChild(carregando);
+  try {
+    var res = await Op.callApi('auditarInconsistencias', {});
+    if (res && res.erro) throw new Error(res.erro);
+    var inc = (res && res.inconsistentes) || [];
+    var sem = (res && res.sem_vinculo) || [];
+    while (box.firstChild) box.removeChild(box.firstChild);
+
+    if (inc.length === 0 && sem.length === 0) {
+      var ok = document.createElement('div');
+      ok.style.cssText = 'padding:24px;text-align:center;color:#16a34a;font-weight:600';
+      ok.textContent = 'Tudo certo! Nenhuma inconsistência encontrada.';
+      box.appendChild(ok);
+      return;
+    }
+
+    function montarSecao(titulo, cor, lista, mostrarEsperado) {
+      var sec = document.createElement('div'); sec.style.marginBottom = '20px';
+      var h = document.createElement('div');
+      h.style.cssText = 'font-weight:700;color:' + cor + ';margin-bottom:8px;font-size:14px';
+      h.textContent = titulo + ' (' + lista.length + ')';
+      sec.appendChild(h);
+      var tbl = document.createElement('table');
+      tbl.style.cssText = 'width:100%;border-collapse:collapse;font-size:12px';
+      var thead = document.createElement('thead');
+      var trh = document.createElement('tr');
+      var cabe = mostrarEsperado
+        ? ['Data','Paciente','Valor','Tipo','Lançamento','Ref atual','Ref esperada','']
+        : ['Data','Paciente','Valor','Tipo','Lançamento',''];
+      cabe.forEach(function (t) {
+        var th = document.createElement('th');
+        th.textContent = t; th.style.cssText = 'text-align:left;padding:6px 8px;border-bottom:1px solid var(--card-border);font-size:11px;text-transform:uppercase;color:var(--muted)';
+        trh.appendChild(th);
+      });
+      thead.appendChild(trh); tbl.appendChild(thead);
+      var tb = document.createElement('tbody');
+      lista.forEach(function (it) {
+        var tr = document.createElement('tr');
+        tr.style.borderBottom = '1px solid rgba(0,0,0,.04)';
+        var cells = mostrarEsperado
+          ? [fmtDataBR(it.data), it.paciente, Op.fmtMoeda(it.valor), it.tipo, it.tipo_lancamento || '—', it.id_referencia, it.esperado, '__btn__']
+          : [fmtDataBR(it.data), it.paciente, Op.fmtMoeda(it.valor), it.tipo, it.tipo_lancamento || '—', '__btn__'];
+        cells.forEach(function (c) {
+          var td = document.createElement('td');
+          td.style.cssText = 'padding:6px 8px;vertical-align:middle';
+          if (c === '__btn__') {
+            var b = document.createElement('button');
+            b.type = 'button'; b.textContent = 'Editar';
+            b.style.cssText = 'background:transparent;border:1px solid var(--gold);color:var(--gold);border-radius:6px;padding:4px 10px;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer';
+            b.addEventListener('click', function () {
+              document.getElementById('mAuditar').classList.remove('show');
+              abrirEditar(it);
+            });
+            td.appendChild(b);
+          } else { td.textContent = c; }
+          tr.appendChild(td);
+        });
+        tb.appendChild(tr);
+      });
+      tbl.appendChild(tb); sec.appendChild(tbl);
+      return sec;
+    }
+
+    if (inc.length > 0) box.appendChild(montarSecao('⚠ Tipo × Referência incompatíveis', '#e74c3c', inc, true));
+    if (sem.length > 0) box.appendChild(montarSecao('⊘ Entradas sem vínculo (id_referencia vazio)', '#d97706', sem, false));
+  } catch (e) {
+    while (box.firstChild) box.removeChild(box.firstChild);
+    var err = document.createElement('div');
+    err.style.cssText = 'padding:16px;color:var(--danger)';
+    err.textContent = 'Erro ao auditar: ' + (e.message || e);
+    box.appendChild(err);
+  }
+}
+document.getElementById('bAuditar').addEventListener('click', abrirAuditar);
+document.getElementById('bRecarregarAuditar').addEventListener('click', rodarAuditar);
+
+// ─────────────────────────────────────────────────────────────────────
+// AUTOCOMPLETE DE PACIENTE no modal de edição
+// Inicializa UMA vez (o modal já está no DOM, só oculto). Quando o modal
+// abrir, abrirEditar() preenche input + hidden com o paciente atual.
+// ─────────────────────────────────────────────────────────────────────
+var acEditPac = Op.setupPacienteAutocomplete({
+  input:  document.getElementById('ePac'),
+  hidden: document.getElementById('ePacSel'),
+  onPick: function () {
+    document.getElementById('bNovoPacEdit').style.display = 'none';
+  },
+  onNotFound: function () {
+    document.getElementById('bNovoPacEdit').style.display = 'inline-block';
+  },
+});
+
+// Botão "+ Cadastrar como novo paciente" abre o modal de cadastro
+document.getElementById('bNovoPacEdit').addEventListener('click', function () {
+  document.getElementById('novoPacienteNome').value = document.getElementById('ePac').value.trim();
+  document.getElementById('modalCadastro').classList.add('show');
+});
+
+// Cancelar do modal de cadastro
+document.getElementById('btnCancelarCadastro').addEventListener('click', function () {
+  document.getElementById('modalCadastro').classList.remove('show');
+});
+
+// Confirmar cadastro: cria paciente, atualiza autocomplete, seleciona no edit
+document.getElementById('btnConfirmarCadastro').addEventListener('click', async function () {
+  var nome = document.getElementById('novoPacienteNome').value.trim();
+  var telefone = document.getElementById('novoPacienteTelefone').value.trim();
+  if (!nome || nome.length < 3) { Op.toast('Nome muito curto', 'erro'); return; }
+  var sim = await Op.checarDuplicata(nome);
+  if (sim.length > 0 && sim[0].score >= 0.92) {
+    if (!(await Op.confirmar({ titulo: 'Paciente parecido', mensagem: 'Já existe um paciente parecido: "' + sim[0].nome + '" (' + Math.round(sim[0].score * 100) + '%). Cadastrar mesmo assim?', textoConfirmar: 'Cadastrar mesmo assim', textoCancelar: 'Cancelar' }))) return;
+  }
+  var btn = this; btn.disabled = true; btn.textContent = 'Cadastrando…';
+  try {
+    var res = await Op.callApi('cadastrarPaciente', { nome: nome, telefone: telefone });
+    if (res && res.ok) {
+      acEditPac.refresh();
+      document.getElementById('ePac').value = nome;
+      document.getElementById('ePacSel').value = nome;
+      document.getElementById('bNovoPacEdit').style.display = 'none';
+      document.getElementById('modalCadastro').classList.remove('show');
+      Op.toast('Paciente "' + nome + '" cadastrado e selecionado', 'sucesso');
+    } else throw new Error(res.erro || 'falha');
+  } catch (err) { Op.toast('Erro: ' + err.message, 'erro'); }
+  finally { btn.disabled = false; btn.textContent = 'Cadastrar e usar'; }
+});
+if (window.Op && Op.aplicarTitleCaseNaPagina) Op.aplicarTitleCaseNaPagina();
+</script>
+</body>
+</html>

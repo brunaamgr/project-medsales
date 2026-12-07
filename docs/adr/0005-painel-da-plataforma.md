@@ -4,7 +4,7 @@
 
 **Decisão.** O painel fica em `PLATFORM_HOST` (`admin.localhost`; produção `admin.medsalesbr.com`), no mesmo código e deploy.
 
-- `platform_admins` é tabela global, fora do RBAC de tenant. Administrar a plataforma não dá login nem dados de cliente; isso exigirá break-glass.
+- `platform_admins` é tabela global, fora do RBAC de tenant. Administrar a plataforma não dá login nem dados de cliente; isso exigirá break-glass. **Alterado pelo ADR 0017:** os admins ganham, em cada cliente, um vínculo de Super Adm marcado como suporte.
 - A sessão guarda o contexto (`platform` ou `tenant:ID`) e só vale nele.
 - Rotas com `Route::domain` mais o middleware `platform` (duas barreiras).
 - O papel de sistema `platform_admin` (F08) segue sem permissões e não atribuível.

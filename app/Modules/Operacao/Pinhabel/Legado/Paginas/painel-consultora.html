@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Painel Cirúrgico · Clínica Pinhabel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="shared/operacao.js?v=31"></script>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --gold:#2563eb;--gold-light:#60a5fa;--gold-dark:#1e3a8a;
+    --dark:#ffffff;--darker:#f8fafc;--dark-2:#ffffff;--dark-3:#f1f5f9;
+    --white:#1e3a8a;--text:#475569;--muted:#94a3b8;
+    --card-bg:rgba(37,99,235,.05);--card-border:rgba(37,99,235,.18);
+    --success:#2ecc71;--danger:#e74c3c;--warning:#f39c12;--info:#3498db;
+    --serif:'Poppins',Arial,sans-serif;
+  }
+  html,body{background:var(--darker);color:var(--text);font-family:'Poppins',sans-serif;font-size:14px;line-height:1.5;min-height:100vh}
+
+  /* LOGIN (aqui é a telinha de código) */
+  .login-overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--darker);z-index:100;padding:20px}
+  .login-overlay.hidden{display:none}
+  .login-card{width:100%;max-width:420px;text-align:center;padding:40px}
+  .login-logo{font-family:var(--serif);font-size:44px;font-weight:600;margin-bottom:6px;color:#1e293b;white-space:nowrap;letter-spacing:-.01em}
+  .login-sub{color:var(--muted);font-size:11px;letter-spacing:.2em;text-transform:uppercase;margin-bottom:40px}
+  .login-field{position:relative;margin-bottom:18px}
+  .login-field input{width:100%;padding:16px 20px;background:rgba(37,99,235,.07);border:1px solid var(--card-border);border-radius:10px;color:var(--white);font-family:inherit;font-size:15px;outline:none;transition:border-color .2s,box-shadow .2s;text-align:center;letter-spacing:.06em}
+  .login-field input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(37,99,235,.22)}
+  .login-error{color:var(--danger);font-size:12px;margin:-8px 0 12px;display:none}
+  .login-error.show{display:block}
+  .login-btn{width:100%;padding:14px;background:#1e293b;color:var(--darker);border:0;border-radius:10px;font-family:inherit;font-size:14px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:opacity .15s}
+  .login-btn:hover{opacity:.9}
+
+  /* TOPBAR */
+  .topbar{position:sticky;top:0;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--card-border);padding:18px 32px;display:flex;align-items:center;justify-content:space-between;gap:16px;z-index:10}
+  .topbar-brand{display:flex;flex-direction:column}
+  .topbar-brand strong{font-family:var(--serif);font-size:24px;font-weight:600;color:#1e293b}
+  .topbar-brand small{font-size:10px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase;margin-top:2px}
+  .topbar-right{display:flex;align-items:center;gap:14px;font-size:12px;color:var(--muted)}
+  .topbar-op{display:flex;align-items:center;gap:8px}
+  .topbar-op .ico{width:32px;height:32px;border-radius:50%;background:#1e293b;color:var(--darker);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+  .topbar-op strong{color:var(--white);font-weight:600;font-size:13px}
+  .btn-sair{background:transparent;border:1px solid var(--card-border);color:var(--muted);padding:7px 14px;border-radius:8px;font-family:inherit;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;transition:all .15s}
+  .btn-sair:hover{border-color:var(--gold);color:var(--gold)}
+
+  /* HUB */
+  .hub{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:40px 32px 80px}
+  .hub-title{font-family:'Poppins',Arial,sans-serif;font-size:32px;font-weight:600;color:var(--white);margin-bottom:36px;letter-spacing:-.015em}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  @media(max-width:880px){.cards{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:520px){.cards{grid-template-columns:1fr}}
+  .card{position:relative;background:linear-gradient(160deg,var(--card-bg),rgba(255,255,255,.01));border:1px solid var(--card-border);border-radius:14px;padding:28px 24px;text-decoration:none;color:inherit;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s;overflow:hidden;display:block}
+  .card::before{content:'';position:absolute;top:0;left:0;width:100%;height:3px;background:linear-gradient(90deg,var(--gold-dark),var(--gold),transparent);opacity:.5;transition:opacity .2s}
+  .card:hover{transform:translateY(-3px);border-color:rgba(37,99,235,.3);box-shadow:0 12px 30px rgba(30,58,138,.25)}
+  .card:hover::before{opacity:1}
+  .card .nome{font-family:var(--serif);font-size:24px;font-weight:600;color:var(--white);margin-bottom:8px;line-height:1.15;letter-spacing:-.01em}
+  .card .desc{font-size:12px;color:var(--muted);line-height:1.4}
+  .card .arrow{position:absolute;bottom:18px;right:20px;color:var(--gold);font-size:18px;opacity:0;transform:translateX(-4px);transition:all .2s}
+  .card:hover .arrow{opacity:1;transform:translateX(0)}
+  .secao{display:flex;align-items:center;gap:12px;margin:36px 0 16px}
+  .secao .linha{flex:1;height:1px;background:var(--card-border)}
+  @media(max-width:640px){
+    .topbar{padding:12px 16px;flex-wrap:wrap}
+    .hub{padding:24px 16px 60px}
+    .hub-title{font-size:26px}
+  }
+  /* Linhas balanceadas — evita palavra orfa sozinha na ultima linha · text-wrap balance (pref. Bruna) */
+  h1,h2,h3,h4,h5,h6{text-wrap:balance}
+  p,li{text-wrap:pretty}
+</style>
+<style>:root, html, body { color-scheme: light !important; }</style>
+  <!-- App icons / PWA (logo Clínica Pinhabel) -->
+  <link rel="icon" href="/icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pinhabel">
+</head>
+<body>
+
+<!-- TELINHA DE CÓDIGO (mesmo visual do login da operação) -->
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-card">
+    <div class="login-logo">Clínica Pinhabel</div>
+    <div class="login-sub">Painel Cirúrgico</div>
+    <form id="gateForm">
+      <div class="login-field">
+        <input type="password" id="gateCode" placeholder="Código de acesso" autocomplete="off" autofocus>
+      </div>
+      <div class="login-error" id="gateErr">Código não reconhecido.</div>
+      <button type="submit" class="login-btn">Entrar</button>
+    </form>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none">
+  <header class="topbar">
+    <div class="topbar-brand">
+      <strong>Clínica Pinhabel</strong>
+      <small>Painel Cirúrgico</small>
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-op">
+        <span class="ico" id="opIcon">A</span>
+        <span>Logado: <strong id="opNome">—</strong></span>
+      </div>
+      <button class="btn-sair" id="btnSair">Sair</button>
+    </div>
+  </header>
+
+  <main class="hub">
+    <h1 class="hub-title">Painel Cirúrgico</h1>
+    <div class="secao"><div class="linha"></div></div>
+    <div class="cards">
+      <a class="card" href="solicitar-cirurgia.html">
+        <div class="nome">Solicitar Cirurgia</div>
+        <div class="desc">Registrar pedido cirúrgico e acompanhar o status do convênio.</div>
+        <span class="arrow">→</span>
+      </a>
+      <a class="card" href="form-agendar-cirurgia.html">
+        <div class="nome">Agendar Cirurgia</div>
+        <div class="desc">Marcar data, horário e hospital da cirurgia. Cadastra paciente inline.</div>
+        <span class="arrow">→</span>
+      </a>
+      <a class="card" href="agenda-cirurgias.html">
+        <div class="nome">Agenda Cirúrgica</div>
+        <div class="desc">Ver as cirurgias agendadas e mudar a data quando precisar.</div>
+        <span class="arrow">→</span>
+      </a>
+    </div>
+  </main>
+</div>
+
+<script>
+'use strict';
+var KIOSK_HASH = '<removido>';
+var KIOSK_KEY = 'pinhabel_kiosk_agcir';
+var KIOSK_VER = '2';
+var KIOSK_TTL = 30 * 24 * 60 * 60 * 1000;
+async function sha256hex(t) {
+  var b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(t)));
+  return Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+}
+function kioskAtivo() {
+  var e = parseInt(localStorage.getItem(KIOSK_KEY) || '0', 10);
+  return !!e && Date.now() < e && localStorage.getItem(KIOSK_KEY + '_v') === KIOSK_VER;
+}
+function ativarKiosk() {
+  var exp = String(Date.now() + KIOSK_TTL);
+  localStorage.setItem(KIOSK_KEY, exp);
+  localStorage.setItem(KIOSK_KEY + '_v', KIOSK_VER);
+  localStorage.setItem('pinhabel_op_nome', 'Agendamento');
+  localStorage.setItem('pinhabel_op_exp', exp);
+}
+async function codigoOk(code) { code = String(code || '').trim(); return code ? (await sha256hex(code)) === KIOSK_HASH : false; }
+function mostrarApp(nome) {
+  document.getElementById('opNome').textContent = nome;
+  document.getElementById('opIcon').textContent = (nome || 'A').charAt(0).toUpperCase();
+  document.getElementById('loginOverlay').classList.add('hidden');
+  document.getElementById('app').style.display = 'block';
+}
+function pedirCodigo() {
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('loginOverlay').classList.remove('hidden');
+  var i = document.getElementById('gateCode'); if (i) i.focus();
+}
+document.getElementById('gateForm').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  if (await codigoOk(document.getElementById('gateCode').value)) { ativarKiosk(); mostrarApp('Agendamento'); }
+  else { document.getElementById('gateErr').classList.add('show'); document.getElementById('gateCode').value = ''; document.getElementById('gateCode').focus(); }
+});
+document.getElementById('btnSair').addEventListener('click', function () {
+  localStorage.removeItem(KIOSK_KEY);
+  localStorage.removeItem(KIOSK_KEY + '_v');
+  localStorage.removeItem('pinhabel_op_nome');
+  localStorage.removeItem('pinhabel_op_exp');
+  pedirCodigo();
+});
+
+var op = Op.getOperadorAtual();
+if (op.hash && op.nome) { mostrarApp(op.nome); }
+else {
+  (async function () {
+    var params = new URLSearchParams(location.search);
+    var codeUrl = params.get('acesso') || params.get('k') || '';
+    if (codeUrl && await codigoOk(codeUrl)) ativarKiosk();
+    if (kioskAtivo()) mostrarApp('Agendamento');
+    else pedirCodigo();
+  })();
+}
+</script>
+</body>
+</html>

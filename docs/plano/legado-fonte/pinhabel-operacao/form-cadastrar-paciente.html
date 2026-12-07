@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Cadastrar Paciente · Clínica Pinhabel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="data/catalogo.js?v=1"></script>
+<script src="shared/operacao.js?v=31"></script>
+<script src="shared/date-picker.js?v=3"></script>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --gold:#2563eb;--gold-light:#60a5fa;--gold-dark:#1e3a8a;
+    --dark:#ffffff;--darker:#f8fafc;--dark-2:#ffffff;--dark-3:#f1f5f9;
+    --white:#1e3a8a;--text:#475569;--muted:#94a3b8;
+    --card-bg:rgba(37,99,235,.05);--card-border:rgba(37,99,235,.18);
+    --success:#2ecc71;--danger:#e74c3c;--warning:#f39c12;--info:#3498db;
+    --serif:'Poppins',Arial,sans-serif;
+  }
+  html,body{background:var(--darker);color:var(--text);font-family:'Poppins',sans-serif;font-size:14px;line-height:1.5;min-height:100vh}
+  .topbar{background:linear-gradient(180deg,var(--dark-2),var(--darker));border-bottom:1px solid var(--card-border);padding:18px 32px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px}
+  .topbar-back{color:var(--muted);text-decoration:none;font-size:13px;padding:6px 10px;border-radius:6px;transition:all .15s;justify-self:start}
+  .topbar-back:hover{color:var(--gold);background:var(--card-bg)}
+  .topbar-title{text-align:center}
+  .topbar-title strong{font-family:var(--serif);font-size:22px;color:#1e293b;display:block;font-weight:600}
+  .topbar-title small{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em}
+  .topbar-op{font-size:12px;color:var(--muted);justify-self:end}
+  h2{text-align:center} .lead{text-align:center}
+  .topbar-op strong{color:var(--white);font-weight:600}
+
+  .container{max-width:680px;margin:0 auto;padding:40px 24px 80px}
+  h2{font-family:var(--serif);font-size:30px;font-weight:600;color:var(--white);margin-bottom:6px;letter-spacing:-.01em}
+  .lead{font-size:14px;color:var(--muted);margin-bottom:32px}
+
+  .card{background:var(--dark-2);border:1px solid var(--card-border);border-radius:14px;padding:28px}
+  .field{margin-bottom:20px}
+  .field label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--gold);font-weight:600;margin-bottom:8px}
+  .field .hint{font-size:11px;color:var(--muted);margin-top:6px}
+  .field input,.field select,.field textarea{width:100%;background:var(--dark);border:1px solid var(--card-border);border-radius:10px;padding:14px 16px;color:var(--white);font-family:inherit;font-size:15px;outline:none;transition:border-color .15s,box-shadow .15s}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(37,99,235,.18)}
+
+  .alerta{background:linear-gradient(135deg,rgba(243,156,18,.1),rgba(243,156,18,.03));border:1px solid rgba(243,156,18,.3);border-radius:10px;padding:16px 18px;margin-bottom:20px;display:none}
+  .alerta.show{display:block}
+  .alerta-titulo{color:var(--warning);font-weight:600;font-size:13px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+  .alerta-lista{list-style:none}
+  .alerta-lista li{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px dashed rgba(243,156,18,.15);font-size:13px}
+  .alerta-lista li:last-child{border-bottom:0}
+  .alerta-pick{background:transparent;border:1px solid rgba(243,156,18,.4);color:var(--warning);padding:5px 12px;border-radius:6px;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer;text-transform:uppercase;letter-spacing:.06em}
+  .alerta-pick:hover{background:rgba(243,156,18,.1)}
+
+  .actions{display:flex;gap:12px;margin-top:28px}
+  .btn{flex:1;padding:14px;border-radius:10px;font-family:inherit;font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:all .15s;border:0}
+  .btn-primary{background:#1e293b;color:var(--darker)}
+  .btn-primary:hover{opacity:.92}
+  .btn-primary:disabled{opacity:.5;cursor:not-allowed}
+  .btn-secondary{background:transparent;color:var(--text);border:1px solid var(--card-border)}
+  .btn-secondary:hover{border-color:var(--gold);color:var(--gold)}
+
+  .sucesso-tela{display:none;text-align:center;padding:50px 20px}
+  .sucesso-tela.show{display:block}
+  .sucesso-icon{width:64px;height:64px;margin:0 auto 22px;border-radius:50%;border:2px solid var(--success);position:relative}
+  .sucesso-icon::after{content:'';position:absolute;left:18px;top:30px;width:12px;height:22px;border-right:3px solid var(--success);border-bottom:3px solid var(--success);transform:rotate(45deg)}
+  .sucesso-titulo{font-family:var(--serif);font-size:30px;font-weight:600;color:var(--white);margin-bottom:8px}
+  .sucesso-sub{color:var(--muted);font-size:14px;margin-bottom:30px}
+  .sucesso-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+
+  .acesso-bloqueado{text-align:center;padding:60px 20px;color:var(--muted)}
+  .acesso-bloqueado a{color:var(--gold);text-decoration:none}
+
+  @media(max-width:640px){
+    .topbar{padding:12px 16px}
+    .topbar-title strong{font-size:18px}
+    .container{padding:24px 16px 60px}
+    h2{font-size:24px}
+    .card{padding:20px}
+    .actions{flex-direction:column}
+  }
+
+  /* === LIGHT THEME OVERRIDES === */
+  select, .filter-select, .field select { background-color:#ffffff !important; color:#1e293b !important; border:1px solid rgba(37,99,235,.20); padding:10px 36px 10px 14px; border-radius:8px; font-family:inherit; font-size:14px; cursor:pointer; -webkit-appearance:none; -moz-appearance:none; appearance:none; background-image:url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%231e293b' d='M0 0l6 8 6-8z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; background-size:10px; transition:border-color .15s,box-shadow .15s; }
+  select:focus, .filter-select:focus, .field select:focus { outline:none; border-color:#1e293b !important; box-shadow:0 0 0 3px rgba(30,41,59,.12); }
+  select option { background:#ffffff; color:#1e293b; }
+  .field input[type="text"], .field input[type="number"], .field input[type="date"], .field input[type="tel"], .field input[type="password"], .field input[type="email"], .field textarea { background-color:#ffffff !important; color:#1e293b !important; border:1px solid rgba(37,99,235,.20); }
+  .field input:focus, .field textarea:focus { border-color:#1e293b !important; box-shadow:0 0 0 3px rgba(30,41,59,.12) !important; }
+
+  /* Linhas balanceadas — evita palavra orfa sozinha na ultima linha · text-wrap balance (pref. Bruna) */
+  h1,h2,h3,h4,h5,h6{text-wrap:balance}
+  p,li{text-wrap:pretty}
+</style>
+<style>
+:root, html, body { color-scheme: light !important; }
+select, .filter-select { color-scheme: light !important; background-color: #ffffff !important; color: #1e293b !important; }
+select option, select optgroup { background-color: #ffffff !important; color: #1e293b !important; }
+</style>
+  <!-- App icons / PWA (logo Clínica Pinhabel) -->
+  <link rel="icon" href="/icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pinhabel">
+</head>
+<body>
+
+<header class="topbar">
+  <a href="index.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title">
+    <strong>Cadastrar Paciente</strong>
+    <small>Cadastros · Pacientes</small>
+  </div>
+  <div class="topbar-op">Logado: <strong id="opNome">—</strong></div>
+</header>
+
+<div class="container">
+
+  <!-- Tela bloqueada caso operador não esteja logado -->
+  <div class="acesso-bloqueado" id="acessoBloqueado" style="display:none">
+    <h2>Acesso restrito</h2>
+    <p>Você precisa entrar pelo <a href="index.html">painel principal</a> primeiro.</p>
+  </div>
+
+  <!-- FORMULÁRIO -->
+  <div id="formWrap">
+    <div class="card">
+      <div class="alerta" id="alertaDuplicata">
+        <div class="alerta-titulo">Atenção — possíveis duplicatas encontradas</div>
+        <div style="font-size:12px;color:var(--text);margin-bottom:10px">Confere se não é a mesma pessoa antes de cadastrar:</div>
+        <ul class="alerta-lista" id="listaDuplicatas"></ul>
+      </div>
+
+      <form id="formCadastro">
+        <div class="field">
+          <label for="nomeCompleto">Nome completo *</label>
+          <input type="text" id="nomeCompleto" name="nome" required autocomplete="off" autofocus
+                 placeholder="Ex: Maria Aparecida Silva" data-titlecase>
+          <div class="hint">Digite o nome como será registrado nas planilhas. Não use abreviações.</div>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn btn-secondary" onclick="location.href='index.html'">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSalvar">Cadastrar paciente</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TELA DE SUCESSO -->
+  <div class="sucesso-tela" id="sucessoTela">
+    <div class="sucesso-icon"></div>
+    <div class="sucesso-titulo">Paciente cadastrado!</div>
+    <div class="sucesso-sub"><strong id="sucessoNome" style="color:var(--white)">—</strong> está na base agora.</div>
+    <div class="sucesso-actions">
+      <button class="btn btn-secondary" onclick="resetar()" style="max-width:240px">+ Cadastrar outro</button>
+      <button class="btn btn-primary" onclick="location.href='index.html'" style="max-width:240px">Voltar ao menu</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ───────────────────────────────────────────────────────────────────────
+// Mock handler — quando offline, simula cadastro adicionando ao catálogo local
+// ───────────────────────────────────────────────────────────────────────
+window.__MOCK_HANDLERS__ = window.__MOCK_HANDLERS__ || {};
+window.__MOCK_HANDLERS__.listarPacientes = async function () {
+  return { pacientes: (window.__CATALOGO__ && window.__CATALOGO__.pacientes) || [] };
+};
+window.__MOCK_HANDLERS__.cadastrarPaciente = async function (dados) {
+  // Em mock: só adiciona em memória. Em produção, Apps Script grava na planilha.
+  if (!window.__CATALOGO__) window.__CATALOGO__ = { pacientes: [] };
+  window.__CATALOGO__.pacientes.push(dados.nome);
+  return { ok: true, paciente: dados.nome, simulado: true };
+};
+
+// ───────────────────────────────────────────────────────────────────────
+// CHECAGEM DE OPERADOR LOGADO
+// ───────────────────────────────────────────────────────────────────────
+var op = Op.getOperadorAtual();
+if (!op.hash || !op.nome) {
+  document.getElementById('acessoBloqueado').style.display = 'block';
+  document.getElementById('formWrap').style.display = 'none';
+} else {
+  document.getElementById('opNome').textContent = op.nome;
+}
+
+// ───────────────────────────────────────────────────────────────────────
+// FUZZY CHECK em tempo real conforme digita
+// ───────────────────────────────────────────────────────────────────────
+var inputNome = document.getElementById('nomeCompleto');
+var alertaBox = document.getElementById('alertaDuplicata');
+var listaUl = document.getElementById('listaDuplicatas');
+var debounceTimer = null;
+
+inputNome.addEventListener('input', function () {
+  clearTimeout(debounceTimer);
+  var nome = inputNome.value.trim();
+  if (nome.length < 4) { alertaBox.classList.remove('show'); return; }
+  debounceTimer = setTimeout(async function () {
+    var similares = await Op.checarDuplicata(nome);
+    renderAlerta(similares);
+  }, 300);
+});
+
+function renderAlerta(similares) {
+  while (listaUl.firstChild) listaUl.removeChild(listaUl.firstChild);
+  if (similares.length === 0) { alertaBox.classList.remove('show'); return; }
+  similares.forEach(function (s) {
+    var li = document.createElement('li');
+    var spanNome = document.createElement('span');
+    spanNome.textContent = s.nome;
+    var spanPct = document.createElement('span');
+    spanPct.style.cssText = 'color:#94a3b8;font-size:11px;margin:0 12px';
+    spanPct.textContent = Math.round(s.score * 100) + '% similar';
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'alerta-pick';
+    btn.textContent = 'Usar esse';
+    btn.addEventListener('click', function () {
+      inputNome.value = s.nome;
+      Op.toast('Nome substituído por "' + s.nome + '"', 'aviso');
+      alertaBox.classList.remove('show');
+      inputNome.focus();
+    });
+    var left = document.createElement('div');
+    left.style.cssText = 'display:flex;align-items:center;gap:8px;flex:1';
+    left.appendChild(spanNome);
+    left.appendChild(spanPct);
+    li.appendChild(left);
+    li.appendChild(btn);
+    listaUl.appendChild(li);
+  });
+  alertaBox.classList.add('show');
+}
+
+// ───────────────────────────────────────────────────────────────────────
+// SUBMIT
+// ───────────────────────────────────────────────────────────────────────
+document.getElementById('formCadastro').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  var nome = inputNome.value.trim();
+  if (!nome || nome.length < 3) {
+    Op.toast('Nome muito curto', 'erro');
+    return;
+  }
+  // Última checagem antes de gravar (defesa em profundidade)
+  var similares = await Op.checarDuplicata(nome);
+  if (similares.length > 0 && similares[0].score >= 0.92) {
+    var maisProx = similares[0];
+    if (!(await Op.confirmar({ titulo: 'Paciente parecido', mensagem: 'Existe paciente muito parecido: "' + maisProx.nome + '" (' + Math.round(maisProx.score * 100) + '% similar). Tem certeza que é uma pessoa diferente?', textoConfirmar: 'É outra pessoa', textoCancelar: 'Cancelar' }))) {
+      return;
+    }
+  }
+  var btn = document.getElementById('btnSalvar');
+  btn.disabled = true;
+  btn.textContent = 'Salvando…';
+  try {
+    var res = await Op.callApi('cadastrarPaciente', { nome: nome });
+    if (res && res.ok) {
+      document.getElementById('sucessoNome').textContent = nome;
+      document.getElementById('formWrap').style.display = 'none';
+      document.getElementById('sucessoTela').classList.add('show');
+      if (res.simulado) Op.toast('Cadastro simulado (modo offline)', 'aviso');
+    } else {
+      throw new Error(res && res.erro ? res.erro : 'Resposta inesperada');
+    }
+  } catch (err) {
+    Op.toast('Erro ao cadastrar: ' + err.message, 'erro');
+    btn.disabled = false;
+    btn.textContent = 'Cadastrar paciente';
+  }
+});
+
+function resetar() {
+  inputNome.value = '';
+  alertaBox.classList.remove('show');
+  document.getElementById('sucessoTela').classList.remove('show');
+  document.getElementById('formWrap').style.display = 'block';
+  var btn = document.getElementById('btnSalvar');
+  btn.disabled = false;
+  btn.textContent = 'Cadastrar paciente';
+  inputNome.focus();
+}
+if (window.Op && Op.aplicarTitleCaseNaPagina) Op.aplicarTitleCaseNaPagina();
+</script>
+</body>
+</html>

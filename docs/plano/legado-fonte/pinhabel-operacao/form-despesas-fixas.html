@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Despesas Fixas · Clínica Pinhabel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/form-style.css?v=3">
+<script src="shared/operacao.js?v=31"></script>
+<script src="shared/custom-select.js?v=1"></script>
+<script src="shared/searchable-select.js?v=3"></script>
+<script src="shared/catalogo-despesas.js?v=3"></script>
+<script src="shared/edit-modal.js?v=1"></script>
+<style>
+:root, html, body { color-scheme: light !important; }
+select, .filter-select { color-scheme: light !important; background-color: #ffffff !important; color: #1e293b !important; }
+.container{max-width:920px}
+.secao-titulo{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:var(--gold);font-weight:700;margin:26px 0 12px}
+.fixa-card{display:flex;align-items:flex-start;gap:14px;background:#fff;border:1px solid var(--card-border);border-radius:12px;padding:16px 18px;margin-bottom:12px}
+.fixa-card.pausada{opacity:.6}
+.fixa-info{flex:1;min-width:0}
+.fixa-nome{font-size:15px;font-weight:600;color:#1e293b;margin-bottom:4px}
+.fixa-badges{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:4px}
+.badge-cat{display:inline-block;padding:3px 9px;border-radius:5px;font-size:11px;font-weight:600;background:rgba(37,99,235,.10);color:var(--gold-dark)}
+.badge-sub{font-size:12px;color:var(--muted)}
+.badge-rec{display:inline-block;padding:3px 9px;border-radius:5px;font-size:11px;font-weight:600;background:rgba(148,163,184,.16);color:#64748b}
+.badge-pausada{display:inline-block;padding:3px 9px;border-radius:5px;font-size:11px;font-weight:700;background:rgba(243,156,18,.15);color:#b7791f}
+.fixa-obs{font-size:12.5px;color:var(--text);margin-top:2px}
+.fixa-data{font-size:11px;color:var(--muted);font-style:italic;margin-top:4px}
+.fixa-valor{font-size:15px;font-weight:700;color:#1e293b;white-space:nowrap}
+.fixa-acoes{display:flex;gap:6px;flex-shrink:0}
+.btn-ic{background:transparent;border:1px solid var(--card-border);border-radius:7px;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:var(--muted);font-size:15px;transition:all .12s;padding:0}
+.btn-ic:hover{border-color:var(--gold);color:var(--gold)}
+.btn-ic.danger:hover{border-color:var(--danger);color:var(--danger)}
+.barra-topo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.btn-gerar{background:transparent;border:1px solid var(--card-border);color:var(--text);border-radius:9px;padding:10px 16px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:all .12s}
+.btn-gerar:hover{border-color:var(--gold);color:var(--gold-dark)}
+.vazio{text-align:center;color:var(--muted);padding:30px;font-size:13px}
+</style>
+  <!-- App icons / PWA (logo Clínica Pinhabel) -->
+  <link rel="icon" href="/icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pinhabel">
+</head>
+<body>
+
+<header class="topbar">
+  <a href="index.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title"><strong>Despesas Fixas</strong><small>Financeiro · Modelos recorrentes</small></div>
+  <div class="topbar-op">Logado: <strong id="opNome">—</strong></div>
+</header>
+
+<div class="container">
+  <div class="acesso-bloqueado" id="acessoBloqueado" style="display:none">
+    <h2>Acesso restrito</h2><p>Você precisa entrar pelo <a href="index.html">painel principal</a> primeiro.</p>
+  </div>
+
+  <div id="conteudo">
+    <div class="card">
+      <form id="formFixa">
+        <div class="row-2">
+          <div class="field">
+            <label for="nome">Beneficiário *</label>
+            <input type="text" id="nome" required placeholder="Ex: Aluguel Sala, Contador, Energia…" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="valorPadrao">Valor previsto (R$)</label>
+            <input type="number" id="valorPadrao" min="0" step="0.01" placeholder="0,00">
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="categoria">Categoria</label>
+            <select id="categoria" data-no-cs></select>
+          </div>
+          <div class="field">
+            <label for="subcategoria">Subcategoria</label>
+            <select id="subcategoria" data-no-cs></select>
+          </div>
+        </div>
+        <div class="row-3">
+          <div class="field">
+            <label for="formaPagamento">Forma de pagamento</label>
+            <select id="formaPagamento">
+              <option value="">—</option>
+              <option value="Pix Maquineta">Pix Maquineta</option><option value="Pix PJ">Pix PJ</option>
+              <option value="Crédito">Crédito</option><option value="Débito">Débito</option>
+              <option value="Dinheiro">Dinheiro</option><option value="Transferência">Transferência</option>
+              <option value="Boleto">Boleto</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="recorrencia">Recorrência</label>
+            <select id="recorrencia" data-no-cs>
+              <option value="mensal">Mensal</option>
+              <option value="semanal">Semanal</option>
+              <option value="semestral">Semestral</option>
+              <option value="anual">Anual</option>
+            </select>
+          </div>
+          <div class="field">
+            <label id="labelDia" for="diaMes">Dia do vencimento</label>
+            <input type="number" id="diaMes" min="1" max="31" placeholder="1-31">
+            <select id="diaSemana" data-no-cs style="display:none">
+              <option value="0">Domingo</option><option value="1">Segunda</option><option value="2">Terça</option>
+              <option value="3">Quarta</option><option value="4">Quinta</option><option value="5">Sexta</option><option value="6">Sábado</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="observacao">Descrição</label>
+          <input type="text" id="observacao" placeholder="Observação (opcional)">
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn btn-primary" id="btnAdd">+ Adicionar despesa fixa</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="barra-topo">
+      <div class="secao-titulo" style="margin:26px 0 0">Despesas fixas cadastradas</div>
+      <button type="button" class="btn-gerar" id="btnGerar" title="Cria as despesas pendentes dos próximos 60 dias">⟳ Gerar pendentes (60 dias)</button>
+    </div>
+    <div id="lista" style="margin-top:14px"><div class="vazio">Carregando…</div></div>
+  </div>
+</div>
+
+<script>
+var op = Op.getOperadorAtual();
+if (!op.hash || !op.nome) {
+  document.getElementById('acessoBloqueado').style.display = 'block';
+  document.getElementById('conteudo').style.display = 'none';
+} else {
+  document.getElementById('opNome').textContent = op.nome;
+}
+
+// Forma de pagamento do catálogo
+(async function carregarFormas() {
+  try {
+    var r = await Op.callApi('listarCatalogo', { tipo: 'formas_pagamento' });
+    if (r && Array.isArray(r.itens) && r.itens.length) {
+      var sel = document.getElementById('formaPagamento'); var atual = sel.value;
+      while (sel.options.length) sel.remove(0);
+      sel.appendChild(new Option('—', ''));
+      r.itens.forEach(function (f) { sel.appendChild(new Option(f, f)); });
+      if (atual) sel.value = atual;
+    }
+  } catch (e) {}
+})();
+
+// Categoria ↔ Subcategoria
+var catSub = null;
+Op.setupCategoriaSubcategoria(document.getElementById('categoria'), document.getElementById('subcategoria'), {})
+  .then(function (api) { catSub = api; }).catch(function () {});
+
+// Recorrência: semanal → troca "Dia do mês" (número) por "Dia da semana" (select)
+var selRec = document.getElementById('recorrencia');
+function ajustarDia() {
+  var semanal = selRec.value === 'semanal';
+  document.getElementById('diaMes').style.display = semanal ? 'none' : '';
+  document.getElementById('diaSemana').style.display = semanal ? '' : 'none';
+  document.getElementById('labelDia').textContent = semanal ? 'Dia da semana' : 'Dia do vencimento';
+}
+selRec.addEventListener('change', ajustarDia);
+ajustarDia();
+
+function diaAtual() {
+  return selRec.value === 'semanal'
+    ? Number(document.getElementById('diaSemana').value)
+    : (document.getElementById('diaMes').value === '' ? null : Number(document.getElementById('diaMes').value));
+}
+
+// ─── Lista ───────────────────────────────────────────────────────────────────
+var FORMAS_EDIT = [['', '—'], ['Pix Maquineta', 'Pix Maquineta'], ['Pix PJ', 'Pix PJ'], ['Crédito', 'Crédito'], ['Débito', 'Débito'], ['Dinheiro', 'Dinheiro'], ['Transferência', 'Transferência'], ['Boleto', 'Boleto']];
+var REC_LABEL = { mensal: 'Mensal', semanal: 'Semanal', semestral: 'Semestral', anual: 'Anual' };
+var DIAS_SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+
+function fmtDataBR(iso) { var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? (m[3] + '/' + m[2] + '/' + m[1]) : ''; }
+function descreverRec(f) {
+  var r = REC_LABEL[f.recorrencia] || f.recorrencia;
+  if (f.diaVencimento == null) return r;
+  return r + ' · ' + (f.recorrencia === 'semanal' ? (DIAS_SEMANA[f.diaVencimento] || '') : ('dia ' + f.diaVencimento));
+}
+
+async function carregarLista() {
+  var box = document.getElementById('lista');
+  try {
+    var r = await Op.callApi('listarDespesasFixas', {});
+    var itens = (r && r.itens) || [];
+    while (box.firstChild) box.removeChild(box.firstChild);
+    if (!itens.length) { var v = document.createElement('div'); v.className = 'vazio'; v.textContent = 'Nenhuma despesa fixa cadastrada ainda.'; box.appendChild(v); return; }
+    itens.forEach(function (f) { box.appendChild(montarCard(f)); });
+  } catch (e) {
+    while (box.firstChild) box.removeChild(box.firstChild);
+    var er = document.createElement('div'); er.className = 'vazio'; er.textContent = 'Erro ao carregar: ' + (e.message || e); box.appendChild(er);
+  }
+}
+
+function montarCard(f) {
+  var card = document.createElement('div'); card.className = 'fixa-card' + (f.ativo ? '' : ' pausada');
+  var info = document.createElement('div'); info.className = 'fixa-info';
+  var nome = document.createElement('div'); nome.className = 'fixa-nome'; nome.textContent = f.nome; info.appendChild(nome);
+  var badges = document.createElement('div'); badges.className = 'fixa-badges';
+  if (f.categoria) { var bc = document.createElement('span'); bc.className = 'badge-cat'; bc.textContent = f.categoria; badges.appendChild(bc); }
+  if (f.subcategoria) { var bs = document.createElement('span'); bs.className = 'badge-sub'; bs.textContent = f.subcategoria; badges.appendChild(bs); }
+  var br = document.createElement('span'); br.className = 'badge-rec'; br.textContent = descreverRec(f); badges.appendChild(br);
+  if (!f.ativo) { var bp = document.createElement('span'); bp.className = 'badge-pausada'; bp.textContent = 'Pausada'; badges.appendChild(bp); }
+  info.appendChild(badges);
+  if (f.observacao) { var ob = document.createElement('div'); ob.className = 'fixa-obs'; ob.textContent = f.observacao; info.appendChild(ob); }
+  if (f.criadoEm) { var dt = document.createElement('div'); dt.className = 'fixa-data'; dt.textContent = 'cadastrada em ' + fmtDataBR(f.criadoEm); info.appendChild(dt); }
+  card.appendChild(info);
+
+  var valor = document.createElement('div'); valor.className = 'fixa-valor'; valor.textContent = f.valorPadrao != null ? Op.fmtMoeda(f.valorPadrao) : '—'; card.appendChild(valor);
+
+  var acoes = document.createElement('div'); acoes.className = 'fixa-acoes';
+  var bE = document.createElement('button'); bE.type = 'button'; bE.className = 'btn-ic'; bE.title = 'Editar'; bE.textContent = '✎'; bE.addEventListener('click', function () { editar(f); }); acoes.appendChild(bE);
+  var bP = document.createElement('button'); bP.type = 'button'; bP.className = 'btn-ic'; bP.title = f.ativo ? 'Pausar' : 'Reativar'; bP.textContent = f.ativo ? '⏸' : '▶'; bP.addEventListener('click', function () { pausarReativar(f); }); acoes.appendChild(bP);
+  var bX = document.createElement('button'); bX.type = 'button'; bX.className = 'btn-ic danger'; bX.title = 'Excluir'; bX.textContent = '🗑'; bX.addEventListener('click', function () { excluir(f); }); acoes.appendChild(bX);
+  card.appendChild(acoes);
+  return card;
+}
+
+async function pausarReativar(f) {
+  try { await Op.callApi('atualizarDespesaFixa', { id: f.id, nome: f.nome, ativo: !f.ativo }); Op.toast(f.ativo ? 'Pausada' : 'Reativada', 'sucesso'); carregarLista(); }
+  catch (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); }
+}
+async function excluir(f) {
+  var ok = await Op.confirmar({ titulo: 'Excluir despesa fixa', mensagem: 'Remover o modelo "' + f.nome + '"? Os lançamentos já feitos permanecem no histórico.', textoConfirmar: 'Excluir', textoCancelar: 'Cancelar', perigo: true });
+  if (!ok) return;
+  try { await Op.callApi('removerDespesaFixa', { id: f.id, nome: f.nome }); Op.toast('Removida', 'sucesso'); carregarLista(); }
+  catch (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); }
+}
+
+function editar(f) {
+  var modalCatSub = null;
+  Op.editModal.open({
+    titulo: 'Editar despesa fixa', subtitulo: f.nome,
+    campos: [
+      { id: 'nome', label: 'Beneficiário', tipo: 'text', value: f.nome, full: true },
+      { id: 'valorPadrao', label: 'Valor previsto (R$)', tipo: 'number', step: '0.01', value: f.valorPadrao },
+      { id: 'forma_pagamento', label: 'Forma de pagamento', tipo: 'select', options: FORMAS_EDIT, value: f.forma_pagamento },
+      { id: 'categoria', label: 'Categoria', tipo: 'select', options: [], value: f.categoria },
+      { id: 'subcategoria', label: 'Subcategoria', tipo: 'select', options: [], value: f.subcategoria },
+      { id: 'recorrencia', label: 'Recorrência', tipo: 'select', options: [['mensal', 'Mensal'], ['semanal', 'Semanal'], ['semestral', 'Semestral'], ['anual', 'Anual']], value: f.recorrencia },
+      { id: 'dia', label: 'Dia (mês: 1-31 · semanal: 0=Dom…6=Sáb)', tipo: 'number', value: f.diaVencimento },
+      { id: 'observacao', label: 'Descrição', tipo: 'textarea', full: true, value: f.observacao },
+    ],
+    onOpen: function (inputs) {
+      inputs.categoria.setAttribute('data-no-cs', '1');
+      inputs.subcategoria.setAttribute('data-no-cs', '1');
+      Op.setupCategoriaSubcategoria(inputs.categoria, inputs.subcategoria, { initialCategoria: f.categoria, initialSubcategoria: f.subcategoria })
+        .then(function (api) { modalCatSub = api; });
+    },
+    onConfirm: async function (vals) {
+      var payload = {
+        id: f.id, nome: vals.nome, valorPadrao: vals.valorPadrao,
+        forma_pagamento: vals.forma_pagamento, recorrencia: vals.recorrencia,
+        diaVencimento: vals.dia === '' ? null : Number(vals.dia), observacao: vals.observacao,
+        categoria: modalCatSub ? modalCatSub.getCategoria() : f.categoria,
+        subcategoria: modalCatSub ? modalCatSub.getSubcategoria() : f.subcategoria,
+      };
+      await Op.callApi('atualizarDespesaFixa', payload);
+      Op.toast('Alterações salvas', 'sucesso');
+      carregarLista();
+    },
+    onDelete: async function () {
+      var ok = await Op.confirmar({ titulo: 'Excluir', mensagem: 'Remover "' + f.nome + '"?', textoConfirmar: 'Excluir', textoCancelar: 'Cancelar', perigo: true });
+      if (!ok) return false;
+      await Op.callApi('removerDespesaFixa', { id: f.id, nome: f.nome });
+      Op.toast('Removida', 'sucesso'); carregarLista();
+    },
+  });
+}
+
+// ─── Cadastrar ───────────────────────────────────────────────────────────────
+document.getElementById('formFixa').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  var nome = document.getElementById('nome').value.trim();
+  if (!nome) { Op.toast('Informe o beneficiário', 'erro'); return; }
+  var dados = {
+    nome: nome,
+    valorPadrao: document.getElementById('valorPadrao').value,
+    categoria: catSub ? catSub.getCategoria() : '',
+    subcategoria: catSub ? catSub.getSubcategoria() : '',
+    forma_pagamento: document.getElementById('formaPagamento').value,
+    recorrencia: selRec.value,
+    diaVencimento: diaAtual(),
+    observacao: document.getElementById('observacao').value.trim(),
+    ativo: true,
+  };
+  var btn = document.getElementById('btnAdd'); btn.disabled = true; btn.textContent = 'Adicionando…';
+  try {
+    var res = await Op.callApi('cadastrarDespesaFixa', dados);
+    if (res && res.ok) {
+      Op.toast('Despesa fixa adicionada', 'sucesso');
+      document.getElementById('formFixa').reset();
+      if (catSub) catSub.setValor('', '');
+      ajustarDia();
+      carregarLista();
+    } else throw new Error(res.erro || 'falha');
+  } catch (err) { Op.toast('Erro: ' + err.message, 'erro'); }
+  finally { btn.disabled = false; btn.textContent = '+ Adicionar despesa fixa'; }
+});
+
+// ─── Gerar pendentes ─────────────────────────────────────────────────────────
+document.getElementById('btnGerar').addEventListener('click', async function () {
+  var ok = await Op.confirmar({ titulo: 'Gerar pendentes', mensagem: 'Vou criar as despesas pendentes das fixas ativas para os próximos 60 dias (sem duplicar as que já existem). Continuar?', textoConfirmar: 'Gerar', textoCancelar: 'Cancelar' });
+  if (!ok) return;
+  var btn = this; btn.disabled = true; var txt = btn.textContent; btn.textContent = 'Gerando…';
+  try {
+    var res = await Op.callApi('gerarPendentesDespesasFixas', {});
+    Op.toast(res && res.criadas ? (res.criadas + ' pendente(s) criada(s)') : 'Nenhuma nova pendente', 'sucesso');
+  } catch (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); }
+  finally { btn.disabled = false; btn.textContent = txt; }
+});
+
+carregarLista();
+</script>
+</body>
+</html>

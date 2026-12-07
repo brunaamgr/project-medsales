@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Auditoria · Clínica Pinhabel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/form-style.css?v=3">
+<script src="shared/operacao.js?v=31"></script>
+<script src="shared/date-picker.js?v=3"></script>
+<style>
+  :root, html, body { color-scheme: light !important; }
+  select, input { color-scheme: light !important; background-color:#fff !important; color:#1e293b !important; }
+  .container{max-width:1150px}
+  .filtros{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:18px}
+  .filtros .filtro{display:flex;flex-direction:column;gap:4px}
+  .filtros .filtro label{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--gold);font-weight:600}
+  .filtros .filtro input,.filtros .filtro select{padding:9px 12px;border-radius:8px;border:1px solid var(--card-border);background:#fff;color:#1e293b;font-family:inherit;font-size:13px;min-width:140px}
+  .filtros .btn-limpar{background:transparent;border:1px solid var(--card-border);color:var(--text);border-radius:8px;padding:9px 14px;font-family:inherit;font-size:12px;cursor:pointer;height:38px}
+  .filtros .btn-limpar:hover{border-color:var(--gold);color:var(--gold)}
+  .badge-tipo{display:inline-block;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:600;background:rgba(37,99,235,.10);color:var(--gold);white-space:nowrap}
+  .badge-acao{display:inline-block;padding:3px 9px;border-radius:5px;font-size:11px;font-weight:700;white-space:nowrap}
+  .badge-acao.criar{background:rgba(46,204,113,.14);color:#16a34a}
+  .badge-acao.editar{background:rgba(243,156,18,.15);color:#b7791f}
+  .badge-acao.cancelar{background:rgba(231,76,60,.12);color:var(--danger)}
+  .badge-acao.remover{background:rgba(231,76,60,.18);color:var(--danger)}
+  .col-dh{white-space:nowrap;font-family:Menlo,Monaco,Consolas,monospace;font-size:12px}
+  td.det{color:var(--muted);font-size:12.5px}
+  .empty-state{padding:34px;text-align:center;color:var(--muted);font-style:italic}
+</style>
+  <!-- App icons / PWA (logo Clínica Pinhabel) -->
+  <link rel="icon" href="/icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pinhabel">
+</head>
+<body>
+
+<header class="topbar">
+  <a href="index.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title">
+    <strong>Auditoria</strong>
+    <small>Histórico de ações · quem fez o quê e quando</small>
+  </div>
+  <div class="topbar-op">Logado: <strong id="opNome">—</strong></div>
+</header>
+
+<div class="page">
+  <div class="container">
+    <div class="acesso-bloqueado" id="acessoBloqueado" style="display:none">
+      <h2>Acesso restrito</h2>
+      <p id="acessoMsg">A Auditoria é restrita à gestão (Patricia Pinhabel). Volte ao <a href="index.html">painel principal</a>.</p>
+    </div>
+
+    <div id="conteudo" style="display:none">
+      <div class="filtros">
+        <div class="filtro" style="flex:1;min-width:200px">
+          <label for="fBusca">Buscar (paciente ou ID)</label>
+          <input type="text" id="fBusca" placeholder="Ex: Lilian, C0096…" autocomplete="off">
+        </div>
+        <div class="filtro">
+          <label for="fTipo">Tipo</label>
+          <select id="fTipo">
+            <option value="">Todos</option>
+            <option value="Cirurgia">Cirurgia</option>
+            <option value="Consulta">Consulta</option>
+            <option value="Agendamento">Agendamento</option>
+            <option value="Entrada">Entrada</option>
+            <option value="Saída">Saída</option>
+            <option value="Venda Produto">Venda Produto</option>
+            <option value="Venda Protocolo">Venda Protocolo</option>
+            <option value="Aplicação">Aplicação</option>
+            <option value="Pedido Cirurgia">Pedido Cirurgia</option>
+          </select>
+        </div>
+        <div class="filtro">
+          <label for="fAcao">Ação</label>
+          <select id="fAcao">
+            <option value="">Todas</option>
+            <option value="CRIAR">Criar</option>
+            <option value="EDITAR">Editar</option>
+            <option value="CANCELAR">Cancelar</option>
+            <option value="REMOVER">Remover</option>
+          </select>
+        </div>
+        <div class="filtro"><label for="fDe">De</label><input type="date" id="fDe"></div>
+        <div class="filtro"><label for="fAte">Até</label><input type="date" id="fAte"></div>
+        <button type="button" class="btn-limpar" id="btnLimpar">Limpar</button>
+      </div>
+
+      <div class="toolbar"><div style="font-size:12px;color:var(--muted)" id="totalCount">—</div></div>
+
+      <div class="card" style="padding:0">
+        <div class="tabela-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="col-dh">Data / Hora</th>
+                <th>Operador</th>
+                <th>Ação</th>
+                <th>Tipo</th>
+                <th>Referência</th>
+                <th>Detalhes</th>
+              </tr>
+            </thead>
+            <tbody id="tbody"><tr><td colspan="6" class="empty-state">Carregando…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+var op = Op.getOperadorAtual();
+var ehAdmin = Op.ehAdminSeguro(op);
+if (!op.hash || !op.nome) {
+  document.getElementById('acessoBloqueado').style.display = 'block';
+} else if (!ehAdmin) {
+  document.getElementById('acessoBloqueado').style.display = 'block';
+} else {
+  document.getElementById('opNome').textContent = op.nome;
+  document.getElementById('conteudo').style.display = 'block';
+  iniciar();
+}
+
+function limparNode(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+function fmtDataHora(iso) {
+  if (!iso) return '—';
+  // iso vem tipo "2026-07-20T14:32:05.123+00:00" (UTC). Converte pro fuso local.
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) return String(iso).slice(0, 16).replace('T', ' ');
+  var p = function (x) { return String(x).padStart(2, '0'); };
+  return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function classeAcao(a) {
+  a = String(a || '').toLowerCase();
+  if (a.indexOf('criar') >= 0) return 'criar';
+  if (a.indexOf('editar') >= 0) return 'editar';
+  if (a.indexOf('cancelar') >= 0) return 'cancelar';
+  if (a.indexOf('remover') >= 0) return 'remover';
+  return '';
+}
+
+var _timer = null;
+function agendarBusca() { clearTimeout(_timer); _timer = setTimeout(carregar, 250); }
+
+async function carregar() {
+  var tbody = document.getElementById('tbody');
+  limparNode(tbody);
+  tbody.appendChild(el('tr', {}, [el('td', { colspan: '6', class: 'empty-state', text: 'Carregando…' })]));
+  var dados = {
+    busca: document.getElementById('fBusca').value.trim(),
+    tipo: document.getElementById('fTipo').value,
+    acao: document.getElementById('fAcao').value,
+    dataInicio: document.getElementById('fDe').value,
+    dataFim: document.getElementById('fAte').value,
+    limite: 500,
+  };
+  try {
+    var r = await Op.callApi('listarAcoes', dados);
+    render((r && r.itens) || []);
+  } catch (e) {
+    limparNode(tbody);
+    tbody.appendChild(el('tr', {}, [el('td', { colspan: '6', class: 'empty-state', text: 'Erro: ' + (e.message || e) })]));
+  }
+}
+
+function render(itens) {
+  var tbody = document.getElementById('tbody');
+  limparNode(tbody);
+  document.getElementById('totalCount').textContent = itens.length + (itens.length === 1 ? ' registro' : ' registros');
+  if (!itens.length) {
+    tbody.appendChild(el('tr', {}, [el('td', { colspan: '6', class: 'empty-state', text: 'Nenhuma ação registrada com esses filtros.' })]));
+    return;
+  }
+  itens.forEach(function (it) {
+    var tdAcao = el('td', {});
+    var b = el('span', { class: 'badge-acao ' + classeAcao(it.acao), text: it.acao || '—' });
+    tdAcao.appendChild(b);
+    var tdTipo = el('td', {});
+    tdTipo.appendChild(el('span', { class: 'badge-tipo', text: it.tipo || '—' }));
+    tbody.appendChild(el('tr', {}, [
+      el('td', { class: 'col-dh', text: fmtDataHora(it.data_hora) }),
+      el('td', {}, [el('strong', { text: it.operador || '—' })]),
+      tdAcao,
+      tdTipo,
+      el('td', { text: it.referencia || '—' }),
+      el('td', { class: 'det', text: it.detalhes || '' }),
+    ]));
+  });
+}
+
+// Helper DOM-safe (mesmo padrão dos outros forms)
+function el(tag, props, kids) {
+  var e = document.createElement(tag);
+  if (props) Object.keys(props).forEach(function (k) {
+    if (k === 'class') e.className = props[k];
+    else if (k === 'text') e.textContent = props[k];
+    else e.setAttribute(k, props[k]);
+  });
+  (kids || []).forEach(function (c) { if (c) e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
+  return e;
+}
+
+function iniciar() {
+  document.getElementById('fBusca').addEventListener('input', agendarBusca);
+  ['fTipo', 'fAcao', 'fDe', 'fAte'].forEach(function (id) {
+    document.getElementById(id).addEventListener('change', carregar);
+  });
+  document.getElementById('btnLimpar').addEventListener('click', function () {
+    ['fBusca', 'fTipo', 'fAcao', 'fDe', 'fAte'].forEach(function (id) { document.getElementById(id).value = ''; });
+    carregar();
+  });
+  carregar();
+}
+</script>
+</body>
+</html>

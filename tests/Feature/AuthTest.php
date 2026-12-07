@@ -22,11 +22,12 @@ it('exige login e não tem cadastro público', function () {
 });
 
 it('entra, vê só os próprios módulos e sai', function () {
-    $this->enable($this->a, 'precificacao', ['tabela']);
+    $this->withFixtureModules();
+    $this->enableOperacao($this->a, 'mychelle');
     $owner = $this->member($this->a, 'tenant_owner');
     $this->login($this->a, $owner);
 
-    $this->get($this->url($this->a))->assertOk()->assertSee('Precificação')->assertDontSee('Acompanhamento');
+    $this->get($this->url($this->a))->assertOk()->assertSee('Gestão Operacional')->assertDontSee('Extra')->assertDontSee('Previsto');
     $this->post($this->url($this->a, '/logout'))->assertRedirect();
     $this->get($this->url($this->a))->assertRedirect($this->url($this->a, '/login'));
 });

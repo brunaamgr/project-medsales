@@ -8,6 +8,7 @@ use App\Core\Invitations\IssuedInvitation;
 use App\Core\Invitations\Models\Invitation;
 use App\Core\Modules\ModuleRegistry;
 use App\Core\Platform\ProvisionTenant;
+use App\Core\Platform\SupportAccess;
 use App\Core\Platform\SyncEntitlements;
 use App\Core\Roles\Models\Role;
 use App\Core\Tenancy\Models\Tenant;
@@ -46,7 +47,7 @@ final readonly class TenantController
     public function create(): View
     {
         return view('platform.tenants.create', [
-            'modules' => $this->registry->business(),
+            'modules' => $this->registry->releasable(),
             'baseDomain' => config()->string('tenancy.base_domain'),
         ]);
     }
@@ -76,7 +77,7 @@ final readonly class TenantController
                 }
             }],
             'owner_email' => ['required', 'email:rfc', 'max:255'],
-            ...$this->entitlementRules(),
+            ...$this->entitlementRules(null),
         ]);
 
         [$tenant, $issued] = $provision->handle(
@@ -98,7 +99,7 @@ final readonly class TenantController
         return view('platform.tenants.show', [
             'tenant' => $tenant,
             'url' => TenantUrl::to($tenant),
-            'modules' => $this->registry->business(),
+            'modules' => $this->registry->releasable(),
             'members' => $members,
             'invitations' => $invitations,
             'enabled' => $enabled,
@@ -107,7 +108,7 @@ final readonly class TenantController
 
     public function entitlements(Request $request, Tenant $tenant, SyncEntitlements $sync): RedirectResponse
     {
-        $data = $request->validate($this->entitlementRules());
+        $data = $request->validate($this->entitlementRules($tenant));
         $sync->handle($tenant, array_values($data['modules'] ?? []), array_values($data['features'] ?? []));
 
         return back()->with('status', 'Módulos e funcionalidades atualizados.');
@@ -135,6 +136,14 @@ final readonly class TenantController
         return $this->deliver($tenant, $issued, 'Convite gerado.');
     }
 
+    /** ADR 0017: tira o acesso de suporte da MedSales deste cliente. */
+    public function revokeSupport(Tenant $tenant, string $membership, SupportAccess $support): RedirectResponse
+    {
+        $support->revoke($tenant, $membership);
+
+        return back()->with('status', 'Acesso de suporte removido deste cliente.');
+    }
+
     private function deliver(Tenant $tenant, IssuedInvitation $issued, string $message): RedirectResponse
     {
         $sent = $this->invitations->send($issued, $tenant->name);
@@ -146,13 +155,17 @@ final readonly class TenantController
     }
 
     /** @return array<string, list<mixed>> */
-    private function entitlementRules(): array
+    private function entitlementRules(?Tenant $tenant): array
     {
-        $features = array_merge(...array_values(array_map(fn ($m): array => array_keys(array_filter($m->features, fn (array $f): bool => $f['available'])), $this->registry->business())));
+        $features = array_merge(...array_values(array_map(fn ($m): array => array_keys(array_filter($m->features, fn (array $f): bool => $f['available'])), $this->registry->releasable())));
+
+        // Módulo sem telas só passa para quem já o tem (para poder mantê-lo ou desligá-lo).
+        $owned = $tenant === null ? [] : $this->context->run($tenant, fn (): array => app(SyncEntitlements::class)->snapshot()['modules']);
+        $modules = array_keys(array_filter($this->registry->business(), fn ($m): bool => $m->isAvailable() || in_array($m->slug, $owned, true)));
 
         return [
             'modules' => ['array'],
-            'modules.*' => ['string', Rule::in(array_keys($this->registry->business()))],
+            'modules.*' => ['string', Rule::in($modules)],
             'features' => ['array'],
             'features.*' => ['string', Rule::in($features)],
         ];

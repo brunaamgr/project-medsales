@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+%%CABECALHO%%
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="%%COR%%">
+<title>Histórico de Entradas · %%MARCA_CURTA%%</title>
+<link rel="stylesheet" href="shared/fonts.css?v=1">
+<link rel="stylesheet" href="shared/form-style.css?v=9">
+<link rel="stylesheet" href="shared/date-picker.css?v=1">
+<script src="shared/date-picker.js?v=3"></script>
+<script src="shared/operacao.js?v=126"></script>
+<script src="shared/searchable-select.js?v=7"></script>
+<script src="shared/edit-modal.js?v=3"></script>
+<script src="shared/date-filter.js?v=4"></script>
+<style>
+  .container-wide{max-width:1180px;margin:0 auto;padding:20px 28px 70px}
+
+  /* Header do painel */
+  .painel-header{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:14px;flex-wrap:wrap}
+  .painel-titulo{font-family:var(--serif);font-size:32px;font-weight:700;color:var(--gold);letter-spacing:-.01em;line-height:1}
+  .painel-sub{color:var(--muted);font-size:12px;text-align:right;font-style:italic;max-width:260px}
+
+  /* KPIs coloridos slim */
+  .kpi-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:22px}
+  .kpi-grid.cxs3{grid-template-columns:repeat(3,1fr)}
+  @media(max-width:880px){.kpi-grid,.kpi-grid.cxs3{grid-template-columns:1fr}}
+  .kpi-card{background:linear-gradient(135deg,#fff,#faf9f7);border:1px solid var(--card-border);border-radius:12px;padding:16px 20px;box-shadow:0 1px 3px rgba(0,0,0,.03);position:relative;overflow:hidden;border-left-width:4px;border-left-style:solid}
+  .kpi-card.verde{border-left-color:#2ecc71;background:linear-gradient(135deg,#f2faf5,#e6f6ec)}
+  .kpi-card.azul{border-left-color:#2c4e7c;background:linear-gradient(135deg,#f7fafd,#eef3fa)}
+  .kpi-card.terracota{border-left-color:var(--gold);background:linear-gradient(135deg,#fdf9f8,#fbeeeb)}
+  .kpi-label{font-size:10px;text-transform:uppercase;letter-spacing:.16em;color:#5a6d85;font-weight:700;margin-bottom:6px}
+  .kpi-card.verde .kpi-label{color:#4e8b6d}
+  .kpi-card.terracota .kpi-label{color:var(--gold-dark)}
+  /* Toggle Fechamentos / Fluxo de caixa */
+  .regime-tabs{display:flex;align-items:center;gap:0;margin-bottom:14px;flex-wrap:wrap}
+  .regime-tab{padding:8px 18px;border:1px solid var(--card-border);background:#fff;font-family:inherit;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;letter-spacing:.04em;transition:all .15s}
+  .regime-tab:first-of-type{border-radius:8px 0 0 8px;border-right-width:0}
+  .regime-tab:last-of-type{border-radius:0 8px 8px 0}
+  .regime-tab:hover{color:var(--gold)}
+  .regime-tab.active{background:var(--gold);color:#fff;border-color:var(--gold)}
+  .regime-hint{margin-left:14px;font-size:11.5px;color:var(--muted);font-style:italic;flex:1;min-width:200px}
+  .kpi-value{font-family:'Poppins',sans-serif;font-size:24px;font-weight:700;line-height:1.1;letter-spacing:-.01em;color:#2c4e7c}
+  .kpi-card.verde .kpi-value{color:#2ecc71}
+  .kpi-card.terracota .kpi-value{color:var(--gold)}
+
+  .hist-toolbar{display:grid;grid-template-columns:auto 220px 1fr 1fr 1fr;gap:14px;margin-bottom:14px;align-items:end}
+  /* Em Fechamentos escondemos Forma pagto e Status pagto (só fazem sentido em RC) */
+  .hist-toolbar.fechamentos{grid-template-columns:auto 1fr 1fr}
+  .hist-toolbar select{min-width:0;width:100%}
+  .hist-toolbar select{padding:9px 32px 9px 12px;border:1px solid var(--card-border);border-radius:8px;font-family:inherit;font-size:13px;background:#fff;color:var(--white);outline:none;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' fill='none' stroke='%239b514c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");background-repeat:no-repeat;background-position:right 12px center;background-size:10px 6px;height:38px}
+  .hist-search input{width:100%;padding:11px 14px;background:#fff;border:1px solid var(--card-border);border-radius:10px;color:var(--white);font-family:inherit;font-size:14px;outline:none}
+  .hist-search input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(155,81,76,.12)}
+  .hist-dates{display:flex;gap:8px;align-items:center}
+  .hist-dates label{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600;display:block;margin-bottom:4px}
+  .hist-dates input{padding:9px 12px;background:#fff;border:1px solid var(--card-border);border-radius:8px;font-family:inherit;font-size:13px;color:var(--white);outline:none}
+  .hist-dates input:focus{border-color:var(--gold)}
+  .btn-recarregar{background:transparent;border:1px solid var(--card-border);color:var(--muted);padding:10px 14px;border-radius:8px;font-family:inherit;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;height:38px}
+  .btn-recarregar:hover{border-color:var(--gold);color:var(--gold)}
+  .hist-summary{font-size:12px;color:var(--muted);margin:6px 0 18px}
+  .hist-summary strong{color:var(--gold);font-size:14px}
+
+  .hist-headers{display:grid;grid-template-columns:95px 1fr 130px 150px 130px 130px 100px;gap:10px;padding:10px 18px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;border-bottom:1px solid var(--card-border);margin-bottom:8px}
+  .hist-headers .hh-valor{text-align:right}
+
+  .hist-list{display:flex;flex-direction:column;gap:6px}
+  .hist-row{background:#fff;border:1px solid var(--card-border);border-radius:10px;padding:12px 18px;display:grid;grid-template-columns:95px 1fr 130px 150px 130px 130px 100px;gap:10px;align-items:center;box-shadow:0 1px 2px rgba(0,0,0,.03);transition:border-color .15s}
+  .hist-servico{font-size:12px;color:var(--text)}
+  .hist-servico small{display:block;font-size:10px;color:var(--muted)}
+  .hist-status{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:4px 10px;border-radius:999px;text-align:center;white-space:nowrap}
+  .hist-status.quitado{background:#d7f0e2;color:#2b7a4b}
+  .hist-status.parcial{background:#fef3d7;color:#a67a20}
+  .hist-status.reserva{background:#fef3d7;color:#a67a20}
+  .hist-status.sem{background:#eee;color:var(--muted)}
+  /* Status do pagamento (aguardando / nao_entrou). Confirmado não mostra badge. */
+  .hist-pgto{display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:3px 8px;border-radius:999px;margin-top:4px}
+  .hist-pgto.aguardando{background:#fff4d6;color:#8a6400;border:1px solid #e9c86b}
+  .hist-pgto.nao_entrou{background:#fde3e1;color:#8c2b25;border:1px solid #e2a099}
+  .btn-confirmar{background:#2b7a4b;color:#fff;border:0;border-radius:8px;padding:5px 10px;font-size:11px;font-weight:600;cursor:pointer;letter-spacing:.02em}
+  .btn-confirmar:hover{background:#226339}
+  .btn-nao-entrou{background:transparent;color:#8c2b25;border:1px solid #e2a099;border-radius:8px;padding:5px 10px;font-size:11px;font-weight:600;cursor:pointer;letter-spacing:.02em}
+  .btn-nao-entrou:hover{background:#fde3e1}
+  .hist-row:hover{border-color:var(--gold-light)}
+  .hist-data{font-size:13px;color:var(--muted);white-space:nowrap}
+  .hist-paciente{font-weight:600;color:var(--white);font-size:14px}
+  .hist-paciente small{display:block;font-size:11px;color:var(--muted);font-weight:400;margin-top:2px}
+  .hist-forma{font-size:12px;color:var(--text)}
+  .hist-valor{color:var(--gold);font-weight:600;font-size:14px;text-align:right;white-space:nowrap}
+  .hist-acoes{display:flex;gap:6px;justify-content:flex-end}
+  .btn-icon{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;background:transparent;border:1px solid var(--card-border);color:var(--muted);cursor:pointer;transition:all .15s}
+  .btn-icon:hover{border-color:var(--gold);color:var(--gold);background:var(--card-bg)}
+  .btn-icon.btn-danger:hover{border-color:var(--danger);color:var(--danger);background:rgba(231,76,60,.06)}
+  .btn-icon svg{display:block}
+
+  .estado-vazio{background:#fff;border:1px dashed var(--card-border);border-radius:12px;padding:50px 30px;text-align:center;color:var(--muted)}
+  .estado-vazio strong{color:var(--gold);font-size:18px;display:block;margin-bottom:8px;font-family:var(--serif)}
+  .estado-vazio code{background:var(--card-bg);padding:2px 6px;border-radius:4px;color:var(--gold);font-size:12px}
+
+  @media(max-width:780px){
+    .hist-toolbar,.hist-headers,.hist-row{grid-template-columns:1fr;gap:6px;padding:14px}
+    .hist-headers{display:none}
+    .hist-valor,.hist-acoes{text-align:left;justify-content:flex-start}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a href="form-entradas.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title">
+    <strong>Histórico de Entradas</strong>
+    <small>Últimos lançamentos, editar ou remover</small>
+  </div>
+  <div class="topbar-op">Logada: <strong id="opNome">·</strong></div>
+</header>
+
+<div class="container-wide">
+  <div class="acesso-bloqueado" id="acessoBloqueado" style="display:none">
+    <h2>Acesso restrito</h2>
+    <p>Você precisa entrar pelo <a href="index.html">painel principal</a> primeiro.</p>
+  </div>
+
+  <div id="formWrap">
+    <div class="painel-header">
+      <div class="painel-titulo">Painel de Entradas</div>
+      <div class="painel-sub">Recebimentos financeiros do período. Use os filtros pra segmentar por mês.</div>
+    </div>
+
+    <div class="kpi-grid" id="kpiGrid">
+      <div class="kpi-card verde">
+        <div class="kpi-label" id="kpiTotalLabel">Total recebido</div>
+        <div class="kpi-value" id="kpiTotal">R$ 0,00</div>
+        <div class="kpi-sub" id="kpiTotalSub" style="font-size:11px;color:var(--muted);margin-top:4px;font-style:italic">compromissos registrados no período</div>
+      </div>
+      <!-- Card extra: só aparece em "Fluxo de caixa". Mostra o que a clínica
+           efetivamente recebeu no período (parcelas que caíram), que pode ser
+           menor que "Valores pagos" quando há cartão parcelado com delay. -->
+      <div class="kpi-card verde" id="kpiCaixaCard" style="display:none">
+        <div class="kpi-label">Entrou no caixa</div>
+        <div class="kpi-value" id="kpiCaixa">R$ 0,00</div>
+        <div class="kpi-sub" style="font-size:11px;color:var(--muted);margin-top:4px;font-style:italic">dinheiro que efetivamente caiu na conta no período</div>
+      </div>
+      <div class="kpi-card azul">
+        <div class="kpi-label" id="kpiQtdLabel">Lançamentos</div>
+        <div class="kpi-value" id="kpiQtd">0</div>
+        <div class="kpi-sub" id="kpiQtdSub" style="font-size:11px;color:var(--muted);margin-top:4px;font-style:italic">RCs únicos registrados no período</div>
+      </div>
+    </div>
+
+    <!-- Toggle Fechamentos / Fluxo de caixa ,
+         Fechamentos: 1 linha por RC (compromisso original, R$2000 em 10x fica junto)
+         Fluxo de caixa: 1 linha por parcela (o mesmo RC vira 10 linhas de R$200) -->
+    <div class="regime-tabs" style="margin-bottom:14px">
+      <button type="button" class="regime-tab active" data-visao="fechamentos">Fechamentos</button>
+      <button type="button" class="regime-tab" data-visao="caixa">Fluxo de caixa</button>
+      <div class="regime-hint" id="regimeHint">Cada linha é um serviço vendido no período (independente de quando a paciente vai pagar).</div>
+    </div>
+
+    <div class="hist-toolbar">
+      <div id="filtroData"></div>
+      <div class="hist-search">
+        <label style="display:block;font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600;margin-bottom:4px">Buscar</label>
+        <input type="text" id="filtroBusca" placeholder="Filtrar por nome de paciente...">
+      </div>
+      <div>
+        <label style="display:block;font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600;margin-bottom:4px">Tipo</label>
+        <select id="filtroTipo">
+          <option value="">Todos</option>
+          <option value="Consulta">Consultas</option>
+          <option value="Acompanhamento">Acompanhamentos</option>
+          <option value="Protocolo">Protocolos</option>
+          <option value="Cirurgia">Cirurgias</option>
+          <option value="Produto">Produtos</option>
+        </select>
+      </div>
+      <div id="wrapForma">
+        <label style="display:block;font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600;margin-bottom:4px">Forma pagamento</label>
+        <select id="filtroForma">
+          <option value="">Todas</option>
+        </select>
+      </div>
+      <div id="wrapStatusPgto">
+        <label style="display:block;font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600;margin-bottom:4px">Status pagto</label>
+        <select id="filtroStatusPgto">
+          <option value="">Todos</option>
+          <option value="aguardando">Aguardando confirmação</option>
+          <option value="confirmado">Confirmado</option>
+          <option value="nao_entrou">Não entrou</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="hist-summary" id="resumo">Carregando...</div>
+
+    <div class="hist-headers">
+      <div>Data</div>
+      <div>Paciente</div>
+      <div>Serviço</div>
+      <div id="hhFormaPgto">Forma pagamento</div>
+      <div style="text-align:center">Status</div>
+      <div class="hh-valor">Valor</div>
+      <div style="text-align:right">Ações</div>
+    </div>
+
+    <div id="conteudoWrap">
+      <div class="estado-vazio">
+        <strong>Buscando lançamentos...</strong>
+        <span>Lendo da aba Controle de Entrada.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+
+var op = Op.getOperadorAtual();
+if (!op.hash || !op.nome) {
+  document.getElementById('acessoBloqueado').style.display = 'block';
+  document.getElementById('formWrap').style.display = 'none';
+} else {
+  document.getElementById('opNome').textContent = op.nome;
+  // Histórico de Entradas expõe RCs, gate na permissão 'entradas'
+  Op.gateAcesso('entradas');
+}
+
+var todos = [];           // RCs (recebimentos). Usado em modo "caixa"
+var todosServicos = [];   // Serviços vendidos (consulta/acomp/prot/cir/proc/produto). Modo "fechamentos"
+// visao='fechamentos' (default) = 1 linha por SERVIÇO vendido no período (competência)
+// visao='caixa'                  = 1 linha por parcela virtual que CAIU no período (regime caixa)
+var filtros = { busca: '', forma: '', tipo: '', statusPgto: '', visao: 'fechamentos', periodo: { preset: 'este_mes', de: null, ate: null } };
+var dateFilter = null;
+
+// Índice codigo_servico → { categoria, tipo, valor } + soma de recebimentos por serviço
+var IDX_SERVICO = {};  // "AC0001" → {categoria, tipo, valor}
+var SOMA_PAGO = {};    // "AC0001" → 13750
+
+async function carregarServicos() {
+  IDX_SERVICO = {}; SOMA_PAGO = {};
+  // Índice tolerante: puxa TODOS os serviços (AC/PR/CR/PC/VP/CONS) sem
+  // filtrar por `categoria`. Antes, `listarFechamentos({categoria:'Acomp'})`
+  // exigia `.eq('categoria', 'Acompanhamento')` na tabela, se a linha estava
+  // com categoria vazia/errada no banco (caso Sebastiana AC0109), o serviço
+  // não era indexado e o RC vinculado saía como "Serviço não achado" mesmo
+  // com o vínculo correto. Fallback pelo prefixo do código no backend cobre
+  // dados legados.
+  try {
+    var res = await Op.callApi('listarServicosIndex', {});
+    (res.indice || []).forEach(function (x) {
+      if (!x.codigo) return;
+      IDX_SERVICO[x.codigo] = { categoria: x.categoria || '', tipo: x.tipo || '', valor: Number(x.valor) || 0 };
+    });
+  } catch (e) {
+    console.warn('[carregarServicos] listarServicosIndex falhou:', e && e.message);
+  }
+}
+
+function statusFinanceiro(rec) {
+  var cod = rec.idServico;
+  if (!cod) return { cls: 'sem', label: 'Sem vínculo' };
+  var s = IDX_SERVICO[cod];
+  if (!s) return { cls: 'sem', label: 'Serviço não achado' };
+  var pago = SOMA_PAGO[cod] || 0;
+  if (s.valor <= 0) return { cls: 'sem', label: '—' };
+  var pct = pago / s.valor;
+  if (pct >= 0.999) return { cls: 'quitado', label: 'Quitado' };
+  if (pct <= 0.001) return { cls: 'reserva', label: 'Reserva aberta' };
+  return { cls: 'parcial', label: 'Pago proporcional' };
+}
+
+function limpar(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+function makeEstadoVazio(titulo, sub) {
+  var box = document.createElement('div'); box.className = 'estado-vazio';
+  var t = document.createElement('strong'); t.textContent = titulo; box.appendChild(t);
+  if (typeof sub === 'string') { var s = document.createElement('span'); s.textContent = sub; box.appendChild(s); }
+  else if (sub) box.appendChild(sub);
+  return box;
+}
+
+async function carregar() {
+  var wrap = document.getElementById('conteudoWrap');
+  limpar(wrap);
+  wrap.appendChild(makeEstadoVazio('Buscando lançamentos...', 'Lendo da aba Controle de Entrada.'));
+  document.getElementById('resumo').textContent = 'Carregando...';
+
+  try {
+    // Puxa RCs, catálogo de serviços e as 5 tabelas de serviços vendidos em
+    // paralelo. Os serviços alimentam o modo "Fechamentos" (venda por venda);
+    // os RCs alimentam o modo "Fluxo de caixa" (parcelas que caem no mês).
+    var _res = await Promise.all([
+      Op.callApi('listarRecebimentos', { limit: 5000 }).then(function (r) { return (r && r.recebimentos) || []; }).catch(function () { return []; }),
+      Op.callApi('listarAgendamentos', {}).then(function (r) { return (r && r.agendamentos) || []; }).catch(function () { return []; }),
+      Op.callApi('listarFechamentos', { categoria: 'Acompanhamento' }).then(function (r) { return (r && r.fechamentos) || []; }).catch(function () { return []; }),
+      Op.callApi('listarFechamentos', { categoria: 'Protocolo' }).then(function (r) { return (r && r.fechamentos) || []; }).catch(function () { return []; }),
+      Op.callApi('listarFechamentos', { categoria: 'Procedimento' }).then(function (r) { return (r && r.fechamentos) || []; }).catch(function () { return []; }),
+      Op.callApi('listarFechamentos', { categoria: 'Cirurgia' }).then(function (r) { return (r && r.fechamentos) || []; }).catch(function () { return []; }),
+      Op.callApi('listarVendaProdutos', { limit: 5000 }).then(function (r) { return (r && r.produtos) || []; }).catch(function () { return []; }),
+    ]);
+    todos = _res[0];
+    var _ags = _res[1], _ac = _res[2], _pr = _res[3], _pc = _res[4], _cr = _res[5], _vp = _res[6];
+    // Unifica tudo numa lista de serviços vendidos (regime competência).
+    todosServicos = [];
+    _ags.forEach(function (c) {
+      var v = Number(c.valorConsulta) || 0;
+      if (v <= 0) return; // só consultas com valor cobrado (ignora retorno, sessões SA/SP/SC)
+      todosServicos.push({
+        linha: c.linha, codigo: c.idConsulta, paciente: c.nome, categoria: 'Consulta',
+        tipo: c.tipoAtendimento || 'Consulta', data: c.data || c.dataConsulta,
+        valor: v, status: c.status || '',
+      });
+    });
+    [['Acompanhamento', _ac], ['Protocolo', _pr], ['Procedimento', _pc], ['Cirurgia', _cr]].forEach(function (par) {
+      (par[1] || []).forEach(function (f) {
+        todosServicos.push({
+          linha: f.id, codigo: f.codigo, paciente: f.paciente, categoria: par[0],
+          tipo: f.tipo || par[0], data: f.dataFechamento || f.dataLancamento,
+          valor: Number(f.valor) || 0, status: f.status || '',
+          // tempoPrevisto só existe pra Acompanhamento e Protocolo (temTempo),
+          // nos demais vem null do backend e some do modal de edição.
+          tempoPrevisto: f.tempoPrevisto != null ? f.tempoPrevisto : null,
+        });
+      });
+    });
+    _vp.forEach(function (p) {
+      todosServicos.push({
+        linha: p.linha, codigo: p.idProduto, paciente: p.nome, categoria: 'Produto',
+        tipo: p.produto, data: p.data, valor: Number(p.valor) || 0, status: p.status || '',
+      });
+    });
+    // Carrega índice e soma pago por serviço
+    await carregarServicos();
+    // SOMA_PAGO por serviço = COMPROMISSO pago pela paciente. Soma o valor
+    // bruto do RC, se pagou R$ 990 em 10x no cartão, o serviço quitou.
+    // Fluxo de caixa (quanto caiu por mês) vive no Resumo Financeiro > Total
+    // de Entradas. Aqui é status "quitado / parcial" do serviço, então bruto.
+    SOMA_PAGO = {};
+    todos.forEach(function (r) {
+      if (!r.idServico) return;
+      SOMA_PAGO[r.idServico] = (SOMA_PAGO[r.idServico] || 0) + (Number(r.valor) || 0);
+    });
+    renderizar();
+  } catch (err) {
+    todos = [];
+    limpar(wrap);
+    var sub = document.createElement('div');
+    var p1 = document.createElement('p'); p1.textContent = err.message; p1.style.cssText = 'margin-bottom:12px';
+    var p2 = document.createElement('p'); p2.style.cssText = 'font-size:13px';
+    p2.appendChild(document.createTextNode('A ação backend '));
+    var c = document.createElement('code'); c.textContent = 'listarRecebimentos'; p2.appendChild(c);
+    p2.appendChild(document.createTextNode(' ainda não foi implementada no sistema. Quando for, essa tela funciona sozinha.'));
+    sub.appendChild(p1); sub.appendChild(p2);
+    wrap.appendChild(makeEstadoVazio('Histórico ainda não disponível', sub));
+    document.getElementById('resumo').textContent = '—';
+  }
+}
+
+// Adiciona N meses a uma data ISO, ajusta último dia se necessário
+// (31/jan + 1 mês = 28/fev, não 3/mar).
+function _addMeses(iso, n) {
+  if (!iso) return '';
+  var p = String(iso).substring(0, 10).split('-');
+  var y = Number(p[0]), m = Number(p[1]) - 1 + n, d = Number(p[2]);
+  var novoMes = new Date(y, m, 1);
+  var ultimoDia = new Date(novoMes.getFullYear(), novoMes.getMonth() + 1, 0).getDate();
+  var dia = Math.min(d, ultimoDia);
+  return novoMes.getFullYear() + '-' + String(novoMes.getMonth()+1).padStart(2,'0') + '-' + String(dia).padStart(2,'0');
+}
+
+// Expande uma entrada em parcelas virtuais. Regra alinhada ao Resumo Financeiro:
+//   • Cartão de crédito parcelado: parcela K cai em (dataVenda + K meses).
+//     Ex.: venda 10/jan 3x no crédito, parcelas em 10/fev, 10/mar, 10/abr
+//     (Sicredi credita +30 dias por parcela, sem antecipação da Cielo).
+//   • Qualquer outra forma (Pix, Boleto, Dinheiro, Débito, Transferência):
+//     cai TODA na data da venda, mesmo que o campo "parcelas" seja >1
+//     (porque a clínica recebe o valor cheio à vista; o parcelamento é
+//     entre a paciente e o banco/cartão dela, não afeta o caixa).
+// Cada linha virtual guarda `__mae` = referência ao objeto original (pra editar).
+function _expandirParcelas(entrada) {
+  var parc = Math.max(1, Number(entrada.parcelas) || 1);
+  var total = Number(entrada.valor) || 0;
+  // RC sem data (importação antiga ou edição que apagou): trata como HOJE
+  // pra alinhar com Painel Central e Resumo Financeiro. Antes _addMeses('', k)
+  // devolvia '' e o RC virava "não pago" no Histórico enquanto os outros
+  // mostravam "quitado", dado inconsistente entre telas.
+  var dataBase = entrada.data;
+  if (!dataBase) {
+    var hj = new Date();
+    dataBase = hj.getFullYear() + '-' + String(hj.getMonth()+1).padStart(2,'0') + '-' + String(hj.getDate()).padStart(2,'0');
+  }
+  var forma = String(entrada.formaPagamento || '').toLowerCase();
+  var ehCartaoCredito = /crédito|credito/.test(forma) && !/débito|debito/.test(forma);
+  if (parc <= 1 || !ehCartaoCredito) {
+    return [Object.assign({}, entrada, {
+      __mae: entrada, data: dataBase, parcelaAtual: 1, parcelas: 1, valorTotal: total,
+    })];
+  }
+  var valorParcela = total / parc;
+  var out = [];
+  for (var k = 1; k <= parc; k++) {
+    out.push(Object.assign({}, entrada, {
+      __mae: entrada,
+      data: _addMeses(dataBase, k),
+      valor: valorParcela,
+      parcelaAtual: k, parcelas: parc,
+      valorTotal: total,
+    }));
+  }
+  return out;
+}
+
+// Opções de status conforme a categoria do serviço. Consulta tem seu próprio
+// ciclo (Agendado / Realizado / Cancelado / etc). Fechamentos (acomp, protocolo,
+// cirurgia, procedimento) e produtos usam Fechado / Cancelado / Perdido.
+function _opcoesStatus(categoria) {
+  if (categoria === 'Consulta') return ['Agendado', 'Realizado', 'Faltou', 'Cancelado', 'Remarcado'];
+  if (categoria === 'Produto')  return ['Vendido', 'Cancelado', 'Reembolsado'];
+  return ['Fechado', 'Cancelado', 'Perdido', 'Reembolsado', 'Distratado'];
+}
+
+function editarFechamento(s) {
+  var opcoesStatus = _opcoesStatus(s.categoria);
+  // Tempo só faz sentido pra Acompanhamento e Protocolo. Nos outros o modal
+  // não mostra o campo e o payload omite tempoMeses.
+  var temTempo = (s.categoria === 'Acompanhamento' || s.categoria === 'Protocolo');
+  var campos = [
+    { id: 'valor',  label: 'Valor (R$)', tipo: 'number', value: Number(s.valor) || 0, step: '0.01', min: 0 },
+    { id: 'data',   label: 'Data',       tipo: 'date',   value: s.data || '' },
+    { id: 'status', label: 'Status',     tipo: 'select', options: opcoesStatus, value: s.status || opcoesStatus[0] },
+  ];
+  if (temTempo) {
+    campos.splice(2, 0, {
+      id: 'tempoMeses', label: 'Tempo previsto (meses)', tipo: 'number',
+      value: (s.tempoPrevisto != null ? s.tempoPrevisto : ''), step: '1', min: 0,
+    });
+  }
+  Op.editModal.open({
+    titulo: 'Editar ' + (s.categoria || 'serviço'),
+    subtitulo: (s.paciente || '') + ' · ' + (s.codigo || '') + (s.data ? ' · ' + Op.fmtData(s.data) : ''),
+    campos: campos,
+    onConfirm: async function (v) {
+      try {
+        if (s.categoria === 'Consulta') {
+          await Op.callApi('atualizarAgendamento', {
+            linha: s.linha,
+            valorConsulta: Number(v.valor) || 0,
+            dataConsulta: v.data || null,
+            status: v.status,
+          });
+        } else if (s.categoria === 'Produto') {
+          await Op.callApi('atualizarVendaProduto', {
+            linha: s.linha,
+            valor: Number(v.valor) || 0,
+            data: v.data || null,
+            status: v.status,
+          });
+        } else {
+          // Acompanhamento, Protocolo, Procedimento, Cirurgia
+          var payload = {
+            categoria: s.categoria,
+            id: s.linha,
+            valor: Number(v.valor) || 0,
+            dataFechamento: v.data || null,
+            status: v.status,
+          };
+          // Só envia tempoMeses quando a categoria aceita (AC/PR). Se vier
+          // vazio, manda null pra limpar o campo no banco.
+          if (temTempo) {
+            payload.tempoMeses = (v.tempoMeses === '' || v.tempoMeses == null) ? null : Number(v.tempoMeses);
+          }
+          await Op.callApi('atualizarFechamento', payload);
+        }
+        Op.toast('Atualizado', 'ok');
+        // Reflete em memória local pra re-render imediato (Painel Central
+        // vai atualizar na próxima carga porque lê da mesma tabela).
+        s.valor = Number(v.valor) || 0;
+        s.data = v.data || s.data;
+        s.status = v.status;
+        if (temTempo) {
+          s.tempoPrevisto = (v.tempoMeses === '' || v.tempoMeses == null) ? null : Number(v.tempoMeses);
+        }
+        renderizar();
+      } catch (err) {
+        Op.toast('Erro: ' + err.message, 'erro');
+        throw err; // mantém o modal aberto pra operadora corrigir
+      }
+    },
+  });
+}
+
+// Render do modo "Fechamentos" (serviços vendidos no período). Cada linha
+// é um serviço (consulta, acompanhamento, protocolo, cirurgia, produto),
+// com valor cheio, status de venda e quanto já foi pago via RCs.
+function renderFechamentos(wrap) {
+  var visiveis = todosServicos.filter(function (s) {
+    if (filtros.busca) {
+      var f = Op.normalizar(filtros.busca);
+      if (Op.normalizar(s.paciente || '').indexOf(f) < 0) return false;
+    }
+    if (!Op.dateFilter.dataNoIntervalo(s.data, filtros.periodo)) return false;
+    if (filtros.tipo && s.categoria !== filtros.tipo) return false;
+    // Filtros de forma e status pagto não se aplicam a serviços; só a RCs.
+    return true;
+  });
+  visiveis.sort(function (a, b) { return String(b.data || '').localeCompare(String(a.data || '')); });
+
+  var total = visiveis.reduce(function (s, r) { return s + (Number(r.valor) || 0); }, 0);
+  document.getElementById('kpiTotal').textContent = Op.fmtMoeda(total);
+  document.getElementById('kpiQtd').textContent = String(visiveis.length);
+  var resumo = document.getElementById('resumo'); limpar(resumo);
+  var sN = document.createElement('strong'); sN.textContent = String(visiveis.length); resumo.appendChild(sN);
+  resumo.appendChild(document.createTextNode(' fechamento(s) · '));
+  var sV = document.createElement('strong'); sV.textContent = Op.fmtMoeda(total); resumo.appendChild(sV);
+  resumo.appendChild(document.createTextNode(' total'));
+
+  if (!visiveis.length) {
+    wrap.appendChild(makeEstadoVazio(
+      todosServicos.length === 0 ? 'Sem fechamentos ainda' : 'Nenhum resultado pros filtros',
+      todosServicos.length === 0 ? 'Quando fechar venda, aparece aqui.' : 'Tente outro termo ou ajuste as datas.'
+    ));
+    return;
+  }
+
+  var list = document.createElement('div'); list.className = 'hist-list';
+  visiveis.forEach(function (s) {
+    var row = document.createElement('div'); row.className = 'hist-row';
+    // Data
+    var dData = document.createElement('div'); dData.className = 'hist-data';
+    dData.textContent = Op.fmtData(s.data); row.appendChild(dData);
+    // Paciente
+    var dPac = document.createElement('div'); dPac.className = 'hist-paciente';
+    dPac.textContent = Op.titleCase(s.paciente) || '-';
+    row.appendChild(dPac);
+    // Serviço (categoria + tipo + código)
+    var dServ = document.createElement('div'); dServ.className = 'hist-servico';
+    dServ.textContent = s.categoria || '-';
+    var sSub = document.createElement('small');
+    sSub.textContent = (s.codigo || '') + (s.tipo ? ' · ' + s.tipo : '');
+    dServ.appendChild(sSub);
+    row.appendChild(dServ);
+    // Em aberto (coluna 4): valor que ainda falta a paciente pagar.
+    // Verde quando quitado (R$ 0), amarelo quando ainda deve.
+    var pago = SOMA_PAGO[s.codigo] || 0;
+    var valorCheio = Number(s.valor) || 0;
+    var aberto = Math.max(0, valorCheio - pago);
+    var dPago = document.createElement('div'); dPago.className = 'hist-forma';
+    dPago.textContent = Op.fmtMoeda(aberto);
+    dPago.style.color = aberto > 0.01 ? '#d4a21a' : '#2b7a4b';
+    dPago.style.fontWeight = '600';
+    row.appendChild(dPago);
+    // Status venda
+    var dSt = document.createElement('div');
+    var pill = document.createElement('span');
+    var cls = 'quitado';
+    if (/perdido|cancel|reembol/i.test(s.status || '')) cls = 'sem';
+    else if (/aberto|negoc/i.test(s.status || '')) cls = 'reserva';
+    pill.className = 'hist-status ' + cls;
+    pill.textContent = s.status || 'Fechado';
+    dSt.appendChild(pill); row.appendChild(dSt);
+    // Valor cheio
+    var dVal = document.createElement('div'); dVal.className = 'hist-valor';
+    dVal.textContent = Op.fmtMoeda(Number(s.valor) || 0);
+    row.appendChild(dVal);
+    // Ações: botão editar abre modal com valor, data e status.
+    // A gravação chama o endpoint certo por categoria (atualizarAgendamento,
+    // atualizarFechamento ou atualizarVendaProduto). Painel Central lê das
+    // mesmas tabelas, então a edição aqui aparece lá na próxima renderização.
+    var dAc = document.createElement('div'); dAc.className = 'hist-acoes';
+    var btnEdit = document.createElement('button');
+    btnEdit.type = 'button'; btnEdit.className = 'btn-icon';
+    btnEdit.title = 'Editar'; btnEdit.setAttribute('aria-label', 'Editar');
+    btnEdit.appendChild(Op.makeIcon('pencil', { size: 16 }));
+    btnEdit.addEventListener('click', function () { editarFechamento(s); });
+    dAc.appendChild(btnEdit);
+    row.appendChild(dAc);
+    list.appendChild(row);
+  });
+  wrap.appendChild(list);
+}
+
+function renderizar() {
+  var wrap = document.getElementById('conteudoWrap');
+  limpar(wrap);
+
+  // Labels do KPI mudam conforme o modo.
+  // Em "Caixa" aparecem 2 KPIs de dinheiro: Valores pagos (soma dos RCs
+  // registrados no período, independente de quando a parcela cai) e Entrou
+  // no caixa (soma das parcelas que efetivamente caíram no período).
+  var ehCaixa = (filtros.visao === 'caixa');
+  var lblTotal = document.getElementById('kpiTotalLabel');
+  var subTotal = document.getElementById('kpiTotalSub');
+  var lblQtd = document.getElementById('kpiQtdLabel');
+  var subQtd = document.getElementById('kpiQtdSub');
+  var caixaCard = document.getElementById('kpiCaixaCard');
+  var kpiGrid = document.getElementById('kpiGrid');
+  if (lblTotal) lblTotal.textContent = ehCaixa ? 'Valores pagos' : 'Total fechado';
+  if (subTotal) subTotal.textContent = ehCaixa
+    ? 'valor cheio dos RCs lançados no período (independe de quando o dinheiro cai)'
+    : 'serviços vendidos no período, valor cheio (competência)';
+  if (lblQtd) lblQtd.textContent = ehCaixa ? 'Parcelas caindo' : 'Fechamentos';
+  if (subQtd) subQtd.textContent = ehCaixa
+    ? 'conta cada parcela separadamente'
+    : 'serviços vendidos (consulta / acomp / protocolo / cirurgia / produto)';
+  // Mostra o card "Entrou no caixa" só em modo caixa, e muda grid pra 3 colunas.
+  if (caixaCard) caixaCard.style.display = ehCaixa ? '' : 'none';
+  if (kpiGrid) kpiGrid.classList.toggle('cxs3', ehCaixa);
+  // Cabeçalho da coluna 4 muda conforme o modo.
+  var hhFormaPgto = document.getElementById('hhFormaPgto');
+  if (hhFormaPgto) hhFormaPgto.textContent = ehCaixa ? 'Forma pagamento' : 'Em aberto';
+  // Filtros "Forma pagamento" e "Status pagto" só fazem sentido pra RCs
+  // (modo Caixa). Em Fechamentos (serviços), esconde e re-balanceia o grid.
+  var wrapForma = document.getElementById('wrapForma');
+  var wrapStatusPgto = document.getElementById('wrapStatusPgto');
+  var toolbar = document.querySelector('.hist-toolbar');
+  if (wrapForma) wrapForma.style.display = ehCaixa ? '' : 'none';
+  if (wrapStatusPgto) wrapStatusPgto.style.display = ehCaixa ? '' : 'none';
+  if (toolbar) toolbar.classList.toggle('fechamentos', !ehCaixa);
+
+  // Modo "fechamentos" (NOVO): 1 linha por SERVIÇO vendido (consulta, acompanhamento,
+  // protocolo, cirurgia, procedimento, produto). Fonte = todosServicos.
+  // Modo "caixa": 1 linha por parcela virtual que cai no período. Fonte = todos (RCs).
+  if (filtros.visao === 'fechamentos') {
+    renderFechamentos(wrap);
+    return;
+  }
+
+  var expandidos = [];
+  todos.forEach(function (r) {
+    _expandirParcelas(r).forEach(function (p) { expandidos.push(p); });
+  });
+
+  var visiveis = expandidos.filter(function (r) {
+    var mae = r.__mae || r;
+    if (filtros.busca) {
+      var f = Op.normalizar(filtros.busca);
+      if (Op.normalizar(mae.nome || '').indexOf(f) < 0) return false;
+    }
+    if (!Op.dateFilter.dataNoIntervalo(r.data, filtros.periodo)) return false;
+    if (filtros.forma && String(mae.formaPagamento || '').trim() !== filtros.forma) return false;
+    if (filtros.tipo) {
+      var svc = mae.idServico && IDX_SERVICO[mae.idServico];
+      if (!svc || svc.categoria !== filtros.tipo) return false;
+    }
+    if (filtros.statusPgto) {
+      var st = String(mae.statusPagamento || 'confirmado');
+      if (st !== filtros.statusPgto) return false;
+    }
+    return true;
+  });
+  visiveis.sort(function (a, b) { return String(b.data || '').localeCompare(String(a.data || '')); });
+  _atualizarFiltroForma(todos);
+
+  // KPI "Entrou no caixa" = soma das PARCELAS que caíram no período (visiveis).
+  // KPI "Valores pagos"  = soma do VALOR CHEIO dos RCs cuja data (data do
+  // lançamento) está no período. Difere do primeiro quando há cartão parcelado:
+  // paciente pagou R$1000 hoje mas o Sicredi credita em 10x nos próximos meses.
+  var entrouCaixa = visiveis.reduce(function (s, r) { return s + (Number(r.valor) || 0); }, 0);
+  var valoresPagos = 0;
+  todos.forEach(function (r) {
+    if (filtros.busca) {
+      var f = Op.normalizar(filtros.busca);
+      if (Op.normalizar(r.nome || '').indexOf(f) < 0) return;
+    }
+    if (!Op.dateFilter.dataNoIntervalo(r.data, filtros.periodo)) return;
+    if (filtros.forma && String(r.formaPagamento || '').trim() !== filtros.forma) return;
+    if (filtros.tipo) {
+      var svc = r.idServico && IDX_SERVICO[r.idServico];
+      if (!svc || svc.categoria !== filtros.tipo) return;
+    }
+    if (filtros.statusPgto) {
+      var st = String(r.statusPagamento || 'confirmado');
+      if (st !== filtros.statusPgto) return;
+    }
+    valoresPagos += Number(r.valor) || 0;
+  });
+  var qtd = visiveis.length;
+  document.getElementById('kpiTotal').textContent = Op.fmtMoeda(valoresPagos);
+  document.getElementById('kpiCaixa').textContent = Op.fmtMoeda(entrouCaixa);
+  document.getElementById('kpiQtd').textContent = String(qtd);
+  var total = entrouCaixa; // usado no resumo abaixo
+
+  var resumo = document.getElementById('resumo'); limpar(resumo);
+  var sN = document.createElement('strong'); sN.textContent = String(qtd); resumo.appendChild(sN);
+  resumo.appendChild(document.createTextNode(' ' + (ehCaixa ? 'parcela(s)' : 'lançamento(s)') + ' · '));
+  var sV = document.createElement('strong'); sV.textContent = Op.fmtMoeda(total); resumo.appendChild(sV);
+  resumo.appendChild(document.createTextNode(' total'));
+
+  if (visiveis.length === 0) {
+    wrap.appendChild(makeEstadoVazio(
+      todos.length === 0 ? 'Sem lançamentos ainda' : 'Nenhum resultado pros filtros',
+      todos.length === 0 ? 'Quando registrar entrada, aparece aqui.' : 'Tente outro termo ou ajuste as datas.'
+    ));
+    return;
+  }
+
+  var list = document.createElement('div'); list.className = 'hist-list';
+  visiveis.forEach(function (r) { list.appendChild(renderRow(r)); });
+  wrap.appendChild(list);
+}
+
+function renderRow(r) {
+  var row = document.createElement('div'); row.className = 'hist-row';
+
+  var data = document.createElement('div'); data.className = 'hist-data';
+  data.textContent = Op.fmtData(r.data); row.appendChild(data);
+
+  var pac = document.createElement('div'); pac.className = 'hist-paciente';
+  pac.textContent = Op.titleCase(r.nome) || '—';
+  if (r.idPaciente || r.notaFiscal) {
+    var sub = document.createElement('small');
+    sub.textContent = (r.idPaciente || '—') + (r.notaFiscal ? ' · NF: ' + r.notaFiscal : '');
+    pac.appendChild(sub);
+  }
+  row.appendChild(pac);
+
+  // Serviço vinculado (categoria + subtipo)
+  var serv = document.createElement('div'); serv.className = 'hist-servico';
+  if (r.idServico && IDX_SERVICO[r.idServico]) {
+    var s = IDX_SERVICO[r.idServico];
+    serv.textContent = s.categoria || '—';
+    var sSub = document.createElement('small');
+    sSub.textContent = r.idServico + (s.tipo ? ' · ' + s.tipo : '');
+    serv.appendChild(sSub);
+  } else if (r.idServico) {
+    serv.textContent = 'Vinculado';
+    var sSub2 = document.createElement('small'); sSub2.textContent = r.idServico; serv.appendChild(sSub2);
+  } else {
+    serv.textContent = '—';
+    var sSub3 = document.createElement('small');
+    sSub3.style.color = 'var(--muted)';
+    sSub3.textContent = 'Sem vínculo';
+    serv.appendChild(sSub3);
+  }
+  row.appendChild(serv);
+
+  var mae = r.__mae || r;
+  var parc = Number(r.parcelas) || 1;
+  var parcAtual = Number(r.parcelaAtual) || 1;
+
+  var forma = document.createElement('div'); forma.className = 'hist-forma';
+  var txtForma = document.createElement('div');
+  txtForma.textContent = (mae.formaPagamento || '—') + (parc > 1 ? ' · parcela ' + parcAtual + '/' + parc : '');
+  forma.appendChild(txtForma);
+  // Badge de status do pagamento. "Confirmado" não mostra nada (default limpo).
+  // "Aguardando" e "Não entrou" aparecem em cor pra chamar atenção.
+  var statusPgto = String(mae.statusPagamento || 'confirmado');
+  if (statusPgto === 'aguardando' || statusPgto === 'nao_entrou') {
+    var pgto = document.createElement('span');
+    pgto.className = 'hist-pgto ' + statusPgto;
+    pgto.textContent = statusPgto === 'aguardando' ? 'Aguardando' : 'Não entrou';
+    forma.appendChild(pgto);
+  }
+  row.appendChild(forma);
+
+  // Status financeiro do serviço (Quitado/Parcial/Reserva), sempre pela MÃE
+  var stFin = statusFinanceiro(mae);
+  var st = document.createElement('div');
+  var pill = document.createElement('span');
+  pill.className = 'hist-status ' + stFin.cls;
+  pill.textContent = stFin.label;
+  st.appendChild(pill);
+  row.appendChild(st);
+
+  // Valor da parcela em destaque; total do compromisso como legenda quando parcelado
+  var val = document.createElement('div'); val.className = 'hist-valor';
+  var vParcela = Number(r.valor) || 0;
+  var vTotal = Number(r.valorTotal) || vParcela;
+  var linhaParc = document.createElement('div');
+  linhaParc.textContent = Op.fmtMoeda(vParcela);
+  val.appendChild(linhaParc);
+  if (parc > 1) {
+    var subTot = document.createElement('small');
+    subTot.style.cssText = 'display:block;font-size:10px;color:var(--muted);font-weight:400;margin-top:2px;letter-spacing:.02em';
+    subTot.textContent = 'total ' + Op.fmtMoeda(vTotal) + ' · ' + parc + 'x';
+    val.appendChild(subTot);
+  }
+  row.appendChild(val);
+
+  // Editar/Excluir opera na entrada MÃE (não na parcela virtual)
+  var acoes = document.createElement('div'); acoes.className = 'hist-acoes';
+  // Se o pagamento está aguardando confirmação, os botões primários são
+  // "Entrou" (confirma) e "Não entrou" (marca como devolvido). Editar/Excluir
+  // ficam escondidos pra não disputar o foco.
+  if (statusPgto === 'aguardando') {
+    var btnOk = document.createElement('button');
+    btnOk.type = 'button'; btnOk.className = 'btn-confirmar';
+    btnOk.textContent = 'Entrou';
+    btnOk.title = 'Marca que o pagamento caiu de fato';
+    btnOk.addEventListener('click', function () { confirmarEntrada(mae, true); });
+    var btnNo = document.createElement('button');
+    btnNo.type = 'button'; btnNo.className = 'btn-nao-entrou';
+    btnNo.textContent = 'Não entrou';
+    btnNo.title = 'Marca que o pagamento foi devolvido ou nunca caiu';
+    btnNo.addEventListener('click', function () { confirmarEntrada(mae, false); });
+    acoes.appendChild(btnOk); acoes.appendChild(btnNo);
+  } else {
+    var btnEdit = document.createElement('button'); btnEdit.type = 'button'; btnEdit.className = 'btn-icon';
+    btnEdit.title = 'Editar'; btnEdit.setAttribute('aria-label', 'Editar');
+    btnEdit.appendChild(Op.makeIcon('pencil', { size: 16 }));
+    btnEdit.addEventListener('click', function () { editar(mae); });
+
+    var btnDel = document.createElement('button'); btnDel.type = 'button'; btnDel.className = 'btn-icon btn-danger';
+    btnDel.title = 'Excluir'; btnDel.setAttribute('aria-label', 'Excluir');
+    btnDel.appendChild(Op.makeIcon('trash', { size: 16 }));
+    btnDel.addEventListener('click', function () { excluir(mae); });
+
+    acoes.appendChild(btnEdit); acoes.appendChild(btnDel);
+  }
+  row.appendChild(acoes);
+
+  return row;
+}
+
+async function confirmarEntrada(mae, confirmado) {
+  if (!mae || !mae.linha) { Op.toast('Lançamento sem id, recarregue a página', 'erro'); return; }
+  var acao = confirmado ? 'confirmar' : 'marcar como não entrou';
+  if (!confirm('Tem certeza que quer ' + acao + ' o pagamento de ' + (mae.nome || 'paciente') + ' (' + Op.fmtMoeda(mae.valor) + ')?')) return;
+  try {
+    var res = await Op.callApi('confirmarRecebimento', { linha: mae.linha, confirmado: !!confirmado });
+    if (!res || !res.ok) throw new Error((res && res.erro) || 'falha');
+    Op.toast(confirmado ? 'Pagamento confirmado' : 'Pagamento marcado como não entrou', 'ok');
+    // Atualiza localmente pra não precisar recarregar tudo
+    mae.statusPagamento = confirmado ? 'confirmado' : 'nao_entrou';
+    renderizar();
+  } catch (err) {
+    Op.toast('Erro: ' + err.message, 'erro');
+  }
+}
+
+async function editar(r) {
+  // Pega todos os serviços da paciente pra permitir remanejar o vínculo do RC
+  var opcoesServ = [];
+  try {
+    var [ags, ac, pr, cr, pc, vp, recs] = await Promise.all([
+      Op.callApi('listarAgendamentos', {}).then(function (x) { return (x && x.agendamentos) || []; }).catch(function () { return []; }),
+      Op.callApi('listarFechamentos', { categoria: 'Acompanhamento' }).then(function (x) { return (x && x.fechamentos) || []; }).catch(function () { return []; }),
+      Op.callApi('listarFechamentos', { categoria: 'Protocolo' }).then(function (x) { return (x && x.fechamentos) || []; }).catch(function () { return []; }),
+      Op.callApi('listarFechamentos', { categoria: 'Cirurgia' }).then(function (x) { return (x && x.fechamentos) || []; }).catch(function () { return []; }),
+      Op.callApi('listarFechamentos', { categoria: 'Procedimento' }).then(function (x) { return (x && x.fechamentos) || []; }).catch(function () { return []; }),
+      Op.callApi('listarVendaProdutos', { limit: 5000 }).then(function (x) { return (x && x.produtos) || []; }).catch(function () { return []; }),
+      Op.callApi('listarRecebimentos', { limit: 5000 }).then(function (x) { return (x && x.recebimentos) || []; }).catch(function () { return []; }),
+    ]);
+    // Total pago por serviço, pra esconder serviços já quitados (100%) do dropdown.
+    // Ignora o próprio RC em edição pra não contar 2x (senão trocando o vínculo
+    // esconderia o próprio destino).
+    var pagoPorCodigo = {};
+    (recs || []).forEach(function (rc) {
+      var vinc = String(rc.codigo_servico || rc.codigoServico || rc.idServico || '').trim();
+      if (!vinc) return;
+      if (r.linha && (rc.linha === r.linha || rc.id === r.linha)) return;
+      pagoPorCodigo[vinc] = (pagoPorCodigo[vinc] || 0) + (Number(rc.valor) || 0);
+    });
+    function _temSaldo(codigo, valor) {
+      var v = Number(valor) || 0;
+      if (v <= 0) return false;
+      var pago = pagoPorCodigo[codigo] || 0;
+      return (v - pago) > 0.01;
+    }
+    // Match rigoroso: nome do serviço precisa conter TODAS as palavras
+    // significativas da paciente (ignora conectivos da/de/do/das/dos/e).
+    // Antes primeiro+último criava falso positivo cruel, "Maria da Conceição
+    // Paiva" pegava "Maria Eliane de Paiva Lima" (tem "Maria" e "Paiva").
+    var CONECTIVOS_MC = { da:1, de:1, do:1, das:1, dos:1, e:1 };
+    function _tokensMC(s) {
+      return String(Op.normalizar(s) || '').split(/\s+/)
+        .filter(function (t) { return t && !CONECTIVOS_MC[t]; });
+    }
+    var chave = Op.normalizar(r.nome || '');
+    var tokensChave = _tokensMC(r.nome);
+    function _mesmo(nome) {
+      var n = Op.normalizar(nome || '');
+      if (n === chave) return true;
+      if (!tokensChave.length) return false;
+      return tokensChave.every(function (t) { return n.indexOf(t) >= 0; });
+    }
+    var _vistos = {};
+    function _add(codigo, label) {
+      if (!codigo || _vistos[codigo]) return;
+      _vistos[codigo] = true;
+      opcoesServ.push({ codigo: codigo, label: label });
+    }
+    ags.forEach(function (c) {
+      if (!c.idConsulta || !_mesmo(c.nome)) return;
+      var v = Number(c.valorConsulta || 0);
+      if (v <= 0) return; // sessões (SA/SP/SC) e consultas sem valor: filha de fechamento, não vinculável direto
+      if (!_temSaldo(c.idConsulta, v)) return; // já 100% pago, nada a quitar
+      var l = c.idConsulta + ' · ' + (c.tipoAtendimento || 'Consulta') + ' · ' + (Op.fmtData(c.data || c.dataConsulta) || '—') + ' · ' + Op.fmtMoeda(v);
+      _add(c.idConsulta, l);
+    });
+    [['Acompanhamento', ac], ['Protocolo', pr], ['Cirurgia', cr], ['Procedimento', pc]].forEach(function (par) {
+      par[1].forEach(function (f) {
+        if (!f.codigo || !_mesmo(f.paciente)) return;
+        // Só passa venda ativa, Perdido/Cancelado/Reembolsado ficam fora
+        var stF = String(f.status || '').toLowerCase();
+        if (/perdido|cancel|reembol/.test(stF)) return;
+        if (!_temSaldo(f.codigo, f.valor)) return; // fechamento quitado
+        var l = f.codigo + ' · ' + par[0] + ' ' + (f.tipo || '') + ' · ' + (Op.fmtData(f.dataFechamento) || '—') + ' · ' + Op.fmtMoeda(f.valor || 0);
+        _add(f.codigo, l);
+      });
+    });
+    vp.forEach(function (p) {
+      if (!p.idProduto || !_mesmo(p.nome)) return;
+      if (!_temSaldo(p.idProduto, p.valor)) return; // produto quitado
+      var l = p.idProduto + ' · Produto ' + (p.produto || '') + ' · ' + (Op.fmtData(p.data) || '—') + ' · ' + Op.fmtMoeda(p.valor || 0);
+      _add(p.idProduto, l);
+    });
+  } catch (e) { /* sem serviços, cai no branch abaixo */ }
+
+  var vincAtual = r.idServico || '';
+  if (vincAtual && !opcoesServ.some(function (o) { return o.codigo === vincAtual; })) {
+    opcoesServ.unshift({ codigo: vincAtual, label: vincAtual + ' (atual)' });
+  }
+  var opcoesSelect = opcoesServ.map(function (o) { return { value: o.codigo, label: o.label }; });
+  // Sentinela pra criar serviço na hora, RC solto que precisa amarrar a uma
+  // venda que existiu mas não foi lançada. O sub-fluxo cria orçamento fechado
+  // + já retorna o código pro dropdown.
+  opcoesSelect.push({ value: '__novo__', label: '+ Cadastrar novo serviço pra essa paciente' });
+  if (!opcoesSelect.length) opcoesSelect = [{ value: vincAtual, label: vincAtual || ', nenhum serviço encontrado ,' }];
+
+  Op.editModal.open({
+    titulo: 'Editar entrada',
+    subtitulo: Op.titleCase(r.nome) + ' · ' + Op.fmtData(r.data),
+    campos: [
+      { id: 'idServico',      label: 'Serviço vinculado', tipo: 'select', options: opcoesSelect, value: vincAtual,
+        hint: 'Se este pagamento foi vinculado ao serviço errado, troque aqui.' },
+      { id: 'data',           label: 'Data',              tipo: 'date',   value: r.data },
+      { id: 'valor',          label: 'Valor (R$)',        tipo: 'number', value: r.valor, step: '0.01', min: 0 },
+      { id: 'formaPagamento', label: 'Forma de pagamento',tipo: 'select',
+        options: ['Pix','Cartão de crédito','Cartão de débito','Dinheiro','Transferência','Boleto'],
+        value: r.formaPagamento },
+      { id: 'parcelas',       label: 'Nº parcelas',       tipo: 'number', value: r.parcelas || 1, min: 1, step: 1 },
+      { id: 'notaFiscal',     label: 'Nota fiscal',       tipo: 'select',
+        options: ['', 'Emitida', 'A emitir', 'Não se aplica'], value: r.notaFiscal },
+    ],
+    onConfirm: async function (vals) {
+      if (vals.idServico === '__novo__') {
+        throw new Error('escolha um serviço da lista (ou cadastre um novo pelo dropdown antes de salvar)');
+      }
+      var res = await Op.callApi('atualizarRecebimento', {
+        linha: r.linha, data: vals.data, valor: vals.valor,
+        formaPagamento: vals.formaPagamento, parcelas: vals.parcelas, notaFiscal: vals.notaFiscal,
+        idServico: vals.idServico,
+      });
+      if (res && res.ok) {
+        Op.toast('Atualizado', 'sucesso');
+        Object.assign(r, vals);
+        r.idServico = vals.idServico;
+        renderizar();
+      } else throw new Error((res && res.erro) || 'falha');
+    },
+  });
+
+  // Intercepta "+ novo" no dropdown → abre modal de cadastro inline, cria o
+  // serviço (orçamento já Fechado) e devolve o código selecionado no dropdown.
+  setTimeout(function () {
+    var selServ = document.getElementById('em-idServico');
+    if (!selServ) return;
+    var valorAnterior = selServ.value;
+    selServ.addEventListener('change', function () {
+      if (selServ.value !== '__novo__') { valorAnterior = selServ.value; return; }
+      selServ.value = valorAnterior; // reverte enquanto cadastra
+      _abrirCadastroServicoInline(r.nome, r.data || '', function (codigoNovo) {
+        var novaOpt = document.createElement('option');
+        novaOpt.value = codigoNovo;
+        novaOpt.textContent = codigoNovo + ' · (recém cadastrado)';
+        selServ.insertBefore(novaOpt, selServ.querySelector('option[value="__novo__"]'));
+        selServ.value = codigoNovo;
+        valorAnterior = codigoNovo;
+      });
+    });
+  }, 80);
+}
+
+// Mini-fluxo de cadastro rápido de serviço (dentro do modal de editar RC).
+// Cria orçamento já como Fechado, cenário típico: RC solto de uma venda que
+// existiu mas ninguém lançou. Reusa mesmo padrão do Painel Central.
+function _abrirCadastroServicoInline(nomePaciente, dataDefault, onCriado) {
+  var dataInicial = dataDefault || Op.hoje();
+  var acomp = [], prot = [], cir = [], proced = [], prods = [];
+  Promise.all([
+    Op.listarDropdown('tipos_acompanhamento').then(function (l) { acomp = l || []; }).catch(function () {}),
+    Op.listarDropdown('tipos_protocolos').then(function (l) { prot = l || []; }).catch(function () {}),
+    Op.listarDropdown('tipos_cirurgias').then(function (l) { cir = l || []; }).catch(function () {}),
+    Op.listarDropdown('procedimentos').then(function (l) { proced = l || []; }).catch(function () {}),
+    Op.listarDropdown('produtos').then(function (l) { prods = l || []; }).catch(function () {}),
+  ]).then(function () {
+    var tiposConsulta = ['Consulta clínica', 'Check-Up Ginecológico', 'Retorno'];
+    var tiposExames = ['Transvaginal', 'Preventivo', 'Colposcopia', 'Biópsia'];
+    var opcoesTipoPorCat = { 'Consulta': tiposConsulta, 'Exames': tiposExames, 'Acompanhamento': acomp, 'Protocolo': prot, 'Cirurgia': cir, 'Procedimento': proced, 'Produto': prods };
+    Op.editModal.open({
+      titulo: 'Cadastrar novo serviço',
+      subtitulo: Op.titleCase(nomePaciente) + ', vira o vínculo do pagamento em edição',
+      confirmLabel: 'Cadastrar',
+      campos: [
+        { id: 'categoria', label: 'Categoria', tipo: 'select',
+          options: ['Consulta', 'Exames', 'Acompanhamento', 'Protocolo', 'Cirurgia', 'Procedimento', 'Produto'], value: 'Acompanhamento' },
+        { id: 'tipo',      label: 'Tipo',                tipo: 'select', options: acomp, value: acomp[0] || '' },
+        { id: 'valor',     label: 'Valor (R$)',          tipo: 'number', value: 0, step: '0.01', min: 0 },
+        { id: 'tempoMeses', label: 'Tempo (meses)',      tipo: 'number', value: 6, step: '1', min: 0,
+          hint: 'Duração do pacote, só usado em Acompanhamento e Protocolo.' },
+        { id: 'data',      label: 'Data',                tipo: 'date',   value: dataInicial },
+      ],
+      onConfirm: async function (vals) {
+        if (!vals.tipo) throw new Error('escolha o tipo');
+        if (!vals.valor || vals.valor <= 0) throw new Error('valor obrigatório');
+        var codigo;
+        if (vals.categoria === 'Consulta' || vals.categoria === 'Exames') {
+          var res = await Op.callApi('novaConsulta', {
+            nome: nomePaciente, dataAgendamento: vals.data, dataConsulta: vals.data,
+            tipoConsulta: 'Consulta', tipoAtendimento: vals.tipo, valorConsulta: vals.valor, status: 'Realizado',
+          });
+          codigo = res && res.id;
+        } else if (vals.categoria === 'Produto') {
+          var vp = await Op.callApi('vendaProduto', { nome: nomePaciente, produto: vals.tipo, valor: vals.valor, data: vals.data, status: 'Vendido' });
+          codigo = vp && vp.id;
+        } else {
+          var tempoM = (vals.categoria === 'Acompanhamento' || vals.categoria === 'Protocolo') ? (Number(vals.tempoMeses) || null) : null;
+          var orc = await Op.callApi('orcamento', {
+            categoria: vals.categoria, tipo: vals.tipo, nome: nomePaciente,
+            data: vals.data, valor: vals.valor, status: 'Negociação em aberto',
+            tempoPrevisto: tempoM,
+          });
+          if (!orc || !orc.ok) throw new Error((orc && orc.erro) || 'falha ao criar orçamento');
+          await Op.callApi('atualizarStatusOrcamento', { idServico: orc.id, status: 'Fechado', dataFechamento: vals.data });
+          codigo = orc.id;
+        }
+        Op.toast('Serviço ' + codigo + ' criado, vinculado ao pagamento', 'sucesso');
+        // Recarrega índice pra o RC editado passar a mostrar o novo serviço
+        await carregarServicos();
+        if (onCriado) onCriado(codigo, Number(vals.valor) || 0);
+      },
+    });
+    setTimeout(function () {
+      var selCat = document.getElementById('em-categoria');
+      var selTip = document.getElementById('em-tipo');
+      var inpTempo = document.getElementById('em-tempoMeses');
+      var fieldTempo = inpTempo && (inpTempo.closest('.field') || inpTempo.parentElement);
+      function _syncTempo() {
+        var precisa = (selCat.value === 'Acompanhamento' || selCat.value === 'Protocolo');
+        if (fieldTempo) fieldTempo.style.display = precisa ? '' : 'none';
+      }
+      if (!selCat || !selTip) return;
+      selCat.addEventListener('change', function () {
+        var opcs = opcoesTipoPorCat[selCat.value] || [];
+        while (selTip.firstChild) selTip.removeChild(selTip.firstChild);
+        opcs.forEach(function (o) { var opt = document.createElement('option'); opt.value = o; opt.textContent = o; selTip.appendChild(opt); });
+        _syncTempo();
+      });
+      _syncTempo();
+    }, 60);
+  });
+}
+
+function excluir(r) {
+  Op.confirmModal.open({
+    titulo: 'Excluir lançamento?',
+    subtitulo: Op.titleCase(r.nome) + ' · ' + Op.fmtMoeda(r.valor),
+    mensagem: 'Esta ação remove a linha da planilha e não pode ser desfeita.',
+    confirmLabel: 'Excluir',
+    perigo: true,
+    onConfirm: async function () {
+      var res = await Op.callApi('removerRecebimento', { linha: r.linha });
+      if (res && res.ok) {
+        Op.toast('Removido', 'sucesso');
+        todos = todos.filter(function (x) { return x.linha !== r.linha; });
+        renderizar();
+      } else throw new Error((res && res.erro) || 'falha');
+    },
+  });
+}
+
+document.getElementById('filtroBusca').addEventListener('input', function (e) { filtros.busca = e.target.value.trim(); renderizar(); });
+document.getElementById('filtroForma').addEventListener('change', function (e) { filtros.forma = e.target.value; renderizar(); });
+document.getElementById('filtroTipo').addEventListener('change', function (e) { filtros.tipo = e.target.value; renderizar(); });
+document.getElementById('filtroStatusPgto').addEventListener('change', function (e) { filtros.statusPgto = e.target.value; renderizar(); });
+
+// Deep-link: index.html abre com ?statusPgto=aguardando quando a operadora
+// clica em "Conferir agora" no alerta de pendentes. Pré-seleciona o filtro.
+(function () {
+  try {
+    var qs = new URLSearchParams(window.location.search);
+    var st = qs.get('statusPgto');
+    if (st === 'aguardando' || st === 'confirmado' || st === 'nao_entrou') {
+      filtros.statusPgto = st;
+      document.getElementById('filtroStatusPgto').value = st;
+    }
+  } catch (e) { /* silencioso */ }
+})();
+
+// Popula dropdown "Forma pagamento" com valores únicos dos RCs carregados
+function _atualizarFiltroForma(itens) {
+  var sel = document.getElementById('filtroForma');
+  if (!sel) return;
+  var atual = filtros.forma || '';
+  var set = {};
+  (itens || []).forEach(function (i) {
+    var f = String(i.formaPagamento || '').trim();
+    if (f) set[f] = true;
+  });
+  var opts = Object.keys(set).sort();
+  while (sel.children.length > 1) sel.removeChild(sel.lastChild);
+  opts.forEach(function (f) {
+    var o = document.createElement('option'); o.value = f; o.textContent = f; sel.appendChild(o);
+  });
+  if (atual && opts.indexOf(atual) >= 0) sel.value = atual;
+  else { sel.value = ''; filtros.forma = ''; }
+}
+
+dateFilter = Op.dateFilter.setup({
+  container: document.getElementById('filtroData'),
+  label: 'Período',
+  defaultPreset: 'este_mes',
+  onChange: function (f) { filtros.periodo = f; renderizar(); },
+});
+
+// Toggle Fechamentos / Fluxo de caixa
+Array.from(document.querySelectorAll('.regime-tab')).forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    Array.from(document.querySelectorAll('.regime-tab')).forEach(function (b) { b.classList.remove('active'); });
+    btn.classList.add('active');
+    filtros.visao = btn.dataset.visao;
+    var hintEl = document.getElementById('regimeHint');
+    if (hintEl) {
+      hintEl.textContent = filtros.visao === 'caixa'
+        ? 'Cada linha é uma parcela que caiu no período (ex: 10x no cartão = 10 linhas de R$200).'
+        : 'Cada linha é um serviço vendido no período (independente de quando a paciente vai pagar).';
+    }
+    renderizar();
+  });
+});
+
+carregar();
+
+// Broadcast entre abas, recarrega imediatamente se outra aba fizer mutação,
+// mesmo estando visível (não precisa esperar tirar/voltar o foco).
+if (Op.onMutacaoExterna) Op.onMutacaoExterna(function () { carregar(); });
+
+// Auto-refresh ao voltar pra aba, mantém em sync com edições feitas no Painel
+// Central (que roda em outra aba). Reload em foco resolve na prática.
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'visible') carregar();
+});
+window.addEventListener('focus', function () { carregar(); });
+</script>
+</body>
+</html>

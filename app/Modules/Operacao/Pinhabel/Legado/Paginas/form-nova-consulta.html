@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Nova Consulta · Clínica Pinhabel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="data/catalogo.js?v=1"></script>
+<script src="shared/operacao.js?v=31"></script>
+<script src="shared/date-picker.js?v=3"></script>
+<script src="shared/custom-select.js?v=1"></script>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --gold:#2563eb;--gold-light:#60a5fa;--gold-dark:#1e3a8a;
+    --dark:#ffffff;--darker:#f8fafc;--dark-2:#ffffff;--dark-3:#f1f5f9;
+    --white:#1e3a8a;--text:#475569;--muted:#94a3b8;
+    --card-bg:rgba(37,99,235,.05);--card-border:rgba(37,99,235,.18);
+    --success:#2ecc71;--danger:#e74c3c;--warning:#f39c12;--info:#3498db;
+    --serif:'Poppins',Arial,sans-serif;
+  }
+  html,body{background:var(--darker);color:var(--text);font-family:'Poppins',sans-serif;font-size:14px;line-height:1.5;min-height:100vh}
+  .topbar{background:linear-gradient(180deg,var(--dark-2),var(--darker));border-bottom:1px solid var(--card-border);padding:18px 32px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px}
+  .topbar-back{color:var(--muted);text-decoration:none;font-size:13px;padding:6px 10px;border-radius:6px;transition:all .15s;justify-self:start}
+  .topbar-back:hover{color:var(--gold);background:var(--card-bg)}
+  .topbar-title{text-align:center}
+  .topbar-title strong{font-family:var(--serif);font-size:22px;color:#1e293b;display:block;font-weight:600}
+  .topbar-title small{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em}
+  .topbar-op{font-size:12px;color:var(--muted);justify-self:end}
+  h2{text-align:center} .lead{text-align:center}
+  .topbar-op strong{color:var(--white);font-weight:600}
+
+  .container{max-width:680px;margin:0 auto;padding:40px 24px 80px}
+  h2{font-family:var(--serif);font-size:30px;font-weight:600;color:var(--white);margin-bottom:6px;letter-spacing:-.01em}
+  .lead{font-size:14px;color:var(--muted);margin-bottom:32px}
+
+  .card{background:var(--dark-2);border:1px solid var(--card-border);border-radius:14px;padding:28px}
+  .field{margin-bottom:20px}
+  .field label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--gold);font-weight:600;margin-bottom:8px}
+  .field .hint{font-size:11px;color:var(--muted);margin-top:6px}
+  /* Aviso de consulta duplicada (mesmo paciente + mesma data) */
+  .dup-aviso{margin:-6px 0 20px;padding:12px 14px;border-radius:10px;background:rgba(243,156,18,.10);border:1px solid rgba(243,156,18,.35);color:#8a5a00;font-size:13px;line-height:1.5}
+  .dup-aviso strong{color:#a05a00}
+  .field input,.field select,.field textarea{width:100%;background:var(--dark);border:1px solid var(--card-border);border-radius:10px;padding:14px 16px;color:var(--white);font-family:inherit;font-size:15px;outline:none;transition:border-color .15s,box-shadow .15s}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(37,99,235,.18)}
+  .row-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:600px){.row-2{grid-template-columns:1fr}}
+
+  /* Indicador de paciente selecionado */
+  .paciente-badge{display:none;margin-top:8px;padding:8px 12px;background:rgba(46,204,113,.1);border:1px solid rgba(46,204,113,.3);border-radius:8px;font-size:12px;color:var(--success);align-items:center;gap:10px}
+  .paciente-badge.show{display:inline-flex}
+  .paciente-badge .tick{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--success);position:relative;flex-shrink:0}
+  .paciente-badge .tick::after{content:'';position:absolute;left:3px;top:5px;width:3px;height:6px;border-right:1.5px solid var(--success);border-bottom:1.5px solid var(--success);transform:rotate(45deg)}
+  .paciente-badge .clear{margin-left:auto;background:transparent;border:0;color:var(--success);cursor:pointer;font-size:16px;line-height:1;padding:0 4px}
+
+  /* Botão "Cadastrar novo paciente", aparece quando busca não retorna match */
+  .btn-novo-paciente{display:none;margin-top:10px;width:100%;background:rgba(37,99,235,.07);border:1px dashed var(--gold-dark);color:var(--gold);padding:12px 16px;border-radius:10px;font-family:inherit;font-size:13px;font-weight:600;letter-spacing:.04em;cursor:pointer;transition:all .15s;align-items:center;justify-content:center;gap:10px}
+  .btn-novo-paciente.show{display:inline-flex}
+  .btn-novo-paciente:hover{background:rgba(37,99,235,.18);border-color:var(--gold);border-style:solid}
+  .btn-novo-paciente .plus{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--gold);position:relative;flex-shrink:0}
+  .btn-novo-paciente .plus::before,.btn-novo-paciente .plus::after{content:'';position:absolute;background:var(--gold);left:50%;top:50%;transform:translate(-50%,-50%)}
+  .btn-novo-paciente .plus::before{width:8px;height:1.5px}
+  .btn-novo-paciente .plus::after{width:1.5px;height:8px}
+
+  .actions{display:flex;gap:12px;margin-top:28px}
+  .btn{flex:1;padding:14px;border-radius:10px;font-family:inherit;font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:all .15s;border:0}
+  .btn-primary{background:#1e293b;color:var(--darker)}
+  .btn-primary:hover{opacity:.92}
+  .btn-primary:disabled{opacity:.5;cursor:not-allowed}
+  .btn-secondary{background:transparent;color:var(--text);border:1px solid var(--card-border)}
+  .btn-secondary:hover{border-color:var(--gold);color:var(--gold)}
+
+  /* MODAL de cadastro inline */
+  .modal-overlay{position:fixed;inset:0;background:rgba(30,58,138,.5);display:none;align-items:center;justify-content:center;z-index:200;padding:20px}
+  .modal-overlay.show{display:flex}
+  .modal{background:var(--dark-2);border:1px solid var(--gold-dark);border-radius:14px;padding:28px;max-width:480px;width:100%}
+  .modal h3{font-family:var(--serif);font-size:24px;color:var(--white);font-weight:600;margin-bottom:6px}
+  .modal-sub{font-size:13px;color:var(--muted);margin-bottom:18px}
+
+  .sucesso-tela{display:none;text-align:center;padding:50px 20px}
+  .sucesso-tela.show{display:block}
+  .sucesso-icon{width:64px;height:64px;margin:0 auto 22px;border-radius:50%;border:2px solid var(--success);position:relative}
+  .sucesso-icon::after{content:'';position:absolute;left:18px;top:30px;width:12px;height:22px;border-right:3px solid var(--success);border-bottom:3px solid var(--success);transform:rotate(45deg)}
+  .sucesso-titulo{font-family:var(--serif);font-size:30px;font-weight:600;color:var(--white);margin-bottom:8px}
+  .sucesso-sub{color:var(--muted);font-size:14px;margin-bottom:30px}
+  .sucesso-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .acesso-bloqueado{text-align:center;padding:60px 20px;color:var(--muted)}
+  .acesso-bloqueado a{color:var(--gold);text-decoration:none}
+
+  @media(max-width:640px){
+    .topbar{padding:12px 16px}
+    .topbar-title strong{font-size:18px}
+    .container{padding:24px 16px 60px}
+    h2{font-size:24px}
+    .card{padding:20px}
+    .actions{flex-direction:column}
+  }
+
+  /* === LIGHT THEME OVERRIDES === */
+  select, .filter-select, .field select { background-color:#ffffff !important; color:#1e293b !important; border:1px solid rgba(37,99,235,.20); padding:10px 36px 10px 14px; border-radius:8px; font-family:inherit; font-size:14px; cursor:pointer; -webkit-appearance:none; -moz-appearance:none; appearance:none; background-image:url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%231e293b' d='M0 0l6 8 6-8z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; background-size:10px; transition:border-color .15s,box-shadow .15s; }
+  select:focus, .filter-select:focus, .field select:focus { outline:none; border-color:#1e293b !important; box-shadow:0 0 0 3px rgba(30,41,59,.12); }
+  select option { background:#ffffff; color:#1e293b; }
+  .field input[type="text"], .field input[type="number"], .field input[type="date"], .field input[type="tel"], .field input[type="password"], .field input[type="email"], .field textarea { background-color:#ffffff !important; color:#1e293b !important; border:1px solid rgba(37,99,235,.20); }
+  .field input:focus, .field textarea:focus { border-color:#1e293b !important; box-shadow:0 0 0 3px rgba(30,41,59,.12) !important; }
+
+  /* Linhas balanceadas, evita palavra orfa sozinha na ultima linha · text-wrap balance (pref. Bruna) */
+  h1,h2,h3,h4,h5,h6{text-wrap:balance}
+  p,li{text-wrap:pretty}
+</style>
+<style>
+:root, html, body { color-scheme: light !important; }
+select, .filter-select { color-scheme: light !important; background-color: #ffffff !important; color: #1e293b !important; }
+select option, select optgroup { background-color: #ffffff !important; color: #1e293b !important; }
+</style>
+  <!-- App icons / PWA (logo Clínica Pinhabel) -->
+  <link rel="icon" href="/icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pinhabel">
+</head>
+<body>
+
+<header class="topbar">
+  <a href="index.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title">
+    <strong>Nova Consulta</strong>
+    <small>Agendamentos · Consultas</small>
+  </div>
+  <div class="topbar-op">Logado: <strong id="opNome">,</strong></div>
+</header>
+
+<div class="container">
+  <div class="acesso-bloqueado" id="acessoBloqueado" style="display:none">
+    <h2>Acesso restrito</h2>
+    <p>Você precisa entrar pelo <a href="index.html">painel principal</a> primeiro.</p>
+  </div>
+
+  <div id="formWrap">
+    <div class="card">
+      <form id="formConsulta">
+        <div class="field">
+          <label for="paciente">Paciente *</label>
+          <input type="text" id="paciente" name="paciente_input" autocomplete="off" required
+                 placeholder="Comece a digitar o nome…">
+          <input type="hidden" id="pacienteSel" name="paciente">
+          <div class="paciente-badge" id="badgePaciente">
+            <span class="tick"></span>
+            <span id="badgeText"></span>
+            <button type="button" class="clear" id="clearPaciente" title="Limpar">×</button>
+          </div>
+          <button type="button" class="btn-novo-paciente" id="btnNovoPaciente">
+            <span class="plus"></span>
+            <span>Cadastrar como novo paciente</span>
+          </button>
+          <div class="hint">Busca em <span class="qtd-pacientes">…</span> pacientes cadastrados. Tolerante a erros de digitação.</div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="dataAgendamento">Data do agendamento *</label>
+            <input type="date" id="dataAgendamento" required>
+            <div class="hint">Quando o agendamento foi feito (pré-selecionada: hoje).</div>
+          </div>
+          <div class="field">
+            <label for="dataConsulta">Data da consulta *</label>
+            <input type="date" id="dataConsulta" required>
+          </div>
+        </div>
+
+        <div class="dup-aviso" id="dupAviso" style="display:none"></div>
+
+        <div class="field" id="consultoraWrap" style="display:none">
+          <label for="consultoraSel">Consultora *</label>
+          <select id="consultoraSel" required>
+            <option value="">, selecione,</option>
+          </select>
+          <div class="hint">Pré-selecionada pelo seu login, troque se outra consultora estiver agendando por você.</div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="tipoAtendimento">Tipo de atendimento *</label>
+            <select id="tipoAtendimento" required></select>
+          </div>
+          <div class="field">
+            <label for="tipoConsulta">Tipo de consulta</label>
+            <select id="tipoConsulta"></select>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="medico">Médico *</label>
+            <select id="medico" required></select>
+          </div>
+          <div class="field">
+            <label for="localAtendimento">Local de atendimento</label>
+            <select id="localAtendimento"></select>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="valorConsulta">Valor da consulta (R$) *</label>
+            <input type="number" id="valorConsulta" min="0" step="0.01" required placeholder="Ex: 700">
+            <div class="hint">Pré-preenchido pelo tipo de consulta. Edite se for um valor diferente.</div>
+          </div>
+          <div class="field">
+            <label for="reserva">Reserva</label>
+            <select id="reserva">
+              <option value="">,</option>
+              <option value="Reserva em aberto">Reserva em aberto</option>
+              <option value="Reserva paga">Reserva paga</option>
+              <option value="Pagamento total">Pagamento total</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="reservaPagaWrap" style="display:none">
+          <div class="field">
+            <label for="valorReservaPago" id="lblValorReservaPago">Valor pago da reserva (R$) *</label>
+            <input type="number" id="valorReservaPago" min="0" step="0.01" value="200" placeholder="200">
+            <div class="hint" id="hintValorReservaPago">Reserva normalmente é R$ 200. Edite se for diferente.</div>
+          </div>
+          <div class="field">
+            <label>Forma de pagamento *</label>
+            <div id="pgReservaConsulta"></div>
+          </div>
+        </div>
+
+        <div class="field" id="origemReservaWrap" style="display:none">
+          <label for="origemReserva">Origem (quem transferiu)</label>
+          <input type="text" id="origemReserva" placeholder="Nome de quem enviou o pagamento" autocomplete="off">
+        </div>
+
+        <div id="nfBlocoNovaConsulta"></div>
+
+        <div class="actions">
+          <button type="button" class="btn btn-secondary" onclick="location.href='index.html'">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSalvar">Agendar consulta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TELA DE SUCESSO -->
+  <div class="sucesso-tela" id="sucessoTela">
+    <div class="sucesso-icon"></div>
+    <div class="sucesso-titulo">Consulta agendada!</div>
+    <div class="sucesso-sub"><strong id="sucessoTxt" style="color:var(--white)">,</strong></div>
+    <div class="sucesso-actions">
+      <button class="btn btn-secondary" onclick="resetar()" style="max-width:240px">+ Agendar outra</button>
+      <button class="btn btn-primary" onclick="location.href='index.html'" style="max-width:240px">Voltar ao menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: cadastrar paciente inline (sem sair da tela) -->
+<div class="modal-overlay" id="modalCadastro">
+  <div class="modal">
+    <h3>Cadastrar novo paciente</h3>
+    <p class="modal-sub">Esse nome ainda não está na base. Vamos cadastrar?</p>
+    <div class="field">
+      <label>Nome completo</label>
+      <input type="text" id="novoPacienteNome" data-titlecase>
+    </div>
+        <div class="field">
+          <label>Telefone *</label>
+          <input type="tel" id="novoPacienteTelefone" placeholder="(00) 00000-0000" required>
+        </div>
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" id="btnCancelarCadastro">Cancelar</button>
+      <button type="button" class="btn btn-primary" id="btnConfirmarCadastro">Cadastrar e usar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ───────────────────────────────────────────────────────────────────────
+// Mock handlers
+// ───────────────────────────────────────────────────────────────────────
+window.__MOCK_HANDLERS__ = window.__MOCK_HANDLERS__ || {};
+window.__MOCK_HANDLERS__.listarPacientes = async function () {
+  return { pacientes: (window.__CATALOGO__ && window.__CATALOGO__.pacientes) || [] };
+};
+window.__MOCK_HANDLERS__.cadastrarPaciente = async function (dados) {
+  if (!window.__CATALOGO__) window.__CATALOGO__ = { pacientes: [] };
+  window.__CATALOGO__.pacientes.push(dados.nome);
+  return { ok: true, paciente: dados.nome, simulado: true };
+};
+window.__MOCK_HANDLERS__.novaConsulta = async function (dados) {
+  console.log('[MOCK] Nova consulta:', dados);
+  return { ok: true, id: 'MOCK-' + Date.now(), simulado: true };
+};
+window.__MOCK_HANDLERS__.buscarConsultasPaciente = async function () {
+  return { ok: true, itens: [], simulado: true };
+};
+
+// ───────────────────────────────────────────────────────────────────────
+// Operador
+// ───────────────────────────────────────────────────────────────────────
+var op = Op.getOperadorAtual();
+if (!op.hash || !op.nome) {
+  document.getElementById('acessoBloqueado').style.display = 'block';
+  document.getElementById('formWrap').style.display = 'none';
+} else {
+  document.getElementById('opNome').textContent = op.nome;
+}
+
+// ───────────────────────────────────────────────────────────────────────
+// Defaults: data = hoje
+// ───────────────────────────────────────────────────────────────────────
+document.getElementById('dataAgendamento').value = Op.hoje();
+document.getElementById('dataConsulta').value = Op.hoje();
+
+// ───────────────────────────────────────────────────────────────────────
+// Consultora: SEMPRE aparece. Se o login tem consultora vinculada,
+// vem pré-selecionada, mas dá pra trocar (uma consultora pode ajudar
+// outra a agendar). Se não tem login com consultora, vem em branco.
+// ───────────────────────────────────────────────────────────────────────
+var consultoraWrap = document.getElementById('consultoraWrap');
+var consultoraSel = document.getElementById('consultoraSel');
+consultoraWrap.style.display = '';
+Op.listarConsultoras().then(function (lista) {
+  lista.forEach(function (c) {
+    var o = document.createElement('option');
+    o.value = c; o.textContent = c;
+    consultoraSel.appendChild(o);
+  });
+  // Pré-seleciona a consultora do login (se houver). Se o nome não estiver
+  // na lista (edge case), adiciona como opção pra não perder.
+  if (op.consultora) {
+    var nome = String(op.consultora).trim();
+    if (lista.indexOf(nome) < 0) {
+      var o = document.createElement('option');
+      o.value = nome; o.textContent = nome;
+      consultoraSel.appendChild(o);
+    }
+    consultoraSel.value = nome;
+  }
+});
+
+// ───────────────────────────────────────────────────────────────────────
+// Popular dropdowns dinâmicos (do catálogo central, com fallback hardcoded)
+// ───────────────────────────────────────────────────────────────────────
+(async function popularDropdowns() {
+  // Promise.all = fetches simultâneos. 4 × ~5s em série viraria ~20s;
+  // em paralelo, ~5s total (e ~0 quando o cache de localStorage está quente).
+  await Promise.all([
+    Op.popularSelect(document.getElementById('medico'), 'medicos',
+      { preSelected: 'Dr. Rodrigo Pinhabel' }),
+    Op.popularSelect(document.getElementById('localAtendimento'), 'locais',
+      { placeholder: ', selecionar,' }),
+    Op.popularSelect(document.getElementById('tipoAtendimento'), 'tipos_atendimento',
+      { placeholder: ', selecionar,', preSelected: 'Particular' }),
+    Op.popularSelect(document.getElementById('tipoConsulta'), 'tipos_consulta',
+      { placeholder: ', selecionar,' }),
+  ]);
+})();
+
+// ───────────────────────────────────────────────────────────────────────
+// RESERVA PAGA, mostra campos extras e auto-preenche valor pelo tipo de consulta
+// ───────────────────────────────────────────────────────────────────────
+var _tiposConsultaValores = {};
+// Cacheia o mapa "nome → valor" dos tipos de consulta pra preencher reserva
+Op.callApi('listarCatalogo', { tipo: 'tipos_consulta' })
+  .then(function (res) { if (res && res.valores) _tiposConsultaValores = res.valores; })
+  .catch(function () {});
+
+var selReserva = document.getElementById('reserva');
+var selTipoConsulta = document.getElementById('tipoConsulta');
+var reservaPagaWrap = document.getElementById('reservaPagaWrap');
+var inputValorConsulta = document.getElementById('valorConsulta');
+var inputValorReservaPago = document.getElementById('valorReservaPago');
+var pgReservaConsulta = Op.setupPagamentos(document.getElementById('pgReservaConsulta'), {
+  getTotal: function () { return Number(inputValorReservaPago.value) || 0; },
+});
+
+// Valor da CONSULTA = pega do catálogo (tipos_consulta), sempre visível, editável.
+// Se a operadora já digitou um valor manual, NÃO sobrescreve.
+function atualizarValorConsultaSugerido() {
+  if (inputValorConsulta.dataset.tocado === '1') return;
+  var tipo = selTipoConsulta.value;
+  var v = _tiposConsultaValores[tipo];
+  if (v != null && v > 0) inputValorConsulta.value = v;
+}
+inputValorConsulta.addEventListener('input', function () {
+  inputValorConsulta.dataset.tocado = '1';
+  // Se está no fluxo "Pagamento total", o valor pago DEVE espelhar o valor da
+  // consulta (paciente pagou o total). Assim se a operadora troca R$700 → R$600
+  // como exceção acordada, a entrada gerada também vira R$600 (evita bug da
+  // Meire, que ficou com valor_consulta=600 mas entrada de R$700).
+  if (selReserva.value === 'Pagamento total') {
+    var v = Number(inputValorConsulta.value) || 0;
+    if (v > 0) {
+      inputValorReservaPago.value = v;
+      inputValorReservaPago.dataset.tocado = '';  // reset pra continuar espelhando
+    }
+  }
+});
+
+// Valor da RESERVA = padrão R$ 200 (regra fixa da clínica). NÃO depende do
+// catálogo. Operadora pode editar se for diferente, então também respeita
+// "tocado" pra não sobrescrever edição manual.
+inputValorReservaPago.addEventListener('input', function () {
+  inputValorReservaPago.dataset.tocado = '1';
+});
+function resetarReservaSeNaoTocada() {
+  if (inputValorReservaPago.dataset.tocado !== '1') {
+    inputValorReservaPago.value = '200';
+  }
+}
+
+function atualizarVisibilidadeReservaPaga() {
+  var lbl = document.getElementById('lblValorReservaPago');
+  var hnt = document.getElementById('hintValorReservaPago');
+  if (selReserva.value === 'Reserva paga') {
+    reservaPagaWrap.style.display = '';
+    inputValorReservaPago.setAttribute('required', 'required');
+    lbl.textContent = 'Valor pago da reserva (R$) *';
+    hnt.textContent = 'Reserva normalmente é R$ 200. Edite se for diferente.';
+    resetarReservaSeNaoTocada();
+  } else if (selReserva.value === 'Pagamento total') {
+    reservaPagaWrap.style.display = '';
+    inputValorReservaPago.setAttribute('required', 'required');
+    lbl.textContent = 'Valor total pago (R$) *';
+    hnt.textContent = 'Paciente pagou o valor TOTAL da consulta, vai pra Controle de Entrada como "Total consulta".';
+    // Sugere o valor total da consulta. Reseta "tocado" pra sobrescrever.
+    inputValorReservaPago.dataset.tocado = '';
+    var v = Number(inputValorConsulta.value) || 0;
+    if (v > 0) inputValorReservaPago.value = v;
+  } else {
+    reservaPagaWrap.style.display = 'none';
+    inputValorReservaPago.removeAttribute('required');
+  }
+  // Origem acompanha a visibilidade do bloco de reserva paga / pagamento total.
+  document.getElementById('origemReservaWrap').style.display = reservaPagaWrap.style.display === 'none' ? 'none' : '';
+}
+selReserva.addEventListener('change', atualizarVisibilidadeReservaPaga);
+selTipoConsulta.addEventListener('change', function () {
+  // Quando troca tipo, só sugere valor NOVO se a operadora ainda não digitou
+  // manualmente um valor customizado. Se ela já mexeu no valor (exceção
+  // acordada com paciente), NÃO sobrescreve, preserva o preço combinado.
+  // Se quiser voltar pro sugerido do catálogo, apaga o campo e digita/re-tab.
+  atualizarValorConsultaSugerido();
+});
+atualizarVisibilidadeReservaPaga();
+
+// ───────────────────────────────────────────────────────────────────────
+// AUTOCOMPLETE DE PACIENTE
+// ───────────────────────────────────────────────────────────────────────
+var inputPaciente = document.getElementById('paciente');
+var hiddenPaciente = document.getElementById('pacienteSel');
+var badge = document.getElementById('badgePaciente');
+var badgeText = document.getElementById('badgeText');
+
+var btnNovo = document.getElementById('btnNovoPaciente');
+
+var ac = Op.setupPacienteAutocomplete({
+  input: inputPaciente,
+  hidden: hiddenPaciente,
+  onPick: function (paciente) {
+    var nome = typeof paciente === 'string' ? paciente : paciente.nome;
+    badgeText.textContent = nome;
+    badge.classList.add('show');
+    btnNovo.classList.remove('show');
+    carregarConsultasPaciente(nome);
+  },
+  onNotFound: function (query) {
+    // Mostra o botão fixo embaixo (operadora decide se quer cadastrar)
+    btnNovo.classList.add('show');
+    CONSULTAS_PAC = []; checarDuplicataConsulta();
+  },
+});
+
+// ── Aviso de consulta duplicada (mesmo paciente + mesma data) ───────────────
+var CONSULTAS_PAC = [];
+var DUP_CONSULTA = null;
+async function carregarConsultasPaciente(nome) {
+  CONSULTAS_PAC = []; DUP_CONSULTA = null;
+  try {
+    var r = await Op.callApi('buscarConsultasPaciente', { paciente: nome });
+    CONSULTAS_PAC = (r && r.itens) || [];
+  } catch (e) { CONSULTAS_PAC = []; }
+  checarDuplicataConsulta();
+}
+function checarDuplicataConsulta() {
+  var box = document.getElementById('dupAviso');
+  DUP_CONSULTA = null;
+  var data = document.getElementById('dataConsulta').value;
+  if (hiddenPaciente.value && data) {
+    DUP_CONSULTA = CONSULTAS_PAC.filter(function (c) { return c.data === data; })[0] || null;
+  }
+  if (!DUP_CONSULTA) { box.style.display = 'none'; return; }
+  while (box.firstChild) box.removeChild(box.firstChild);
+  box.appendChild(document.createTextNode('⚠ Este paciente já tem uma consulta em ' + Op.fmtData(data) + ' '));
+  var st = document.createElement('strong');
+  st.textContent = '(' + DUP_CONSULTA.id_consulta
+    + (DUP_CONSULTA.consultora ? ' · ' + DUP_CONSULTA.consultora : '')
+    + (DUP_CONSULTA.tipo_consulta ? ' · ' + DUP_CONSULTA.tipo_consulta : '') + ')';
+  box.appendChild(st);
+  box.appendChild(document.createTextNode('. Confira se não é duplicata antes de agendar.'));
+  box.style.display = 'block';
+}
+document.getElementById('dataConsulta').addEventListener('change', checarDuplicataConsulta);
+
+// Quando operadora limpa ou apaga, esconde tudo
+inputPaciente.addEventListener('input', function () {
+  if (!inputPaciente.value.trim()) {
+    btnNovo.classList.remove('show');
+    badge.classList.remove('show');
+    CONSULTAS_PAC = []; checarDuplicataConsulta();
+  }
+});
+
+// Clique no botão "+ Cadastrar como novo paciente" abre modal
+btnNovo.addEventListener('click', function () {
+  var nome = inputPaciente.value.trim();
+  document.getElementById('novoPacienteNome').value = nome;
+  document.getElementById('modalCadastro').classList.add('show');
+});
+
+document.getElementById('clearPaciente').addEventListener('click', function () {
+  inputPaciente.value = '';
+  hiddenPaciente.value = '';
+  badge.classList.remove('show');
+  btnNovo.classList.remove('show');
+  CONSULTAS_PAC = []; checarDuplicataConsulta();
+  inputPaciente.focus();
+});
+
+// ───────────────────────────────────────────────────────────────────────
+// Modal de cadastro inline
+// ───────────────────────────────────────────────────────────────────────
+document.getElementById('btnCancelarCadastro').addEventListener('click', function () {
+  document.getElementById('modalCadastro').classList.remove('show');
+});
+
+document.getElementById('btnConfirmarCadastro').addEventListener('click', async function () {
+  var nome = document.getElementById('novoPacienteNome').value.trim();
+  var telefone = document.getElementById('novoPacienteTelefone').value.trim();
+  if (!nome || nome.length < 3) { Op.toast('Nome muito curto', 'erro'); return; }
+  if (telefone.replace(/\D/g, '').length < 10) { Op.toast('Telefone é obrigatório (com DDD)', 'erro'); document.getElementById('novoPacienteTelefone').focus(); return; }
+  // Defesa: fuzzy check antes de cadastrar
+  var sim = await Op.checarDuplicata(nome);
+  if (sim.length > 0 && sim[0].score >= 0.92) {
+    if (!(await Op.confirmar({ titulo: 'Paciente parecido', mensagem: 'Já existe um paciente parecido: "' + sim[0].nome + '" (' + Math.round(sim[0].score * 100) + '%). Cadastrar mesmo assim?', textoConfirmar: 'Cadastrar mesmo assim', textoCancelar: 'Cancelar' }))) {
+      return;
+    }
+  }
+  var btn = this;
+  btn.disabled = true; btn.textContent = 'Cadastrando…';
+  try {
+    var res = await Op.callApi('cadastrarPaciente', { nome: nome, telefone: telefone });
+    if (res && res.ok) {
+      ac.refresh();  // invalida cache pra próximo autocomplete pegar fresh
+      inputPaciente.value = nome;
+      hiddenPaciente.value = nome;
+      badgeText.textContent = nome + ' (recém-cadastrado)';
+      badge.classList.add('show');
+      btnNovo.classList.remove('show');
+      carregarConsultasPaciente(nome);  // paciente novo → sem consultas → limpa aviso
+      document.getElementById('modalCadastro').classList.remove('show');
+      Op.toast('Paciente "' + nome + '" cadastrado e selecionado', 'sucesso');
+    } else throw new Error(res.erro || 'falha');
+  } catch (err) {
+    Op.toast('Erro ao cadastrar: ' + err.message, 'erro');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Cadastrar e usar';
+  }
+});
+
+// ───────────────────────────────────────────────────────────────────────
+// BLOCO NF, injetado DOM-safe via Op.injetarBlocoNF + cascata Op.bindNFCascata
+// Estrutura padrão: NF solicitada → Status → Valor → Data envio (cascata)
+// Ver shared/operacao.js (htmlBlocoNF / bindNFCascata / coletarNF)
+// ───────────────────────────────────────────────────────────────────────
+var NF_IDS_NOVACONS = Op.injetarBlocoNF('nfBlocoNovaConsulta', 'nfNovaCons');
+Op.bindNFCascata(NF_IDS_NOVACONS);
+
+// ───────────────────────────────────────────────────────────────────────
+// SUBMIT DA CONSULTA
+// ───────────────────────────────────────────────────────────────────────
+document.getElementById('formConsulta').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  if (!hiddenPaciente.value) {
+    Op.toast('Selecione um paciente válido', 'erro');
+    inputPaciente.focus();
+    return;
+  }
+  checarDuplicataConsulta();
+  if (DUP_CONSULTA) {
+    var okDup = await Op.confirmar({
+      titulo: 'Consulta duplicada?',
+      mensagem: 'Este paciente já tem uma consulta em ' + Op.fmtData(document.getElementById('dataConsulta').value)
+        + ' (' + DUP_CONSULTA.id_consulta + (DUP_CONSULTA.consultora ? ' · ' + DUP_CONSULTA.consultora : '') + '). Agendar mesmo assim?',
+      textoConfirmar: 'Agendar mesmo assim', textoCancelar: 'Cancelar',
+    });
+    if (!okDup) return;
+  }
+  // Formas de pagamento da reserva (1 ou várias). getPagamentos() valida a soma
+  // e devolve null se algo faltar, nesse caso o widget já avisou, então aborta.
+  var _temReserva = (selReserva.value === 'Reserva paga' || selReserva.value === 'Pagamento total');
+  var _pagRes = [];
+  if (_temReserva) {
+    _pagRes = pgReservaConsulta.getPagamentos();
+    if (!_pagRes) return;
+  }
+  var dados = {
+    paciente: hiddenPaciente.value,
+    data_agendamento: document.getElementById('dataAgendamento').value,
+    data_consulta: document.getElementById('dataConsulta').value,
+    consultora: (consultoraSel && consultoraSel.value) || op.consultora || '',
+    medico: document.getElementById('medico').value || 'Pinhabel',
+    tipo_atendimento: document.getElementById('tipoAtendimento').value,
+    tipo_consulta: document.getElementById('tipoConsulta').value || '',
+    valor_consulta: Number(inputValorConsulta.value) || 0,  // NOVO, valor total da consulta
+    local: document.getElementById('localAtendimento').value || '',
+    reserva: document.getElementById('reserva').value || '',
+    // Valor + forma de pagamento são enviados pra qualquer um dos 2 fluxos
+    // que geram entrada automática (Reserva paga OU Pagamento total).
+    valor_reserva_pago: (selReserva.value === 'Reserva paga' || selReserva.value === 'Pagamento total')
+      ? (Number(inputValorReservaPago.value) || 0) : 0,
+    pagamentos_reserva: _pagRes,
+    forma_pagamento_reserva: _pagRes.length ? _pagRes[0].forma : '',
+    // Granular pro backend: "Reserva consulta" (paga só reserva) ou "Total consulta" (paga tudo).
+    tipo_lancamento_reserva: selReserva.value === 'Pagamento total' ? 'Total consulta' : 'Reserva consulta',
+    origem: (selReserva.value === 'Reserva paga' || selReserva.value === 'Pagamento total')
+      ? ((document.getElementById('origemReserva').value || '').trim()) : '',
+  };
+  // Bloco NF (cascata): adiciona nota_fiscal/status_nf/valor_nf/data_envio_nf
+  Object.assign(dados, Op.coletarNF(NF_IDS_NOVACONS));
+  var btn = document.getElementById('btnSalvar');
+  btn.disabled = true; btn.textContent = 'Agendando…';
+  try {
+    var res = await Op.callApi('novaConsulta', dados);
+    if (res && res.ok) {
+      document.getElementById('sucessoTxt').textContent =
+        dados.paciente + ', ' + Op.fmtData(dados.data_consulta) + ' com ' + dados.consultora;
+      document.getElementById('formWrap').style.display = 'none';
+      document.getElementById('sucessoTela').classList.add('show');
+      if (res.simulado) Op.toast('Agendamento simulado (modo offline)', 'aviso');
+    } else throw new Error(res.erro || 'falha');
+  } catch (err) {
+    Op.toast('Erro: ' + err.message, 'erro');
+    btn.disabled = false; btn.textContent = 'Agendar consulta';
+  }
+});
+
+function resetar() {
+  document.getElementById('formConsulta').reset();
+  inputPaciente.value = ''; hiddenPaciente.value = '';
+  badge.classList.remove('show');
+  btnNovo.classList.remove('show');
+  document.getElementById('dataAgendamento').value = Op.hoje();
+document.getElementById('dataConsulta').value = Op.hoje();
+  document.getElementById('medico').value = 'Pinhabel';
+  document.getElementById('sucessoTela').classList.remove('show');
+  document.getElementById('formWrap').style.display = 'block';
+  var btn = document.getElementById('btnSalvar');
+  btn.disabled = false; btn.textContent = 'Agendar consulta';
+  inputPaciente.focus();
+}
+if (window.Op && Op.aplicarTitleCaseNaPagina) Op.aplicarTitleCaseNaPagina();
+</script>
+</body>
+</html>

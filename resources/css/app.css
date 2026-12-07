@@ -2,6 +2,7 @@
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../views';
+@source '../js';
 @source '../../app/Modules';
 
 @theme {
@@ -10,6 +11,10 @@
     --color-brand-600: #17766d;
     --color-brand-700: #125e57;
     --color-brand-900: #0c3b37;
+
+    /* Painel do cliente (PC01): as mesmas fontes da Operação copiada (public/legado-operacao/shared/fonts.css). */
+    --font-painel: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+    --font-titulo: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
 }
 
 [x-cloak] {

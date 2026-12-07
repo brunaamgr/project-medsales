@@ -18,4 +18,15 @@ final class Transaction
     {
         return DB::transaction($callback);
     }
+
+    /**
+     * Roda depois que a transação atual for gravada (ou já, se não houver transação).
+     * Para efeitos fora do banco, como chamar um serviço externo.
+     *
+     * @param  Closure(): void  $callback
+     */
+    public static function afterCommit(Closure $callback): void
+    {
+        DB::afterCommit($callback);
+    }
 }

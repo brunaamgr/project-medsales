@@ -193,13 +193,13 @@ final readonly class EmployeeService
 
     private function assertNotLastSuperAdm(Membership $target): void
     {
-        if ($this->profiles->of($target) !== Profile::SuperAdm) {
+        if ($target->support || $this->profiles->of($target) !== Profile::SuperAdm) {
             return;
         }
 
         // Trava as linhas: duas remoções ao mesmo tempo não zeram os Super Adm.
         $others = Membership::query()->where('status', 'active')->whereKeyNot($target->id)->with('roles')->lockForUpdate()->get()
-            ->filter(fn (Membership $m): bool => $this->profiles->of($m) === Profile::SuperAdm);
+            ->filter(fn (Membership $m): bool => ! $m->support && $this->profiles->of($m) === Profile::SuperAdm);
 
         if ($others->isEmpty()) {
             throw ValidationException::withMessages(['profile' => 'O cliente precisa ter ao menos um Super Adm ativo.']);

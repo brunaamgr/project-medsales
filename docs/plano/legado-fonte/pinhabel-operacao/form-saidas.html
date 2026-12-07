@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Saídas · Clínica Pinhabel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/form-style.css?v=3">
+<script src="shared/operacao.js?v=31"></script>
+<script src="shared/custom-select.js?v=1"></script>
+<script src="shared/searchable-select.js?v=3"></script>
+<script src="shared/catalogo-despesas.js?v=3"></script>
+<script src="shared/beneficiario-combobox.js?v=2"></script>
+<script src="shared/date-picker.js?v=3"></script>
+<style>
+:root, html, body { color-scheme: light !important; }
+select, .filter-select { color-scheme: light !important; background-color: #ffffff !important; color: #1e293b !important; }
+select option, select optgroup { background-color: #ffffff !important; color: #1e293b !important; }
+
+/* Ícone de relógio no topbar (Histórico) — só admin enxerga. */
+.topbar-op { display: flex; align-items: center; gap: 14px; }
+.admin-only { display: none; }
+body.is-admin .admin-only { display: inline-flex; }
+.btn-historico-icone {
+  display:inline-flex;align-items:center;justify-content:center;
+  width:34px;height:34px;border-radius:50%;
+  background:rgba(255,255,255,.06);color:var(--gold);
+  border:1px solid var(--card-border);
+  text-decoration:none;cursor:pointer;transition:all .15s;
+}
+.btn-historico-icone:hover {
+  background:var(--gold);color:var(--darker);border-color:var(--gold);transform:scale(1.05);
+}
+.btn-historico-icone svg { width:18px; height:18px; }
+</style>
+  <!-- App icons / PWA (logo Clínica Pinhabel) -->
+  <link rel="icon" href="/icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pinhabel">
+</head>
+<body>
+
+<header class="topbar">
+  <a href="index.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title">
+    <strong>Saídas</strong>
+    <small>Financeiro · Controle de saída</small>
+  </div>
+  <div class="topbar-op">
+    <span>Logado: <strong id="opNome">—</strong></span>
+    <a class="btn-historico-icone admin-only" href="form-despesas-fixas.html" title="Despesas fixas" aria-label="Despesas fixas">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+      </svg>
+    </a>
+    <a id="clockHistoricoSaidas" class="btn-historico-icone" href="form-listar-saidas.html" title="Histórico de saídas" aria-label="Histórico de saídas" style="display:none">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <polyline points="12 6 12 12 16 14"/>
+      </svg>
+    </a>
+  </div>
+</header>
+
+<div class="container">
+  <div class="acesso-bloqueado" id="acessoBloqueado" style="display:none">
+    <h2>Acesso restrito</h2>
+    <p>Você precisa entrar pelo <a href="index.html">painel principal</a> primeiro.</p>
+  </div>
+
+  <div id="formWrap">
+    <div class="card">
+      <form id="formSaida">
+        <!-- Atalho: lançar a partir de uma despesa fixa cadastrada -->
+        <div class="field" id="fixaField">
+          <label for="usarFixa">Usar despesa fixa (opcional)</label>
+          <select id="usarFixa" data-no-cs><option value="">— nenhuma —</option></select>
+          <div class="hint">Preenche beneficiário, valor, categoria e forma automaticamente.</div>
+        </div>
+
+        <div class="field" id="benefField">
+          <label for="beneficiario">Beneficiário *</label>
+          <input type="text" id="beneficiario" required placeholder="Quem recebeu (fornecedor, prestador…)" autocomplete="off">
+          <div class="hint">Comece a digitar. Se não existir, dá pra cadastrar na hora.</div>
+        </div>
+
+        <div class="row-3">
+          <div class="field">
+            <label for="mesCompetencia">Mês competência</label>
+            <input type="month" id="mesCompetencia">
+          </div>
+          <div class="field">
+            <label for="dataVencimento">Vencimento</label>
+            <input type="date" id="dataVencimento">
+          </div>
+          <div class="field">
+            <label for="dataSaida">Data pagamento *</label>
+            <input type="date" id="dataSaida" required>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="categoria">Categoria</label>
+            <select id="categoria" data-no-cs></select>
+          </div>
+          <div class="field">
+            <label for="subcategoria">Subcategoria</label>
+            <select id="subcategoria" data-no-cs></select>
+          </div>
+        </div>
+
+        <div class="row-3">
+          <div class="field">
+            <label for="valor">Valor (R$) *</label>
+            <input type="number" id="valor" required min="0" step="0.01">
+          </div>
+          <div class="field">
+            <label for="formaPagamento">Forma de pagamento *</label>
+            <select id="formaPagamento" required>
+              <option value="">—</option>
+              <option value="Pix Maquineta">Pix Maquineta</option><option value="Pix PJ">Pix PJ</option>
+              <option value="Crédito">Crédito</option>
+              <option value="Débito">Débito</option>
+              <option value="Dinheiro">Dinheiro</option>
+              <option value="Transferência">Transferência</option>
+              <option value="Boleto">Boleto</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="parcelas">Nº de parcelas</label>
+            <input type="number" id="parcelas" min="1" step="1" value="1">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="descricao">Descrição</label>
+          <input type="text" id="descricao" placeholder="Observação (opcional)">
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn btn-secondary" onclick="location.href='index.html'">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSalvar">Registrar saída</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="sucesso-tela" id="sucessoTela">
+    <div class="sucesso-icon"></div>
+    <div class="sucesso-titulo">Saída registrada</div>
+    <div class="sucesso-sub"><strong id="sucessoTxt" style="color:var(--white)">—</strong></div>
+    <div class="sucesso-actions">
+      <button class="btn btn-secondary" onclick="resetar()" style="max-width:240px">+ Nova saída</button>
+      <button class="btn btn-primary" onclick="location.href='index.html'" style="max-width:240px">Voltar ao menu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+window.__MOCK_HANDLERS__ = window.__MOCK_HANDLERS__ || {};
+window.__MOCK_HANDLERS__.despesa = async function (dados) {
+  console.log('[MOCK] Despesa:', dados);
+  return { ok: true, id: 'MOCK-SAI-' + Date.now(), simulado: true };
+};
+
+var op = Op.getOperadorAtual();
+if (!op.hash || !op.nome) {
+  document.getElementById('acessoBloqueado').style.display = 'block';
+  document.getElementById('formWrap').style.display = 'none';
+} else {
+  document.getElementById('opNome').textContent = op.nome;
+  var ehAdmin = Op.ehAdminSeguro(op);
+  if (ehAdmin) {
+    document.body.classList.add('is-admin');
+  } else {
+    document.querySelectorAll('.admin-only').forEach(function (el) {
+      if (el.parentNode) el.parentNode.removeChild(el);
+    });
+  }
+  // Reloginho de histórico: só com a sub-permissão 'historico-saidas'.
+  var clkS = document.getElementById('clockHistoricoSaidas');
+  if (clkS && Op.temPermissao(op, 'historico-saidas')) clkS.style.display = 'inline-flex';
+}
+
+// Datas padrão: pagamento = hoje, competência = mês atual.
+document.getElementById('dataSaida').value = Op.hoje();
+document.getElementById('mesCompetencia').value = String(Op.hoje()).slice(0, 7);
+
+// ─── Forma de pagamento (do catálogo) + parcelas só em Crédito ───────────────
+var fieldParcelas = document.getElementById('parcelas').closest('.field');
+var selFormaPag = document.getElementById('formaPagamento');
+(async function carregarFormasSaida() {
+  try {
+    var r = await Op.callApi('listarCatalogo', { tipo: 'formas_pagamento' });
+    if (r && Array.isArray(r.itens) && r.itens.length) {
+      var atual = selFormaPag.value;
+      while (selFormaPag.options.length) selFormaPag.remove(0);
+      selFormaPag.appendChild(new Option('—', ''));
+      r.itens.forEach(function (f) { selFormaPag.appendChild(new Option(f, f)); });
+      if (atual) selFormaPag.value = atual;
+    }
+  } catch (e) { /* mantém as fixas do HTML */ }
+})();
+function atualizarVisibilidadeParcelas() {
+  if (selFormaPag.value === 'Crédito') { fieldParcelas.style.display = ''; }
+  else { fieldParcelas.style.display = 'none'; document.getElementById('parcelas').value = 1; }
+}
+selFormaPag.addEventListener('change', atualizarVisibilidadeParcelas);
+atualizarVisibilidadeParcelas();
+
+// ─── Categoria ↔ Subcategoria (catálogo hierárquico) ─────────────────────────
+var catSub = null;
+Op.setupCategoriaSubcategoria(document.getElementById('categoria'), document.getElementById('subcategoria'), {})
+  .then(function (api) { catSub = api; })
+  .catch(function () {});
+
+// ─── Beneficiário (combobox) ─────────────────────────────────────────────────
+// Ao escolher: se tiver categoria padrão (e não for multi-categoria) e a
+// categoria ainda estiver vazia, pré-preenche categoria/subcategoria.
+Op.setupBeneficiarioCombobox(document.getElementById('beneficiario'), {
+  onPick: function (b) {
+    if (b && !b.semPadrao && b.categoriaPadrao && catSub && !catSub.getCategoria()) {
+      catSub.setValor(b.categoriaPadrao, b.subcategoriaPadrao);
+    }
+  }
+});
+
+// ─── Atalho: despesas fixas cadastradas ──────────────────────────────────────
+(async function carregarFixas() {
+  try {
+    var r = await Op.callApi('listarDespesasFixas', {});
+    var sel = document.getElementById('usarFixa');
+    ((r && r.itens) || []).filter(function (f) { return f.ativo; }).forEach(function (f) {
+      var o = new Option(f.nome + (f.valorPadrao ? (' · ' + Op.fmtMoeda(f.valorPadrao)) : ''), f.id);
+      o._fixa = f;
+      sel.appendChild(o);
+    });
+  } catch (e) { /* sem fixas ainda */ }
+})();
+document.getElementById('usarFixa').addEventListener('change', function () {
+  var opt = this.options[this.selectedIndex];
+  var f = opt && opt._fixa;
+  if (!f) return;
+  document.getElementById('beneficiario').value = f.nome;
+  if (f.valorPadrao != null) document.getElementById('valor').value = f.valorPadrao;
+  if (f.forma_pagamento) { selFormaPag.value = f.forma_pagamento; atualizarVisibilidadeParcelas(); }
+  if (f.categoria && catSub) catSub.setValor(f.categoria, f.subcategoria);
+});
+
+// ─── Submit ──────────────────────────────────────────────────────────────────
+document.getElementById('formSaida').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  var beneficiario = document.getElementById('beneficiario').value.trim();
+  if (!beneficiario) { Op.toast('Informe o beneficiário', 'erro'); document.getElementById('beneficiario').focus(); return; }
+  var categoria = catSub ? catSub.getCategoria() : '';
+  var subcategoria = catSub ? catSub.getSubcategoria() : '';
+  var valor = Number(document.getElementById('valor').value) || 0;
+  var dados = {
+    data: document.getElementById('dataSaida').value,
+    beneficiario: beneficiario,
+    categoria: categoria,
+    subcategoria: subcategoria,
+    mes_competencia: document.getElementById('mesCompetencia').value,      // YYYY-MM
+    data_vencimento: document.getElementById('dataVencimento').value,
+    observacao: document.getElementById('descricao').value.trim(),
+    valor: valor,
+    forma_pagamento: document.getElementById('formaPagamento').value,
+    parcelas: Number(document.getElementById('parcelas').value) || 1,
+    pendente_confirmacao: false,
+  };
+  var btn = document.getElementById('btnSalvar');
+  btn.disabled = true; btn.textContent = 'Registrando…';
+  try {
+    var res = await Op.callApi('despesa', dados);
+    if (res && res.ok) {
+      // Registra o beneficiário (cria se novo; grava padrão se tiver categoria).
+      // Assim todo beneficiário usado fica selecionável na próxima despesa.
+      try { await Op.finalizarBeneficiario(beneficiario, categoria, subcategoria); } catch (e2) { /* não bloqueia */ }
+      document.getElementById('sucessoTxt').textContent =
+        beneficiario + ' · ' + Op.fmtMoeda(valor) + (categoria ? (' · ' + categoria) : '');
+      document.getElementById('formWrap').style.display = 'none';
+      document.getElementById('sucessoTela').classList.add('show');
+      if (res.simulado) Op.toast('Registrado em modo offline', 'aviso');
+    } else throw new Error(res.erro || 'falha');
+  } catch (err) {
+    Op.toast('Erro: ' + err.message, 'erro');
+    btn.disabled = false; btn.textContent = 'Registrar saída';
+  }
+});
+
+function resetar() {
+  document.getElementById('formSaida').reset();
+  document.getElementById('dataSaida').value = Op.hoje();
+  document.getElementById('mesCompetencia').value = String(Op.hoje()).slice(0, 7);
+  document.getElementById('parcelas').value = '1';
+  document.getElementById('usarFixa').value = '';
+  if (catSub) catSub.setValor('', '');
+  atualizarVisibilidadeParcelas();
+  document.getElementById('sucessoTela').classList.remove('show');
+  document.getElementById('formWrap').style.display = 'block';
+  var btn = document.getElementById('btnSalvar');
+  btn.disabled = false; btn.textContent = 'Registrar saída';
+  document.getElementById('beneficiario').focus();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1492 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+%%CABECALHO%%
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="%%COR%%">
+<title>Operação · %%MARCA%%</title>
+<link rel="stylesheet" href="shared/fonts.css?v=1">
+<link rel="stylesheet" href="shared/form-style.css?v=9">
+<script defer src="shared/password-toggle.js?v=1"></script>
+<script src="shared/operacao.js?v=126"></script>
+<script src="shared/catalogo-despesas.js?v=11"></script>
+<script src="shared/edit-modal.js?v=3"></script>
+<link rel="stylesheet" href="shared/date-picker.css?v=1">
+<script src="shared/date-picker.js?v=3"></script>
+<style>
+  /* ───── LOGIN ───── */
+  .login-overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--darker);z-index:100;padding:20px}
+  .login-overlay.hidden{display:none}
+
+  /* Badge do card Estoque (vermelho = zerado/vencido, amarelo = baixo/vencendo) */
+  .card-estoque .nome{display:flex;align-items:center;gap:10px}
+  .badge-estoque{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 7px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.02em;color:#fff;line-height:1}
+  .badge-estoque.vermelho{background:#c23f3a;box-shadow:0 0 0 3px rgba(194,63,58,.18);animation:pulseVerm 1.8s infinite}
+  .badge-estoque.amarelo{background:#d4a21a;box-shadow:0 0 0 3px rgba(212,162,26,.18)}
+  @keyframes pulseVerm{0%,100%{box-shadow:0 0 0 3px rgba(194,63,58,.18)}50%{box-shadow:0 0 0 6px rgba(194,63,58,.08)}}
+
+  /* Alerta de pagamentos aguardando confirmação (boletos / pix futuros que venceram) */
+  .alerta-pendentes{display:none;align-items:center;gap:14px;margin:0 auto 26px;max-width:980px;background:#fff4d6;border:1px solid #e9c86b;border-radius:12px;padding:14px 18px;color:#6b4a00;box-shadow:0 2px 6px rgba(155,116,0,.08)}
+  .alerta-pendentes.show{display:flex}
+  .alerta-pendentes .icone{font-size:22px;line-height:1}
+  .alerta-pendentes .msg{flex:1;font-size:14px;font-weight:500;line-height:1.4}
+  .alerta-pendentes .msg strong{font-weight:700}
+  .alerta-pendentes a.btn-ver{background:%%COR%%;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap;transition:background .15s}
+  .alerta-pendentes a.btn-ver:hover{background:%%COR_ESCURA%%}
+  @media (max-width:640px){
+    .alerta-pendentes{flex-direction:column;text-align:center}
+    .alerta-pendentes .msg{text-align:center}
+  }
+  .login-card{width:100%;max-width:420px;text-align:center;padding:40px}
+  .login-logo{font-family:var(--serif);font-size:34px;font-weight:600;margin-bottom:6px;color:var(--gold);letter-spacing:-.005em}
+  .login-sub{color:var(--muted);font-size:11px;letter-spacing:.2em;text-transform:uppercase;margin-bottom:40px}
+  .login-field{position:relative;margin-bottom:18px}
+  .login-field input{width:100%;padding:16px 20px;background:#fff;border:1px solid var(--card-border);border-radius:10px;color:var(--white);font-family:inherit;font-size:15px;outline:none;transition:border-color .2s,box-shadow .2s}
+  .login-field input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(155,81,76,.15)}
+  .login-error{color:var(--danger);font-size:12px;margin:-8px 0 12px;display:none}
+  .login-error.show{display:block}
+  .login-btn{width:100%;padding:14px;background:linear-gradient(135deg,var(--gold-dark),var(--gold),var(--gold-light));color:#fff;border:0;border-radius:10px;font-family:inherit;font-size:14px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:opacity .15s}
+  .login-btn:hover{opacity:.9}
+
+  /* ───── TOPBAR HUB ───── */
+  .topbar-hub{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--card-border);padding:18px 32px;display:flex;align-items:center;justify-content:space-between;gap:16px;z-index:10}
+  .topbar-hub .hub-esquerda{display:flex;align-items:center;gap:12px}
+  .topbar-hub .brand{display:flex;flex-direction:column;text-decoration:none}
+  .topbar-hub .brand strong{font-family:var(--serif);font-size:22px;font-weight:600;color:var(--gold);letter-spacing:-.005em}
+  .topbar-hub .brand small{font-size:10px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase;margin-top:2px}
+  .topbar-hub .right{display:flex;align-items:center;gap:14px;font-size:12px;color:var(--muted)}
+  .topbar-hub .op{display:flex;align-items:center;gap:8px}
+  .topbar-hub .ico{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--gold-dark),var(--gold));color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+  .topbar-hub .op strong{color:var(--white);font-weight:600;font-size:13px}
+  .btn-sair{background:transparent;border:1px solid var(--card-border);color:var(--muted);padding:7px 14px;border-radius:8px;font-family:inherit;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;transition:all .15s}
+  .btn-sair:hover{border-color:var(--gold);color:var(--gold)}
+  .btn-engrenagem{background:transparent;border:1px solid var(--card-border);color:var(--muted);width:36px;height:36px;border-radius:50%;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;justify-content:center;padding:0}
+  .btn-engrenagem:hover{border-color:var(--gold);color:var(--gold)}
+  .btn-engrenagem .gear{width:18px;height:18px;border:2px solid currentColor;border-radius:50%;position:relative}
+  .btn-engrenagem .gear::after{content:'';position:absolute;width:6px;height:6px;border-radius:50%;border:2px solid currentColor;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff}
+
+  /* ───── HUB ───── */
+  .hub{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:40px 32px 80px}
+  .hub-title{font-family:var(--serif);font-size:36px;font-weight:600;color:var(--white);margin-bottom:36px;letter-spacing:-.005em}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  @media(max-width:880px){.cards{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:520px){.cards{grid-template-columns:1fr}}
+  .card-hub{position:relative;background:#fff;border:1px solid var(--card-border);border-radius:14px;padding:28px 24px;text-decoration:none;color:inherit;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s;overflow:hidden;display:block;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+  .card-hub::before{content:'';position:absolute;top:0;left:0;width:100%;height:3px;background:linear-gradient(90deg,var(--gold-dark),var(--gold),transparent);opacity:.6;transition:opacity .2s}
+  .card-hub:hover{transform:translateY(-3px);border-color:var(--gold-light);box-shadow:0 12px 30px rgba(0,0,0,.08)}
+  .card-hub:hover::before{opacity:1}
+  .card-hub .nome{font-family:var(--serif);font-size:24px;font-weight:600;color:var(--white);margin-bottom:8px;line-height:1.15;letter-spacing:-.005em}
+  .card-hub .desc{font-size:12px;color:var(--muted);line-height:1.4}
+  .card-hub .arrow{position:absolute;bottom:18px;right:20px;color:var(--gold);font-size:18px;opacity:0;transform:translateX(-4px);transition:all .2s}
+  .card-hub:hover .arrow{opacity:1;transform:translateX(0)}
+
+  .secao{display:flex;align-items:center;gap:12px;margin:36px 0 16px}
+  .secao h3{font-size:11px;color:var(--gold);font-weight:700;letter-spacing:.2em;text-transform:uppercase}
+  .secao .linha{flex:1;height:1px;background:var(--card-border)}
+
+  /* ───── MODAL ENGRENAGEM ───── */
+  .modal-tabs{display:flex;gap:4px;margin-bottom:18px;border-bottom:1px solid var(--card-border);overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin}
+  .modal-tabs::-webkit-scrollbar{height:4px}
+  .modal-tabs::-webkit-scrollbar-thumb{background:var(--gold-dark);border-radius:2px}
+  .modal-tab{padding:10px 12px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);cursor:pointer;border:0;background:transparent;font-family:inherit;border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap;flex-shrink:0}
+  .modal-tab:hover{color:var(--gold)}
+  .modal-tab.active{color:var(--gold);border-bottom-color:var(--gold)}
+  .lista-itens{list-style:none;margin-bottom:14px}
+  .lista-itens li{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--card-bg);border:1px solid var(--card-border);border-radius:8px;margin-bottom:6px;font-size:13px;color:var(--white)}
+  .lista-itens .btn-remove{background:transparent;border:0;color:var(--danger);cursor:pointer;font-size:18px;line-height:1;padding:0 4px;opacity:.6;transition:opacity .15s}
+  .lista-itens .btn-remove:hover{opacity:1}
+  .modal-add{display:flex;gap:10px;margin-top:10px}
+  .modal-add input{flex:1;padding:10px 14px;background:#fff;border:1px solid var(--card-border);border-radius:8px;color:var(--white);font-family:inherit;font-size:14px;outline:none}
+  .modal-add input:focus{border-color:var(--gold)}
+  .modal-add button{padding:10px 16px;background:var(--gold);color:#fff;border:0;border-radius:8px;font-family:inherit;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+  .modal-add button:hover{opacity:.92}
+  /* Categorias de despesa (drill-down) */
+  .cat-item{background:var(--card-bg);border:1px solid var(--card-border);border-radius:10px;margin-bottom:8px;overflow:hidden;transition:border-color .12s}
+  .cat-item:hover{border-color:var(--gold-light,#c47a73)}
+  .cat-head{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;cursor:pointer;user-select:none}
+  .cat-head:hover{background:rgba(155,81,76,.03)}
+  .cat-nome{font-weight:600;color:var(--white);font-size:13px;flex:1;display:flex;align-items:center;gap:8px}
+  .cat-nome .cat-caret{color:var(--muted);font-size:10px;transition:transform .18s}
+  .cat-item.open .cat-nome .cat-caret{transform:rotate(90deg);color:var(--gold)}
+  .cat-count{font-size:11px;color:var(--muted);margin-left:6px;font-weight:400}
+  .cat-actions{display:flex;gap:4px;align-items:center}
+  .cat-actions button{background:transparent;border:0;cursor:pointer;font-size:14px;line-height:1;padding:2px 6px;opacity:.5;transition:opacity .12s,color .12s}
+  .cat-actions button:hover{opacity:1}
+  .cat-actions .btn-cat-edit:hover{color:var(--gold)}
+  .cat-actions .btn-cat-del:hover{color:var(--danger)}
+  .cat-subs{display:none;padding:4px 14px 12px;border-top:1px solid #f0eeeb;background:#fbfaf8}
+  .cat-item.open .cat-subs{display:block}
+  .sub-item{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:#fff;border:1px solid #f0eeeb;border-radius:6px;margin-top:6px;font-size:12.5px;color:var(--text)}
+  .sub-nome{flex:1}
+  .sub-actions{display:flex;gap:2px}
+  .sub-actions button{background:transparent;border:0;cursor:pointer;font-size:13px;line-height:1;padding:2px 6px;opacity:.5;transition:opacity .12s,color .12s}
+  .sub-actions button:hover{opacity:1}
+  .sub-actions .btn-sub-edit:hover{color:var(--gold)}
+  .sub-actions .btn-sub-del:hover{color:var(--danger)}
+  .sub-add{display:flex;gap:6px;margin-top:8px}
+  .sub-add input{flex:1;padding:6px 10px;font-size:12.5px;border:1px solid var(--card-border);border-radius:6px;background:#fff;color:var(--white);font-family:inherit;outline:none}
+  .sub-add input:focus{border-color:var(--gold)}
+  .sub-add button{padding:6px 12px;background:transparent;color:var(--gold);border:1px dashed var(--gold);border-radius:6px;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer}
+  .sub-add button:hover{background:rgba(155,81,76,.06)}
+  .inline-edit-input{flex:1;padding:5px 10px;border:1px solid var(--gold);border-radius:6px;font-family:inherit;font-size:13px;color:var(--white);background:#fff;outline:none}
+  /* Multi-seleção */
+  .cat-check{margin-right:8px;accent-color:var(--gold);cursor:pointer;width:16px;height:16px;flex-shrink:0}
+  .sub-check{margin-right:8px;accent-color:var(--gold);cursor:pointer;width:14px;height:14px;flex-shrink:0}
+  .cat-item.selected{border-color:var(--gold);background:rgba(155,81,76,.04)}
+  .sub-item.selected{border-color:var(--gold);background:rgba(155,81,76,.06)}
+  .bulk-bar{position:sticky;top:0;z-index:5;background:linear-gradient(135deg,var(--gold-dark),var(--gold));color:#fff;padding:11px 16px;border-radius:10px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 4px 12px rgba(155,81,76,.25);animation:bulk-in .18s ease-out}
+  @keyframes bulk-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+  .bulk-bar .bulk-count{font-size:13px;font-weight:600;letter-spacing:.02em}
+  .bulk-bar .bulk-count small{font-size:11px;font-weight:400;opacity:.85;margin-left:6px}
+  .bulk-bar .bulk-actions{display:flex;gap:8px}
+  .bulk-bar button{padding:7px 14px;border-radius:6px;border:0;font-family:inherit;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:all .12s}
+  .bulk-bar .bulk-clear{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4)}
+  .bulk-bar .bulk-clear:hover{background:rgba(255,255,255,.15);border-color:#fff}
+  .bulk-bar .bulk-del{background:#fff;color:var(--gold-dark)}
+  .bulk-bar .bulk-del:hover{background:#fbe2df;color:var(--danger)}
+  .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:24px;padding-top:18px;border-top:1px solid var(--card-border)}
+  .modal-info{background:rgba(52,152,219,.08);border:1px solid rgba(52,152,219,.25);border-radius:8px;padding:12px 14px;font-size:12px;color:var(--text);margin-bottom:16px}
+
+  @media(max-width:640px){
+    .topbar-hub{padding:12px 16px;flex-wrap:wrap}
+    .hub{padding:24px 16px 60px}
+    .hub-title{font-size:28px}
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN, senha por operadora: cada pessoa tem a sua; o hash identifica quem entrou -->
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-card">
+    <div class="login-logo">%%MARCA%%</div>
+    <div class="login-sub">Painel de Operação</div>
+    <form id="loginForm">
+      <div class="login-field">
+        <input type="password" id="loginPwd" placeholder="Sua senha" autocomplete="current-password" required autofocus>
+      </div>
+      <div class="login-error" id="loginError">Senha incorreta.</div>
+      <button type="submit" class="login-btn" id="loginBtn">Entrar</button>
+    </form>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none">
+  <header class="topbar-hub">
+    <div class="hub-esquerda">
+      <!-- SaaS (PC01): volta ao painel principal do sistema; no legado o hub era a página inicial. -->
+      <a href="%%INICIO_URL%%" class="topbar-back">← Painel</a>
+      <a href="%%INICIO_URL%%" class="brand" title="Ir para o painel principal">
+        <strong>%%MARCA%%</strong>
+        <small>Operação · %%MARCA_CURTA%%</small>
+      </a>
+    </div>
+    <div class="right">
+      <div class="op">
+        <span class="ico" id="opIcon">?</span>
+        <span>Logada: <strong id="opNome">·</strong></span>
+      </div>
+      <button class="btn-engrenagem" id="btnEngrenagem"%%ENGRENAGEM%% title="Configurações de catálogos">
+        <span class="gear"></span>
+      </button>
+      <button class="btn-sair" id="btnSair">Sair</button>
+    </div>
+  </header>
+
+  <main class="hub">
+    <h1 class="hub-title">Gestão Operacional</h1>
+
+    <!-- Caixa de pagamentos pendentes de confirmação (preenche via JS após o login).
+         Aparece só quando há boletos/pix com data já vencida ou do dia que ainda
+         não foram marcados como "entrou" ou "não entrou". Cartão de crédito nunca
+         aparece aqui (Sicredi credita automático). -->
+    <div class="alerta-pendentes" id="alertaPendentes" role="status" aria-live="polite">
+      <span class="icone" aria-hidden="true">!</span>
+      <span class="msg" id="alertaPendentesMsg">—</span>
+      <a href="form-historico-entradas.html?statusPgto=aguardando" class="btn-ver">Conferir agora</a>
+    </div>
+
+    <!-- Linha 1: fluxo comercial -->
+    <div class="cards">
+      <a class="card-hub" href="form-nova-consulta.html">
+        <div class="nome">Agendamentos</div>
+        <div class="desc">Agendar consulta com tipo (Clínica, Check-Up, Procedimento, Acompanhamento...), data, status e reserva.</div>
+        <span class="arrow">→</span>
+      </a>
+      <a class="card-hub" href="form-orcamento.html">
+        <div class="nome">Orçamentos</div>
+        <div class="desc">Registrar novo orçamento, pode marcar como Em aberto, Fechado (com formas de pagamento) ou Perdido.</div>
+        <span class="arrow">→</span>
+      </a>
+      <a class="card-hub" href="form-laboratorio.html">
+        <div class="nome">Exames</div>
+        <div class="desc">Citologia, captura híbrida e demais exames com local, tipo de atendimento e situação.</div>
+        <span class="arrow">→</span>
+      </a>
+    </div>
+
+    <div class="secao"><div class="linha"></div></div>
+
+    <!-- Linha 2: financeiro -->
+    <div class="cards">
+      <a class="card-hub" href="form-entradas.html">
+        <div class="nome">Entradas</div>
+        <div class="desc">Lançar recebimento vinculado a serviço da paciente com forma de pagamento, parcelas e NF.</div>
+        <span class="arrow">→</span>
+      </a>
+      <a class="card-hub" href="form-saidas.html">
+        <div class="nome">Saídas</div>
+        <div class="desc">Despesa com descrição, subcategoria, valor e forma de pagamento.</div>
+        <span class="arrow">→</span>
+      </a>
+      <a class="card-hub" href="form-dashboard.html">
+        <div class="nome">Painel Central</div>
+        <div class="desc">Visão consolidada por tipo de serviço: Consultas, Acompanhamentos, Protocolos, Cirurgias e Produtos.</div>
+        <span class="arrow">→</span>
+      </a>
+    </div>
+
+    <div class="secao"><div class="linha"></div></div>
+
+    <!-- Linha 3: operação/consulta -->
+    <div class="cards">
+      <a class="card-hub" href="%%LINK_PREANAMNESE%%" target="_blank" rel="noopener" data-op-preanamnese>
+        <div class="nome">Respostas Pré-anamnese</div>
+        <div class="desc">Ver as respostas do questionário preenchido pelas pacientes antes da consulta.</div>
+        <span class="arrow">→</span>
+      </a>
+      <a class="card-hub" href="form-resumo-financeiro.html">
+        <div class="nome">Resumo Financeiro</div>
+        <div class="desc">Entradas vs Saídas do período, total, lucro e margem, com listas e busca.</div>
+        <span class="arrow">→</span>
+      </a>
+      <a class="card-hub card-estoque" href="form-aplicacoes.html" id="cardEstoque">
+        <div class="nome">Estoque<span class="badge-estoque" id="badgeEstoque" hidden></span></div>
+        <div class="desc">Registra aplicação em paciente com baixa FIFO automática. O reloginho em cima leva pro controle de lotes.</div>
+        <span class="arrow">→</span>
+      </a>
+    </div>
+  </main>
+</div>
+
+<!-- MODAL: Configurações de catálogos -->
+<div class="modal-overlay" id="modalEngrenagem">
+  <div class="modal">
+    <h3>Configurações</h3>
+    <p class="modal-sub">Edite os menus suspensos que aparecem nos formulários.</p>
+
+    <div class="modal-tabs">
+      <button type="button" class="modal-tab" data-cat="__operadoras__">Operadoras</button>
+      <button type="button" class="modal-tab active" data-cat="tipos_acompanhamento">Acompanhamentos</button>
+      <button type="button" class="modal-tab" data-cat="tipos_protocolos">Protocolos</button>
+      <button type="button" class="modal-tab" data-cat="tipos_procedimentos">Procedimentos</button>
+      <button type="button" class="modal-tab" data-cat="tipos_cirurgias">Cirurgias</button>
+      <button type="button" class="modal-tab" data-cat="tipos_consulta">Tipos de consulta</button>
+      <button type="button" class="modal-tab" data-cat="tipo_atendimento">Tipos de atendimento</button>
+      <button type="button" class="modal-tab" data-cat="laboratorios">Exames Lab</button>
+      <button type="button" class="modal-tab" data-cat="locais_laboratorio">Locais Lab</button>
+      <button type="button" class="modal-tab" data-cat="profissionais">Profissionais</button>
+      <button type="button" class="modal-tab" data-cat="produtos">Produtos</button>
+      <button type="button" class="modal-tab" data-cat="formas_pagamento">Formas de pagamento</button>
+      <button type="button" class="modal-tab" data-cat="__categorias_despesa__">Categorias de despesa</button>
+      <button type="button" class="modal-tab" data-cat="__regras_financeiras__">Regras financeiras</button>
+      <button type="button" class="modal-tab" data-cat="__agenda__">Agenda</button>
+    </div>
+
+    <!-- Pane 1: catálogos padrão (tabs com 1 campo por item) -->
+    <div id="paneCatalogos">
+      <div class="modal-info">
+        As alterações são gravadas direto no banco (tabela de catálogos) e valem na hora pra todos os formulários, e também pra tela de preços do painel de metas (Tipos de consulta).
+      </div>
+
+      <ul class="lista-itens" id="listaItens">
+        <li style="justify-content:center;color:var(--muted);font-style:italic">Carregando...</li>
+      </ul>
+
+      <div class="modal-add">
+        <input type="text" id="novoItem" placeholder="Adicionar novo item">
+        <button type="button" id="btnAddItem">+ Adicionar</button>
+      </div>
+    </div>
+
+    <!-- Pane 3: Categorias de despesa (categoria → subcategorias) -->
+    <div id="paneCategoriasDespesa" style="display:none">
+      <div class="modal-info">
+        Categorias e subcategorias que aparecem nos formulários de despesa. Clique numa categoria pra ver e editar as subcategorias dela. Apagar uma categoria remove ela e todas as subs, os lançamentos já feitos no histórico continuam intactos.
+      </div>
+      <div id="listaCategoriasDespesa">
+        <div style="text-align:center;color:var(--muted);font-style:italic;padding:20px">Carregando...</div>
+      </div>
+      <div class="modal-add" style="margin-top:12px">
+        <input type="text" id="novaCategoriaDespesa" placeholder="Nova categoria de despesa">
+        <button type="button" id="btnAddCategoriaDespesa">+ Adicionar categoria</button>
+      </div>
+    </div>
+
+    <!-- Pane 2: Operadoras (nome + consultora + senha própria) -->
+    <div id="paneOperadoras" style="display:none">
+      <div class="modal-info">
+        As pessoas que usam o painel, as senhas e as telas que cada uma pode ver agora ficam no menu do sistema: <strong>Equipe</strong> (quem entra) e <strong>Perfis</strong> (o que cada uma vê).
+      </div>
+      <div class="modal-add">
+        <a href="%%EQUIPE_URL%%" class="btn-ver" style="background:var(--gold);color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;font-weight:600;text-decoration:none">Abrir Equipe</a>
+      </div>
+    </div>
+
+    <!-- Pane 4: Regras financeiras (dia de corte do cartão etc.) -->
+    <div id="paneRegrasFinanceiras" style="display:none">
+      <div class="modal-info">
+        Ajustes que mudam como o painel entende as datas de despesas e recebimentos parcelados.
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px;padding:8px 4px">
+        <div>
+          <label for="cfgDiaCorte" style="display:block;font-weight:600;color:var(--text);margin-bottom:6px">Dia de corte do cartão</label>
+          <div style="display:flex;align-items:center;gap:10px">
+            <input type="number" id="cfgDiaCorte" min="1" max="31" style="width:80px;padding:8px;border:1px solid var(--card-border);border-radius:6px;background:var(--card);color:var(--text);font-family:inherit;font-size:16px">
+            <span style="color:var(--muted);font-size:12px">dia do mês</span>
+            <button type="button" id="btnSalvarDiaCorte" style="margin-left:auto;background:var(--gold);color:#fff;border:0;padding:8px 14px;border-radius:6px;font-family:inherit;font-weight:600;cursor:pointer">Salvar</button>
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px;line-height:1.4">
+            Compras no cartão feitas <strong>até esse dia</strong> caem na fatura desse mês. Depois desse dia, vão pra fatura do próximo mês. Vale pra cartão à vista <em>e</em> parcelado. A competência da despesa sempre é o mês da compra (não muda).
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pane 5: Agenda (emails do time que recebem os agendamentos) -->
+    <div id="paneAgenda" style="display:none">
+      <div class="modal-info">
+        Emails do <strong>time interno</strong> que devem receber os agendamentos da Dra. na agenda do Google. Um por linha (ou separados por vírgula). Vale pra <strong>todos os agendamentos novos</strong>, e não é enviado pra paciente.
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;padding:8px 4px">
+        <div>
+          <label for="cfgAgendaEmails" style="display:block;font-weight:600;color:var(--text);margin-bottom:6px">Emails do time</label>
+          <textarea id="cfgAgendaEmails" rows="5" placeholder="maria@clinica.com&#10;joao@clinica.com" style="width:100%;padding:10px;border:1px solid var(--card-border);border-radius:6px;background:var(--card);color:var(--text);font-family:inherit;font-size:16px;resize:vertical"></textarea>
+          <div style="display:flex;align-items:center;gap:10px;margin-top:10px">
+            <span id="cfgAgendaStatus" style="color:var(--muted);font-size:12px"></span>
+            <button type="button" id="btnSalvarAgendaEmails" style="margin-left:auto;background:var(--gold);color:#fff;border:0;padding:8px 14px;border-radius:6px;font-family:inherit;font-weight:600;cursor:pointer">Salvar</button>
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.4">
+            Deixe em branco pra <strong>desligar</strong>: sem emails, nenhum agendamento vai pra agenda. Cada pessoa da lista recebe o convite dos eventos no email dela.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button type="button" class="btn-sair" id="btnFecharEngrenagem">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script nonce="%%NONCE%%">
+// ═══════════════════════════════════════════════════════════════════════════
+// LOGIN, Supabase Auth (conta única da clínica) + seleção do nome da
+// operadora (Decisão H). O nome escolhido vai pro campo `operador` de toda
+// escrita; o mapa operadora→consultora vive em operacao_config.
+// ═══════════════════════════════════════════════════════════════════════════
+var elLoginForm = document.getElementById('loginForm');
+
+function mostrarLogin() {
+  elLoginForm.style.display = 'block';
+  document.getElementById('loginPwd').focus();
+}
+
+elLoginForm.addEventListener('submit', async function (e) {
+  e.preventDefault();
+  var btn = document.getElementById('loginBtn');
+  var erro = document.getElementById('loginError');
+  var inp = document.getElementById('loginPwd');
+  btn.disabled = true;
+  try {
+    var res = await Op.loginPorSenha(inp.value);
+    erro.classList.remove('show');
+    inp.value = '';
+    mostrarApp({ nome: res.nome });
+  } catch (err) {
+    erro.textContent = err && err.message ? err.message : 'Senha incorreta';
+    erro.classList.add('show');
+    inp.value = '';
+    inp.focus();
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+function mostrarApp(op) {
+  document.getElementById('loginOverlay').classList.add('hidden');
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('opNome').textContent = op.nome;
+  document.getElementById('opIcon').textContent = (op.nome || '?').charAt(0).toUpperCase();
+  filtrarCardsPorPermissao();
+  carregarAlertaPendentes();
+  carregarBadgeEstoque();
+}
+
+// Puxa o resumo de alertas do estoque e pinta o badge no card. Vermelho
+// significa produto zerado ou vencido (crítico); amarelo é alerta leve
+// (abaixo do mínimo ou vencendo em até 60 dias). Falha silenciosa.
+async function carregarBadgeEstoque() {
+  try {
+    var res = await Op.callApi('alertasEstoque', {});
+    if (!res) return;
+    var badge = document.getElementById('badgeEstoque');
+    if (!badge) return;
+    var total = (res.vermelho || 0) + (res.amarelo || 0);
+    if (!total) { badge.hidden = true; return; }
+    badge.hidden = false;
+    badge.textContent = total;
+    badge.className = 'badge-estoque ' + (res.vermelho > 0 ? 'vermelho' : 'amarelo');
+    badge.title = (res.vermelho ? res.vermelho + ' crítico(s) · ' : '') +
+                  (res.amarelo ? res.amarelo + ' alerta(s)' : '');
+  } catch (e) { /* silencioso, badge fica oculto */ }
+}
+
+// Puxa os RCs em status "aguardando" com data <= hoje (vencidos sem confirmação)
+// e mostra o alerta no topo do hub. Se a operadora não tem acesso a entradas,
+// esconde silenciosamente.
+async function carregarAlertaPendentes() {
+  try {
+    if (!(await Op.temAcesso('entradas'))) return;
+    var res = await Op.callApi('listarRecebimentos', { limit: 5000 });
+    var recs = (res && res.recebimentos) || [];
+    var hojeStr = (function () {
+      var h = new Date();
+      return h.getFullYear() + '-' + String(h.getMonth()+1).padStart(2,'0') + '-' + String(h.getDate()).padStart(2,'0');
+    })();
+    var pendentes = recs.filter(function (r) {
+      return r.statusPagamento === 'aguardando' && String(r.data || '') <= hojeStr;
+    });
+    if (!pendentes.length) return;
+    var total = pendentes.reduce(function (s, r) { return s + (Number(r.valor) || 0); }, 0);
+    var msg = document.getElementById('alertaPendentesMsg');
+    var txtQtd = pendentes.length === 1
+      ? '<strong>1 pagamento</strong> venceu'
+      : '<strong>' + pendentes.length + ' pagamentos</strong> venceram';
+    msg.innerHTML = txtQtd + ' sem confirmação (R$ ' + total.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) + '). Confirme se entraram.';
+    document.getElementById('alertaPendentes').classList.add('show');
+  } catch (e) { /* silencioso: alerta é bonus, não bloqueia hub */ }
+}
+
+// Esconde os cards do menu principal que a operadora logada não pode ver.
+// Cross-check: cada card tem href="form-XYZ.html" → bate com Op.TELAS[i].href.
+async function filtrarCardsPorPermissao() {
+  try {
+    var mapa = {};
+    Op.TELAS.forEach(function (t) { mapa[t.href] = t.id; });
+    var cards = document.querySelectorAll('.card-hub');
+    for (var i = 0; i < cards.length; i++) {
+      var href = cards[i].getAttribute('href') || '';
+      var telaId = mapa[href];
+      if (!telaId) continue; // card sem mapeamento (não controlado), deixa visível
+      var pode = await Op.temAcesso(telaId);
+      if (!pode) cards[i].style.display = 'none';
+    }
+  } catch (e) { /* falha silenciosa, não bloqueia a home */ }
+}
+
+document.getElementById('btnSair').addEventListener('click', async function () {
+  await Op.sair();
+  location.reload();
+});
+
+// ───── MODAL ENGRENAGEM ─────
+var catAtual = 'tipos_acompanhamento'; // = tab que abre com .active
+
+document.getElementById('btnEngrenagem').addEventListener('click', async function () {
+  document.getElementById('modalEngrenagem').classList.add('show');
+  // Só admin vê a aba "Operadoras", as demais operadoras podem mexer nos
+  // catálogos (procedimentos, categorias, etc), mas não em quem loga no painel.
+  try {
+    var lista = await Op.listarOperadoras();
+    var atual = Op.getOperadorAtual();
+    var eu = lista.find(function (o) { return o.nome === atual.nome; });
+    // Admin quando: (a) a operadora tem admin=true; (b) é o fallback bootstrap
+    // "Administradora" (entra pela senha do sistema quando ninguém tem senha
+    // cadastrada); (c) NENHUMA operadora tem senha ainda (base recém-criada
+    //, quem entrou é claramente a admin da clínica configurando).
+    // SaaS: a aba Operadoras aparece para quem administra a Equipe.
+    var admin = !!(window.OP_CONTEXTO && window.OP_CONTEXTO.equipeUrl);
+    var tabOp = document.querySelector('.modal-tab[data-cat="__operadoras__"]');
+    if (tabOp) tabOp.style.display = admin ? '' : 'none';
+    // Se a aba ativa é a de Operadoras e ela não é admin, joga pra outra
+    if (!admin && catAtual === '__operadoras__') {
+      catAtual = 'tipos_acompanhamento';
+      document.querySelectorAll('.modal-tab').forEach(function (t) { t.classList.remove('active'); });
+      var fallback = document.querySelector('.modal-tab[data-cat="tipos_acompanhamento"]');
+      if (fallback) fallback.classList.add('active');
+    }
+  } catch (e) { /* fail-open: qualquer erro deixa a aba visível */ }
+  aplicarPane(catAtual);
+});
+document.getElementById('btnFecharEngrenagem').addEventListener('click', function () {
+  document.getElementById('modalEngrenagem').classList.remove('show');
+  if (typeof _limparSelecao === 'function') _limparSelecao();
+});
+document.querySelectorAll('.modal-tab').forEach(function (tab) {
+  tab.addEventListener('click', function () {
+    document.querySelectorAll('.modal-tab').forEach(function (t) { t.classList.remove('active'); });
+    tab.classList.add('active');
+    catAtual = tab.dataset.cat;
+    aplicarPane(catAtual);
+  });
+});
+
+/** Roteia pra pane certo: 3 modos possíveis:
+ *  - Operadoras (nome + consultora + senha)
+ *  - Categorias de despesa (drill-down: categoria → subs)
+ *  - Catálogo genérico (1 campo por item), todas as outras tabs
+ */
+function aplicarPane(cat) {
+  var isOp  = (cat === '__operadoras__');
+  var isCat = (cat === '__categorias_despesa__');
+  var isReg = (cat === '__regras_financeiras__');
+  var isAgenda = (cat === '__agenda__');
+  document.getElementById('paneCatalogos').style.display          = (isOp || isCat || isReg || isAgenda) ? 'none' : '';
+  document.getElementById('paneOperadoras').style.display         = isOp  ? '' : 'none';
+  document.getElementById('paneCategoriasDespesa').style.display  = isCat ? '' : 'none';
+  document.getElementById('paneRegrasFinanceiras').style.display  = isReg ? '' : 'none';
+  document.getElementById('paneAgenda').style.display             = isAgenda ? '' : 'none';
+  if (isOp)       { /* SaaS: pessoas ficam em Equipe */ }
+  else if (isCat) carregarCategoriasDespesa();
+  else if (isReg) carregarRegrasFinanceiras();
+  else if (isAgenda) carregarAgenda();
+  else            carregarLista(cat);
+}
+
+async function carregarRegrasFinanceiras() {
+  var inp = document.getElementById('cfgDiaCorte');
+  inp.value = '';
+  try {
+    var cfg = await Op.getConfig(true);
+    inp.value = Number(cfg.dia_corte_cartao) || 8;
+  } catch (e) {
+    inp.value = 8;
+  }
+}
+
+document.getElementById('btnSalvarDiaCorte').addEventListener('click', async function () {
+  var btn = this;
+  var inp = document.getElementById('cfgDiaCorte');
+  var v = parseInt(inp.value, 10);
+  if (!(v >= 1 && v <= 31)) { Op.toast('Dia inválido (1 a 31)', 'erro'); return; }
+  btn.disabled = true; var old = btn.textContent; btn.textContent = 'Salvando...';
+  try {
+    await Op.setConfig('dia_corte_cartao', String(v));
+    Op.toast('Dia de corte atualizado', 'sucesso');
+  } catch (err) {
+    Op.toast('Erro: ' + err.message, 'erro');
+  } finally {
+    btn.disabled = false; btn.textContent = old;
+  }
+});
+
+// ═══ AGENDA (emails do time que recebem os agendamentos) ══════════════════
+async function carregarAgenda() {
+  var ta = document.getElementById('cfgAgendaEmails');
+  var st = document.getElementById('cfgAgendaStatus');
+  ta.value = '';
+  if (st) st.textContent = '';
+  try {
+    var cfg = await Op.getConfig(true);
+    ta.value = String(cfg.agenda_emails || '')
+      .split(',').map(function (e) { return e.trim(); }).filter(Boolean).join('\n');
+  } catch (e) {
+    ta.value = '';
+  }
+}
+
+// Normaliza a caixa (vírgula, ponto-e-vírgula, espaço ou quebra de linha) numa
+// lista de emails válidos, em minúsculas, sem repetir.
+function _normalizarEmails(txt) {
+  var vistos = {};
+  return String(txt || '')
+    .split(/[\s,;]+/)
+    .map(function (e) { return e.trim().toLowerCase(); })
+    .filter(function (e) {
+      if (!e || vistos[e]) return false;
+      vistos[e] = true;
+      return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
+    });
+}
+
+document.getElementById('btnSalvarAgendaEmails').addEventListener('click', async function () {
+  var btn = this;
+  var ta = document.getElementById('cfgAgendaEmails');
+  var st = document.getElementById('cfgAgendaStatus');
+  var brutos = String(ta.value || '').split(/[\s,;]+/).map(function (e) { return e.trim(); }).filter(Boolean);
+  var limpos = _normalizarEmails(ta.value);
+  if (brutos.length && !limpos.length) { Op.toast('Nenhum email válido na lista', 'erro'); return; }
+  if (st) {
+    var ignorados = brutos.length - limpos.length;
+    st.textContent = ignorados > 0
+      ? (ignorados + (ignorados === 1 ? ' endereço ignorado (inválido ou repetido)' : ' endereços ignorados (inválidos ou repetidos)'))
+      : '';
+  }
+  btn.disabled = true; var old = btn.textContent; btn.textContent = 'Salvando...';
+  try {
+    await Op.setConfig('agenda_emails', limpos.join(','));
+    ta.value = limpos.join('\n');
+    Op.toast(limpos.length
+      ? ('Agenda: ' + limpos.length + (limpos.length === 1 ? ' email salvo' : ' emails salvos'))
+      : 'Agenda desligada (sem emails)', 'sucesso');
+  } catch (err) {
+    Op.toast('Erro: ' + err.message, 'erro');
+  } finally {
+    btn.disabled = false; btn.textContent = old;
+  }
+});
+
+// ═══ CATEGORIAS DE DESPESA (drill-down) ═══════════════════════════════════
+var _catAbertas = {};  // id → true (mantém aberta entre re-renderizações)
+var _selCats   = {};   // id → true (categorias selecionadas pra bulk delete)
+var _selSubs   = {};   // id → { catId, nome } (subs selecionadas)
+var _bulkBar   = null;
+
+function _limparSelecao() { _selCats = {}; _selSubs = {}; }
+
+function _atualizarBulkBar(cats) {
+  var wrap = document.getElementById('listaCategoriasDespesa');
+  var novo = renderBulkBar(cats);
+  if (_bulkBar && _bulkBar.parentNode) _bulkBar.parentNode.removeChild(_bulkBar);
+  _bulkBar = novo;
+  if (novo) {
+    // Inserir antes do primeiro cat-item (depois do alerta se houver)
+    var primeiro = wrap.querySelector('.cat-item');
+    if (primeiro) wrap.insertBefore(novo, primeiro);
+    else wrap.appendChild(novo);
+  }
+}
+
+function renderBulkBar(cats) {
+  var qtdCats = Object.keys(_selCats).length;
+  var qtdSubs = Object.keys(_selSubs).length;
+  if (!qtdCats && !qtdSubs) return null;
+  var bar = document.createElement('div'); bar.className = 'bulk-bar';
+  var lbl = document.createElement('div'); lbl.className = 'bulk-count';
+  var total = qtdCats + qtdSubs;
+  lbl.textContent = total + ' selecionado' + (total === 1 ? '' : 's');
+  if (qtdCats && qtdSubs) {
+    var det = document.createElement('small');
+    det.textContent = '(' + qtdCats + ' categoria' + (qtdCats===1?'':'s') + ' + ' + qtdSubs + ' sub' + (qtdSubs===1?'':'s') + ')';
+    lbl.appendChild(det);
+  }
+  var acoes = document.createElement('div'); acoes.className = 'bulk-actions';
+  var btnLimpar = document.createElement('button'); btnLimpar.type = 'button'; btnLimpar.className = 'bulk-clear';
+  btnLimpar.textContent = 'Limpar';
+  btnLimpar.addEventListener('click', function () { _limparSelecao(); carregarCategoriasDespesa(); });
+  var btnDel = document.createElement('button'); btnDel.type = 'button'; btnDel.className = 'bulk-del';
+  btnDel.textContent = 'Excluir selecionados';
+  btnDel.addEventListener('click', function () { bulkExcluir(cats); });
+  acoes.appendChild(btnLimpar); acoes.appendChild(btnDel);
+  bar.appendChild(lbl); bar.appendChild(acoes);
+  return bar;
+}
+
+async function bulkExcluir(cats) {
+  var idsCats = Object.keys(_selCats);
+  // Subs cuja categoria pai NÃO está selecionada (senão o cascade já pega)
+  var subsMap = _selSubs;
+  var idsSubsExec = Object.keys(subsMap).filter(function (id) {
+    return !_selCats[subsMap[id].catId];
+  });
+  var totalReal = idsCats.length + idsSubsExec.length;
+  var msg = 'Vai apagar ' + idsCats.length + ' categoria(s) e ' + idsSubsExec.length + ' subcategoria(s) selecionada(s). Os lançamentos já feitos no histórico continuam intactos.';
+  Op.confirmModal.open({
+    titulo: 'Excluir em massa?',
+    subtitulo: totalReal + ' iten(s) selecionado(s)',
+    mensagem: msg,
+    confirmLabel: 'Excluir tudo',
+    perigo: true,
+    onConfirm: async function () {
+      try {
+        // Categorias em paralelo (cascade nas subs delas)
+        await Promise.all(idsCats.map(function (id) {
+          return Op.callApi('removerCategoriaDespesa', { id: id });
+        }));
+        // Subs restantes em paralelo
+        await Promise.all(idsSubsExec.map(function (id) {
+          return Op.callApi('removerSubcategoriaDespesa', { id: id });
+        }));
+        Op.invalidarCacheCatalogo();
+        _limparSelecao();
+        Op.toast(totalReal + ' iten(s) removidos', 'sucesso');
+        carregarCategoriasDespesa();
+      } catch (err) { Op.toast('Erro: ' + err.message, 'erro'); }
+    },
+  });
+}
+
+async function carregarCategoriasDespesa() {
+  var wrap = document.getElementById('listaCategoriasDespesa');
+  while (wrap.firstChild) wrap.removeChild(wrap.firstChild);
+  var loading = document.createElement('div');
+  loading.style.cssText = 'text-align:center;color:var(--muted);font-style:italic;padding:20px';
+  loading.textContent = 'Carregando...';
+  wrap.appendChild(loading);
+  try {
+    // Aproveita cache, só recarrega do banco se alguém invalidar (mutação)
+    await Op.getCatalogoDespesas();
+    var res = await Op.callApi('listarCatalogoDespesa', {});
+    while (wrap.firstChild) wrap.removeChild(wrap.firstChild);
+    var cats = (res && res.categorias) || [];
+    if (!cats.length) {
+      var vazio = document.createElement('div');
+      vazio.style.cssText = 'text-align:center;color:var(--muted);font-style:italic;padding:20px';
+      vazio.textContent = 'Nenhuma categoria cadastrada, adicione abaixo ou use "Preencher com padrão"';
+      wrap.appendChild(vazio); return;
+    }
+    // Barra de ação em massa (aparece quando tem seleção)
+    _bulkBar = renderBulkBar(cats);
+    if (_bulkBar) wrap.appendChild(_bulkBar);
+    cats.forEach(function (c) { wrap.appendChild(renderCategoriaDespesa(c)); });
+  } catch (err) {
+    while (wrap.firstChild) wrap.removeChild(wrap.firstChild);
+    var errEl = document.createElement('div');
+    errEl.style.cssText = 'text-align:center;color:var(--danger);padding:20px';
+    errEl.textContent = 'Erro ao carregar: ' + err.message;
+    wrap.appendChild(errEl);
+  }
+}
+
+function renderCategoriaDespesa(c) {
+  var item = document.createElement('div');
+  item.className = 'cat-item' + (_catAbertas[c.id] ? ' open' : '') + (_selCats[c.id] ? ' selected' : '');
+
+  var head = document.createElement('div'); head.className = 'cat-head';
+  var nomeWrap = document.createElement('div'); nomeWrap.className = 'cat-nome';
+  // Checkbox pra multi-seleção
+  var chk = document.createElement('input'); chk.type = 'checkbox'; chk.className = 'cat-check';
+  chk.checked = !!_selCats[c.id];
+  chk.title = 'Selecionar categoria';
+  chk.addEventListener('click', function (e) { e.stopPropagation(); });
+  chk.addEventListener('change', function () {
+    if (chk.checked) _selCats[c.id] = true; else delete _selCats[c.id];
+    item.classList.toggle('selected', chk.checked);
+    // Se marcar a categoria, marca todas as subs dela (visual + estado)
+    c.subcategorias.forEach(function (s) {
+      if (chk.checked) _selSubs[s.id] = { catId: c.id, nome: s.nome };
+      else delete _selSubs[s.id];
+    });
+    // Redesenha a lista de checks das subs sem recarregar tudo do banco
+    item.querySelectorAll('.sub-check').forEach(function (c2) { c2.checked = chk.checked; });
+    item.querySelectorAll('.sub-item').forEach(function (r) { r.classList.toggle('selected', chk.checked); });
+    _atualizarBulkBar([{ id: c.id, subcategorias: c.subcategorias }]);
+  });
+  var caret = document.createElement('span'); caret.className = 'cat-caret'; caret.textContent = '▸';
+  var nomeSpan = document.createElement('span'); nomeSpan.textContent = c.nome;
+  var count = document.createElement('span'); count.className = 'cat-count';
+  count.textContent = '· ' + (c.subcategorias.length) + (c.subcategorias.length === 1 ? ' sub' : ' subs');
+  nomeWrap.appendChild(chk); nomeWrap.appendChild(caret); nomeWrap.appendChild(nomeSpan); nomeWrap.appendChild(count);
+
+  var acoes = document.createElement('div'); acoes.className = 'cat-actions';
+  var btnEd = document.createElement('button'); btnEd.type = 'button';
+  btnEd.className = 'btn-cat-edit'; btnEd.title = 'Editar categoria'; btnEd.textContent = '✎';
+  btnEd.addEventListener('click', function (e) { e.stopPropagation(); editarCategoriaDespesa(item, nomeSpan, c); });
+  var btnDel = document.createElement('button'); btnDel.type = 'button';
+  btnDel.className = 'btn-cat-del'; btnDel.title = 'Excluir categoria'; btnDel.textContent = '×';
+  btnDel.addEventListener('click', function (e) { e.stopPropagation(); removerCategoriaDespesa(c); });
+  acoes.appendChild(btnEd); acoes.appendChild(btnDel);
+
+  head.appendChild(nomeWrap); head.appendChild(acoes);
+  head.addEventListener('click', function () {
+    if (_catAbertas[c.id]) { delete _catAbertas[c.id]; item.classList.remove('open'); }
+    else { _catAbertas[c.id] = true; item.classList.add('open'); }
+  });
+
+  // Container das subs
+  var subs = document.createElement('div'); subs.className = 'cat-subs';
+  c.subcategorias.forEach(function (s) { subs.appendChild(renderSubcategoriaDespesa(s, c)); });
+  // Input pra adicionar sub
+  var addWrap = document.createElement('div'); addWrap.className = 'sub-add';
+  var addInp = document.createElement('input'); addInp.type = 'text';
+  addInp.placeholder = 'Nova subcategoria';
+  var addBtn = document.createElement('button'); addBtn.type = 'button';
+  addBtn.textContent = '+ Adicionar sub';
+  async function addSub() {
+    var nome = addInp.value.trim();
+    if (!nome) return;
+    try {
+      await Op.callApi('cadastrarSubcategoriaDespesa', { categoriaId: c.id, nome: nome });
+      Op.invalidarCacheCatalogo();
+      Op.toast('Subcategoria adicionada', 'sucesso');
+      carregarCategoriasDespesa();
+    } catch (err) { Op.toast('Erro: ' + err.message, 'erro'); }
+  }
+  addBtn.addEventListener('click', addSub);
+  addInp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addSub(); } });
+  addWrap.appendChild(addInp); addWrap.appendChild(addBtn);
+  subs.appendChild(addWrap);
+
+  item.appendChild(head); item.appendChild(subs);
+  return item;
+}
+
+function renderSubcategoriaDespesa(s, c) {
+  var row = document.createElement('div');
+  row.className = 'sub-item' + (_selSubs[s.id] ? ' selected' : '');
+  var chk = document.createElement('input'); chk.type = 'checkbox'; chk.className = 'sub-check';
+  chk.checked = !!_selSubs[s.id];
+  chk.title = 'Selecionar subcategoria';
+  chk.addEventListener('change', function () {
+    if (chk.checked) _selSubs[s.id] = { catId: c.id, nome: s.nome };
+    else delete _selSubs[s.id];
+    row.classList.toggle('selected', chk.checked);
+    _atualizarBulkBar(null);
+  });
+  var nome = document.createElement('span'); nome.className = 'sub-nome'; nome.textContent = s.nome;
+  row.appendChild(chk);
+  var acoes = document.createElement('div'); acoes.className = 'sub-actions';
+  var btnEd = document.createElement('button'); btnEd.type = 'button';
+  btnEd.className = 'btn-sub-edit'; btnEd.title = 'Editar'; btnEd.textContent = '✎';
+  btnEd.addEventListener('click', function () { editarSubcategoriaDespesa(row, nome, s); });
+  var btnDel = document.createElement('button'); btnDel.type = 'button';
+  btnDel.className = 'btn-sub-del'; btnDel.title = 'Excluir'; btnDel.textContent = '×';
+  btnDel.addEventListener('click', async function () {
+    Op.confirmModal.open({
+      titulo: 'Remover subcategoria?',
+      subtitulo: s.nome,
+      mensagem: 'Ela some da lista. Os lançamentos já feitos no histórico continuam intactos.',
+      confirmLabel: 'Remover',
+      perigo: true,
+      onConfirm: async function () {
+        await Op.callApi('removerSubcategoriaDespesa', { id: s.id });
+        Op.invalidarCacheCatalogo();
+        Op.toast('Removido', 'sucesso');
+        carregarCategoriasDespesa();
+      },
+    });
+  });
+  acoes.appendChild(btnEd); acoes.appendChild(btnDel);
+  row.appendChild(nome); row.appendChild(acoes);
+  return row;
+}
+
+// Cria um par (input + botão ✓ + botão ×) pra edição inline. Não usa blur
+// (que causa refresh sem intenção). Enter/✓ salva, Esc/× cancela e restaura.
+// A callback onSave recebe o novo valor e volta uma Promise; se resolver ok,
+// atualiza o span; se der erro, deixa em modo edição.
+function _criarEditorInline(spanEl, valorAtual, opts) {
+  opts = opts || {};
+  var wrap = document.createElement('span');
+  wrap.style.cssText = 'display:inline-flex;align-items:center;gap:4px;flex:1;min-width:0';
+  var input = document.createElement('input');
+  input.type = 'text';
+  input.value = valorAtual;
+  input.className = 'inline-edit-input';
+  if (opts.fontSize) input.style.fontSize = opts.fontSize;
+  input.style.flex = '1';
+  input.style.minWidth = '0';
+  var btnOk = document.createElement('button');
+  btnOk.type = 'button'; btnOk.title = 'Salvar (Enter)';
+  btnOk.textContent = '✓';
+  btnOk.style.cssText = 'background:transparent;border:1px solid #2b7a4b;color:#2b7a4b;cursor:pointer;font-size:12px;line-height:1;padding:4px 8px;border-radius:6px;font-weight:700;transition:all .12s';
+  btnOk.addEventListener('mouseover', function () { btnOk.style.background = '#2b7a4b'; btnOk.style.color = '#fff'; });
+  btnOk.addEventListener('mouseout',  function () { btnOk.style.background = 'transparent'; btnOk.style.color = '#2b7a4b'; });
+  var btnCancel = document.createElement('button');
+  btnCancel.type = 'button'; btnCancel.title = 'Cancelar (Esc)';
+  btnCancel.textContent = '×';
+  btnCancel.style.cssText = 'background:transparent;border:1px solid var(--card-border);color:var(--muted);cursor:pointer;font-size:14px;line-height:1;padding:3px 8px;border-radius:6px;font-weight:700;transition:all .12s';
+  btnCancel.addEventListener('mouseover', function () { btnCancel.style.borderColor = 'var(--danger)'; btnCancel.style.color = 'var(--danger)'; });
+  btnCancel.addEventListener('mouseout',  function () { btnCancel.style.borderColor = 'var(--card-border)'; btnCancel.style.color = 'var(--muted)'; });
+  wrap.appendChild(input); wrap.appendChild(btnOk); wrap.appendChild(btnCancel);
+  spanEl.parentNode.replaceChild(wrap, spanEl);
+  input.focus(); input.select();
+
+  function restaurar(novoTexto) {
+    spanEl.textContent = novoTexto != null ? novoTexto : valorAtual;
+    if (wrap.parentNode) wrap.parentNode.replaceChild(spanEl, wrap);
+  }
+  async function salvar() {
+    var novo = input.value.trim();
+    if (!novo || novo === valorAtual) { restaurar(); return; }
+    btnOk.disabled = true; btnCancel.disabled = true;
+    try {
+      await opts.onSave(novo);
+      restaurar(novo);
+    } catch (err) {
+      btnOk.disabled = false; btnCancel.disabled = false;
+      Op.toast('Erro: ' + err.message, 'erro');
+    }
+  }
+  btnOk.addEventListener('click', salvar);
+  btnCancel.addEventListener('click', function () { restaurar(); });
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter')  { e.preventDefault(); salvar(); }
+    else if (e.key === 'Escape') { e.preventDefault(); restaurar(); }
+  });
+}
+
+function editarCategoriaDespesa(itemEl, nomeSpan, c) {
+  _catAbertas[c.id] = itemEl.classList.contains('open');
+  _criarEditorInline(nomeSpan, c.nome, {
+    onSave: async function (novo) {
+      await Op.callApi('atualizarCategoriaDespesa', { id: c.id, nome: novo });
+      Op.invalidarCacheCatalogo();
+      c.nome = novo; // atualiza o dado local pra próxima edição
+      Op.toast('Renomeado', 'sucesso');
+    },
+  });
+}
+
+function editarSubcategoriaDespesa(rowEl, nomeSpan, s) {
+  _criarEditorInline(nomeSpan, s.nome, {
+    fontSize: '12.5px',
+    onSave: async function (novo) {
+      await Op.callApi('atualizarSubcategoriaDespesa', { id: s.id, nome: novo });
+      Op.invalidarCacheCatalogo();
+      s.nome = novo;
+      Op.toast('Renomeado', 'sucesso');
+    },
+  });
+}
+
+function removerCategoriaDespesa(c) {
+  var msg = c.subcategorias.length
+    ? 'A categoria tem ' + c.subcategorias.length + ' subcategoria(s), que também serão apagadas. Os lançamentos já feitos no histórico continuam intactos.'
+    : 'Os lançamentos já feitos no histórico continuam intactos.';
+  Op.confirmModal.open({
+    titulo: 'Remover categoria?',
+    subtitulo: c.nome,
+    mensagem: msg,
+    confirmLabel: 'Remover',
+    perigo: true,
+    onConfirm: async function () {
+      await Op.callApi('removerCategoriaDespesa', { id: c.id });
+      Op.invalidarCacheCatalogo();
+      delete _catAbertas[c.id];
+      Op.toast('Categoria removida', 'sucesso');
+      carregarCategoriasDespesa();
+    },
+  });
+}
+
+document.getElementById('btnAddCategoriaDespesa').addEventListener('click', async function () {
+  var inp = document.getElementById('novaCategoriaDespesa');
+  var nome = inp.value.trim();
+  if (!nome) return;
+  try {
+    await Op.callApi('cadastrarCategoriaDespesa', { nome: nome });
+    Op.invalidarCacheCatalogo();
+    inp.value = '';
+    Op.toast('Categoria adicionada', 'sucesso');
+    carregarCategoriasDespesa();
+  } catch (err) { Op.toast('Erro: ' + err.message, 'erro'); }
+});
+document.getElementById('novaCategoriaDespesa').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btnAddCategoriaDespesa').click(); }
+});
+
+async function carregarLista(cat) {
+  var ul = document.getElementById('listaItens');
+  while (ul.firstChild) ul.removeChild(ul.firstChild);
+  var loading = document.createElement('li');
+  loading.style.cssText = 'justify-content:center;color:var(--muted);font-style:italic';
+  loading.textContent = 'Carregando...';
+  ul.appendChild(loading);
+  Op.invalidarCacheDropdown(cat);
+  var itens = await Op.listarDropdown(cat);
+  while (ul.firstChild) ul.removeChild(ul.firstChild);
+  if (itens.length === 0) {
+    var li = document.createElement('li');
+    li.style.cssText = 'justify-content:center;color:var(--muted);font-style:italic';
+    li.textContent = 'Sem itens cadastrados, adicione abaixo';
+    ul.appendChild(li);
+    return;
+  }
+  itens.forEach(function (item) {
+    var li = document.createElement('li');
+    var span = document.createElement('span');
+    span.textContent = item;
+    span.style.flex = '1';
+
+    // Ações à direita: editar (lápis) + remover (x)
+    var acoes = document.createElement('div');
+    acoes.style.cssText = 'display:flex;gap:4px;align-items:center';
+
+    var btnEd = document.createElement('button');
+    btnEd.type = 'button';
+    btnEd.className = 'btn-edit';
+    btnEd.title = 'Editar';
+    btnEd.textContent = '✎';
+    btnEd.style.cssText = 'background:transparent;border:0;color:var(--muted);cursor:pointer;font-size:14px;line-height:1;padding:0 6px;opacity:.6;transition:opacity .15s';
+    btnEd.addEventListener('mouseover', function () { btnEd.style.opacity = '1'; btnEd.style.color = 'var(--gold)'; });
+    btnEd.addEventListener('mouseout',  function () { btnEd.style.opacity = '.6'; btnEd.style.color = 'var(--muted)'; });
+    btnEd.addEventListener('click', function () { editarItem(li, span, cat, item); });
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-remove';
+    btn.title = 'Remover';
+    btn.textContent = '×';
+    btn.addEventListener('click', function () {
+      Op.confirmModal.open({
+        titulo: 'Remover item?',
+        subtitulo: item,
+        mensagem: 'Só sai da lista suspensa. Registros antigos preservam o nome.',
+        confirmLabel: 'Remover',
+        perigo: true,
+        onConfirm: async function () {
+          await Op.callApi('servicoRemoverItem', { tipo: cat, item: item });
+          Op.toast('Removido: ' + item, 'sucesso');
+          Op.invalidarCacheDropdown(cat);
+          carregarLista(cat);
+        },
+      });
+    });
+    acoes.appendChild(btnEd);
+    acoes.appendChild(btn);
+    li.appendChild(span);
+    li.appendChild(acoes);
+    ul.appendChild(li);
+  });
+}
+
+// Edição inline: transforma o span num input, ao Enter/blur chama a API pra renomear.
+function editarItem(li, span, cat, antigo) {
+  var input = document.createElement('input');
+  input.type = 'text';
+  input.value = antigo;
+  input.style.cssText = 'flex:1;padding:4px 8px;border:1px solid var(--gold);border-radius:6px;font-family:inherit;font-size:13px;color:var(--white);background:#fff;outline:none';
+  li.replaceChild(input, span);
+  input.focus(); input.select();
+
+  var salvo = false;
+  async function salvar() {
+    if (salvo) return; salvo = true;
+    var novo = input.value.trim();
+    if (!novo || novo === antigo) { carregarLista(cat); return; }
+    try {
+      await Op.callApi('servicoRenomearItem', { tipo: cat, antigo: antigo, novo: novo });
+      Op.toast('Renomeado: ' + antigo + ' → ' + novo, 'sucesso');
+      Op.invalidarCacheDropdown(cat);
+      carregarLista(cat);
+    } catch (err) {
+      Op.toast('Erro: ' + err.message, 'erro');
+      carregarLista(cat);
+    }
+  }
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); salvar(); }
+    else if (e.key === 'Escape') { salvo = true; carregarLista(cat); }
+  });
+  input.addEventListener('blur', salvar);
+}
+
+document.getElementById('btnAddItem').addEventListener('click', async function () {
+  var input = document.getElementById('novoItem');
+  var val = input.value.trim();
+  if (!val) return;
+  try {
+    await Op.callApi('servicoAdicionarItem', { tipo: catAtual, item: val });
+    Op.toast('Adicionado: ' + val, 'sucesso');
+    input.value = '';
+    Op.invalidarCacheDropdown(catAtual);
+    carregarLista(catAtual);
+  } catch (err) { Op.toast('Erro: ' + err.message, 'erro'); }
+});
+
+// ───── CRUD DE OPERADORAS (pane especial) ─────
+async function carregarOperadoras() {
+  var ul = document.getElementById('listaOperadoras');
+  while (ul.firstChild) ul.removeChild(ul.firstChild);
+  var loading = document.createElement('li');
+  loading.style.cssText = 'justify-content:center;color:var(--muted);font-style:italic';
+  loading.textContent = 'Carregando...';
+  ul.appendChild(loading);
+
+  // Invalida cache pra pegar estado mais recente do banco
+  Op.invalidarCacheOperadoras();
+  var ops = await Op.listarOperadoras();
+  while (ul.firstChild) ul.removeChild(ul.firstChild);
+
+  if (ops.length === 0) {
+    var li = document.createElement('li');
+    li.style.cssText = 'justify-content:center;color:var(--muted);font-style:italic';
+    li.textContent = 'Nenhuma operadora cadastrada. Adicione a primeira abaixo.';
+    ul.appendChild(li);
+    return;
+  }
+
+  ops.forEach(function (o) {
+    var li = document.createElement('li');
+    var info = document.createElement('div');
+    info.style.cssText = 'display:flex;flex-direction:column;gap:2px';
+    var nomeSpan = document.createElement('span');
+    nomeSpan.textContent = o.nome;
+    nomeSpan.style.cssText = 'font-weight:600;color:var(--white)';
+    info.appendChild(nomeSpan);
+    var meta = document.createElement('span');
+    meta.style.cssText = 'font-size:11px;color:var(--muted);letter-spacing:.02em';
+    var metaParts = [];
+    if (o.email) metaParts.push(o.email);
+    if (o.consultora) metaParts.push('Consultora: ' + o.consultora);
+    metaParts.push(o.senhaHash ? '✓ senha cadastrada' : '⚠ sem senha, não entra no painel');
+    meta.textContent = metaParts.join(' · ');
+    info.appendChild(meta);
+
+    // Chip de acesso: admin (terracota) ou N telas
+    var perm = document.createElement('span');
+    perm.style.cssText = 'font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:2px 8px;border-radius:999px;margin-top:2px;display:inline-block;width:fit-content';
+    if (o.admin === true) {
+      perm.textContent = 'Administradora';
+      perm.style.background = 'var(--gold)'; perm.style.color = '#fff';
+    } else if (Array.isArray(o.telas)) {
+      perm.textContent = o.telas.length + ' tela(s) liberadas';
+      perm.style.background = '#e2ecfa'; perm.style.color = '#2c4e7c';
+    } else {
+      perm.textContent = 'Acesso total (legado)';
+      perm.style.background = '#fef3d7'; perm.style.color = '#a67a20';
+    }
+    info.appendChild(perm);
+
+    var acoes = document.createElement('div');
+    acoes.style.cssText = 'display:flex;gap:8px;align-items:center';
+
+    // Botão de permissões, abre modal com email + admin + telas
+    var btnPerm = document.createElement('button');
+    btnPerm.type = 'button';
+    btnPerm.className = 'btn-remove';
+    btnPerm.title = 'Permissões (email, admin, telas)';
+    btnPerm.textContent = '⚙';
+    btnPerm.style.cssText = 'width:auto;padding:0 10px;font-size:14px;color:var(--gold);opacity:.8';
+    btnPerm.addEventListener('click', function () { abrirPermissoesOperadora(o, ops); });
+    acoes.appendChild(btnPerm);
+
+    var btnSenha = document.createElement('button');
+    btnSenha.type = 'button';
+    btnSenha.className = 'btn-remove';
+    btnSenha.title = o.senhaHash ? 'Trocar senha' : 'Definir senha';
+    btnSenha.textContent = '🔑';
+    btnSenha.style.cssText = 'width:auto;padding:0 10px;font-size:14px';
+    btnSenha.addEventListener('click', function () {
+      var nova = prompt('Nova senha para "' + o.nome + '":\n\nA operadora usa essa senha na tela de entrada.');
+      if (nova == null) return;
+      nova = String(nova).trim();
+      if (!nova) { Op.toast('Senha vazia, cancelado', 'aviso'); return; }
+      if (nova.length < 4) { Op.toast('Senha muito curta (mínimo 4)', 'erro'); return; }
+      Op.hashSenha(nova).then(async function (hash) {
+        // Bloqueia colisão de hash, duas operadoras com a mesma senha
+        // fariam o loginPorSenha (ops.find) devolver sempre a primeira do array,
+        // logando com a IDENTIDADE errada e escrevendo `operador` errado em tudo.
+        if (ops.some(function (x) { return x.nome !== o.nome && x.senhaHash === hash; })) {
+          Op.toast('Essa senha já está em uso por outra operadora, escolha outra', 'erro');
+          return null;
+        }
+        // Bloqueia senha reservada (bootstrap do sistema)
+        var hashBoot = await Op.hashSenhaBootstrap();
+        if (hash === hashBoot) {
+          Op.toast('Essa senha é reservada pelo sistema, escolha outra', 'erro');
+          return null;
+        }
+        var novaLista = ops.map(function (x) {
+          if (x.nome !== o.nome) return x;
+          return Object.assign({}, x, { senhaHash: hash });
+        });
+        return Op.salvarOperadoras(novaLista);
+      }).then(function (resultado) {
+        if (resultado === null) return; // colisão, toast já foi mostrado
+        Op.toast('Senha atualizada para ' + o.nome, 'sucesso');
+        carregarOperadoras();
+      }).catch(function (err) { Op.toast('Erro: ' + err.message, 'erro'); });
+    });
+    acoes.appendChild(btnSenha);
+
+    var btnDel = document.createElement('button');
+    btnDel.type = 'button'; btnDel.className = 'btn-remove';
+    btnDel.title = 'Remover'; btnDel.textContent = '×';
+    btnDel.addEventListener('click', function () {
+      Op.confirmModal.open({
+        titulo: 'Remover operadora?',
+        subtitulo: o.nome,
+        mensagem: 'Ela perde o acesso ao painel. Registros antigos preservam o nome nos históricos.',
+        confirmLabel: 'Remover',
+        perigo: true,
+        onConfirm: async function () {
+          // Guard: se essa é a última admin, bloqueia, senão a base fica sem
+          // ninguém pra gerenciar operadoras (lockout permanente pela UI).
+          if (o.admin === true) {
+            Op.invalidarCacheOperadoras && Op.invalidarCacheOperadoras();
+            var frescasDel = await Op.listarOperadoras();
+            var outrosAdmDel = frescasDel.filter(function (x) { return x.nome !== o.nome && x.admin === true; });
+            if (outrosAdmDel.length === 0) {
+              Op.toast('Não dá pra remover a última administradora, promova outra operadora a admin antes', 'erro');
+              return;
+            }
+          }
+          var novaLista = ops.filter(function (x) { return x.nome !== o.nome; });
+          await Op.salvarOperadoras(novaLista);
+          Op.toast('Removida: ' + o.nome, 'sucesso');
+          carregarOperadoras();
+        },
+      });
+    });
+    acoes.appendChild(btnDel);
+
+    li.appendChild(info);
+    li.appendChild(acoes);
+    ul.appendChild(li);
+  });
+}
+
+(document.getElementById('btnAddOperadora') || document.createElement('button')).addEventListener('click', async function () {
+  var elNome = document.getElementById('novaOperadoraNome');
+  var elEmail = document.getElementById('novaOperadoraEmail');
+  var elSenha = document.getElementById('novaOperadoraSenha');
+  var nome = elNome.value.trim();
+  var email = elEmail.value.trim().toLowerCase();
+  var senha = String(elSenha.value || '');
+  if (!nome) { Op.toast('Preencha o nome', 'erro'); elNome.focus(); return; }
+  if (!email) { Op.toast('Preencha o email', 'erro'); elEmail.focus(); return; }
+  if (!senha) { Op.toast('Defina a senha (é o que ela vai digitar no login)', 'erro'); elSenha.focus(); return; }
+  if (senha.length < 4) { Op.toast('Senha muito curta (mínimo 4)', 'erro'); elSenha.focus(); return; }
+
+  try {
+    var atuais = await Op.listarOperadoras();
+    if (atuais.some(function (o) { return o.nome.toLowerCase() === nome.toLowerCase(); })) {
+      Op.toast('Já existe operadora com esse nome', 'aviso');
+      return;
+    }
+    if (atuais.some(function (o) { return (o.email || '').toLowerCase() === email; })) {
+      Op.toast('Já existe operadora com esse email', 'aviso');
+      return;
+    }
+    var hash = await Op.hashSenha(senha);
+    if (atuais.some(function (o) { return o.senhaHash === hash; })) {
+      Op.toast('Essa senha já está em uso por outra operadora, escolha outra', 'erro');
+      return;
+    }
+    // Bloqueia senha idêntica à bootstrap do sistema, se cadastrar, o login
+    // por senha loga como essa operadora e sequestra a porta dos fundos.
+    var hashBoot = await Op.hashSenhaBootstrap();
+    if (hash === hashBoot) {
+      Op.toast('Essa senha é reservada pelo sistema, escolha outra', 'erro');
+      return;
+    }
+    var nova = { nome: nome, email: email, senhaHash: hash };
+    var novaLista = atuais.concat([nova]);
+    await Op.salvarOperadoras(novaLista);
+    Op.toast('Adicionada: ' + nome + ', configure as permissões agora', 'sucesso');
+    elNome.value = ''; elEmail.value = ''; elSenha.value = '';
+    await carregarOperadoras();
+    // Abre o modal de permissões da recém-cadastrada, sem isso ela nasce sem
+    // acesso a nada (após fix #16, temAcesso bloqueia quando telas está vazio).
+    // Setimeout curto pra dar tempo do DOM re-renderizar após carregarOperadoras.
+    setTimeout(function () { abrirPermissoesOperadora(nova, novaLista); }, 60);
+  } catch (err) { Op.toast('Erro: ' + err.message, 'erro'); }
+});
+
+// ═══ MODAL DE PERMISSÕES (email + admin + telas) ═══════════════════════════
+function abrirPermissoesOperadora(o, ops) {
+  var overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9995;padding:20px;animation:bc-fade .15s ease-out';
+  var modal = document.createElement('div');
+  modal.style.cssText = 'background:#fff;border:1px solid var(--gold-dark);border-radius:14px;padding:26px;max-width:540px;width:100%;max-height:88vh;overflow-y:auto;box-shadow:0 20px 40px rgba(0,0,0,.2)';
+
+  var h3 = document.createElement('h3');
+  h3.style.cssText = 'font-family:var(--serif);font-size:22px;color:var(--white);margin:0 0 4px;font-weight:600';
+  h3.textContent = 'Permissões · ' + o.nome;
+  modal.appendChild(h3);
+  var sub = document.createElement('p');
+  sub.style.cssText = 'font-size:12.5px;color:var(--muted);margin:0 0 20px';
+  sub.textContent = 'Email pra identificação, tipo de acesso e quais telas essa pessoa pode ver.';
+  modal.appendChild(sub);
+
+  // Email
+  var lblEmail = document.createElement('label');
+  lblEmail.style.cssText = 'display:block;font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:var(--gold);font-weight:700;margin-bottom:6px';
+  lblEmail.textContent = 'Email';
+  modal.appendChild(lblEmail);
+  var inpEmail = document.createElement('input');
+  inpEmail.type = 'email'; inpEmail.value = o.email || '';
+  inpEmail.placeholder = 'ex.: nome@clinica.com.br';
+  inpEmail.style.cssText = 'width:100%;padding:10px 12px;border:1px solid var(--card-border);border-radius:8px;font-family:inherit;font-size:14px;color:var(--white);outline:none;margin-bottom:16px;box-sizing:border-box';
+  modal.appendChild(inpEmail);
+
+  // Admin (toggle grande)
+  var adminWrap = document.createElement('label');
+  adminWrap.style.cssText = 'display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--card-bg);border:1px solid var(--card-border);border-radius:10px;cursor:pointer;margin-bottom:16px;user-select:none';
+  var chkAdmin = document.createElement('input');
+  chkAdmin.type = 'checkbox'; chkAdmin.checked = o.admin === true;
+  chkAdmin.style.cssText = 'width:18px;height:18px;accent-color:var(--gold);cursor:pointer';
+  var adminInfo = document.createElement('div');
+  adminInfo.style.cssText = 'flex:1';
+  var adminNome = document.createElement('div');
+  adminNome.style.cssText = 'font-weight:600;font-size:13px;color:var(--white)';
+  adminNome.textContent = 'Administradora';
+  var adminDesc = document.createElement('div');
+  adminDesc.style.cssText = 'font-size:11.5px;color:var(--muted);margin-top:2px';
+  adminDesc.textContent = 'Vê e edita tudo, inclusive Configurações. Ignora a lista de telas abaixo.';
+  adminInfo.appendChild(adminNome); adminInfo.appendChild(adminDesc);
+  adminWrap.appendChild(chkAdmin); adminWrap.appendChild(adminInfo);
+  modal.appendChild(adminWrap);
+
+  // Restrições finas, checkboxes de "esconder X" (independentes das telas)
+  var ocultasAtuais = Array.isArray(o.categoriasOcultas) ? o.categoriasOcultas.slice() : [];
+  var lblOcultas = document.createElement('label');
+  lblOcultas.style.cssText = 'display:block;font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:var(--gold);font-weight:700;margin-bottom:8px';
+  lblOcultas.textContent = 'Esconder categorias';
+  modal.appendChild(lblOcultas);
+  var chkSociosWrap = document.createElement('label');
+  chkSociosWrap.style.cssText = 'display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fff;border:1px solid var(--card-border);border-radius:8px;cursor:pointer;margin-bottom:20px;user-select:none';
+  var chkSocios = document.createElement('input');
+  chkSocios.type = 'checkbox';
+  chkSocios.checked = ocultasAtuais.indexOf('Sócios e distribuição de lucros') >= 0;
+  chkSocios.style.cssText = 'accent-color:var(--gold);cursor:pointer;width:15px;height:15px';
+  var chkSociosInfo = document.createElement('div'); chkSociosInfo.style.cssText = 'flex:1';
+  var chkSociosNome = document.createElement('div');
+  chkSociosNome.style.cssText = 'font-weight:600;font-size:13px;color:var(--white)';
+  chkSociosNome.textContent = 'Retiradas de sócios';
+  var chkSociosDesc = document.createElement('div');
+  chkSociosDesc.style.cssText = 'font-size:11.5px;color:var(--muted);margin-top:2px';
+  chkSociosDesc.textContent = 'No Histórico de Saídas, esconde qualquer linha da categoria "Sócios e distribuição de lucros" (e ela some do total exibido).';
+  chkSociosInfo.appendChild(chkSociosNome); chkSociosInfo.appendChild(chkSociosDesc);
+  chkSociosWrap.appendChild(chkSocios); chkSociosWrap.appendChild(chkSociosInfo);
+  modal.appendChild(chkSociosWrap);
+
+  // Telas, checkbox por tela
+  var lblTelas = document.createElement('label');
+  lblTelas.style.cssText = 'display:block;font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:var(--gold);font-weight:700;margin-bottom:8px';
+  lblTelas.textContent = 'Telas liberadas';
+  modal.appendChild(lblTelas);
+
+  var telasWrap = document.createElement('div');
+  telasWrap.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:20px';
+  // Se admin=true, checkboxes ficam TODOS marcados (visual) mas desabilitados.
+  // Se não é admin: usa `o.telas` do banco. Se `o.telas` NÃO existe (operadora
+  // recém-cadastrada), começa VAZIO, a admin escolhe explicitamente quais
+  // liberar. Antes começava tudo marcado, e desmarcar Admin salvava operadora
+  // com acesso a TUDO por padrão (admin encoberta).
+  var atualSet = {};
+  var padraoTelas;
+  if (o.admin === true) padraoTelas = Op.TELAS.map(function (t) { return t.id; });
+  else if (Array.isArray(o.telas)) padraoTelas = o.telas;
+  else padraoTelas = []; // recém-cadastrada, sem telas ainda, força escolha
+  padraoTelas.forEach(function (id) { atualSet[id] = true; });
+  var checksTelas = [];
+  Op.TELAS.forEach(function (t) {
+    var row = document.createElement('label');
+    row.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 10px;background:#fff;border:1px solid var(--card-border);border-radius:8px;cursor:pointer;font-size:12.5px;color:var(--text);user-select:none';
+    var chk = document.createElement('input');
+    chk.type = 'checkbox'; chk.checked = !!atualSet[t.id];
+    chk.dataset.tela = t.id;
+    chk.style.cssText = 'accent-color:var(--gold);cursor:pointer;width:15px;height:15px';
+    var lbl = document.createElement('span'); lbl.textContent = t.label;
+    row.appendChild(chk); row.appendChild(lbl);
+    telasWrap.appendChild(row);
+    checksTelas.push(chk);
+  });
+  modal.appendChild(telasWrap);
+
+  // Guarda o estado inicial dos checkboxes pra restaurar quando desmarcar Admin
+  // (evita perder a seleção existente ao ligar/desligar o toggle).
+  var _telasIniciaisSet = Object.assign({}, atualSet);
+  function refletirAdmin() {
+    var isAdm = chkAdmin.checked;
+    checksTelas.forEach(function (c) {
+      c.disabled = isAdm;
+      if (isAdm) {
+        // Vira admin → marca tudo visualmente (mas os checkboxes ficam ignorados no save)
+        c.checked = true;
+        c.parentNode.style.opacity = '.55';
+      } else {
+        // Deixou de ser admin → restaura o que estava (ou zera se recém-criada)
+        c.checked = _telasIniciaisSet[c.dataset.tela] === true;
+        c.parentNode.style.opacity = '1';
+      }
+    });
+  }
+  chkAdmin.addEventListener('change', refletirAdmin);
+  refletirAdmin();
+
+  // Botões
+  var acoes = document.createElement('div');
+  acoes.style.cssText = 'display:flex;gap:10px;justify-content:flex-end;padding-top:16px;border-top:1px solid var(--card-border)';
+  var btnCancel = document.createElement('button');
+  btnCancel.type = 'button';
+  btnCancel.style.cssText = 'padding:10px 18px;background:transparent;color:var(--text);border:1px solid var(--card-border);border-radius:8px;font-family:inherit;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;cursor:pointer';
+  btnCancel.textContent = 'Cancelar';
+  var btnOk = document.createElement('button');
+  btnOk.type = 'button';
+  btnOk.style.cssText = 'padding:10px 20px;background:var(--gold);color:#fff;border:0;border-radius:8px;font-family:inherit;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;cursor:pointer';
+  btnOk.textContent = 'Salvar';
+  acoes.appendChild(btnCancel); acoes.appendChild(btnOk);
+  modal.appendChild(acoes);
+
+  function fechar() { if (overlay.parentNode) overlay.parentNode.removeChild(overlay); }
+  btnCancel.addEventListener('click', fechar);
+  overlay.addEventListener('click', function (e) { if (e.target === overlay) fechar(); });
+
+  btnOk.addEventListener('click', async function () {
+    var novoEmail = inpEmail.value.trim().toLowerCase();
+    var telasSel = checksTelas.filter(function (c) { return c.checked; }).map(function (c) { return c.dataset.tela; });
+    btnOk.disabled = true; btnOk.textContent = 'Salvando...';
+    try {
+      // Relê a lista atual do banco DENTRO do save, evita sobrescrever
+      // mudanças que outra admin fez enquanto o modal estava aberto (fix #22).
+      // Sem isso, o snapshot `ops` capturado ao abrir o modal fica stale.
+      Op.invalidarCacheOperadoras && Op.invalidarCacheOperadoras();
+      var frescas = await Op.listarOperadoras();
+      // Confere email duplicado contra o dado ATUAL (não o snapshot antigo)
+      if (novoEmail && frescas.some(function (x) { return x.nome !== o.nome && (x.email || '').toLowerCase() === novoEmail; })) {
+        Op.toast('Já tem outra operadora com esse email', 'erro');
+        btnOk.disabled = false; btnOk.textContent = 'Salvar';
+        return;
+      }
+      // Guard: se essa operadora é a ÚLTIMA admin e o usuário desmarcou o
+      // toggle "Administradora", bloqueia, senão a base fica sem admin e
+      // ninguém consegue mais mexer em operadoras (lockout permanente pela UI).
+      if (!chkAdmin.checked && o.admin === true) {
+        var outrosAdmins = frescas.filter(function (x) { return x.nome !== o.nome && x.admin === true; });
+        if (outrosAdmins.length === 0) {
+          Op.toast('Não dá pra remover a última administradora, pelo menos uma operadora precisa continuar como admin', 'erro');
+          btnOk.disabled = false; btnOk.textContent = 'Salvar';
+          return;
+        }
+      }
+      // Aplica a edição só na operadora alvo, preservando o resto como está
+      // no banco AGORA (mesmo que outras admins tenham mexido em paralelo).
+      var novaLista = frescas.map(function (x) {
+        if (x.nome !== o.nome) return x;
+        var nv = Object.assign({}, x);
+        if (novoEmail) nv.email = novoEmail; else delete nv.email;
+        if (chkAdmin.checked) { nv.admin = true; delete nv.telas; }
+        else { delete nv.admin; nv.telas = telasSel; }
+        var oc = [];
+        if (chkSocios.checked) oc.push('Sócios e distribuição de lucros');
+        if (oc.length) nv.categoriasOcultas = oc; else delete nv.categoriasOcultas;
+        return nv;
+      });
+      await Op.salvarOperadoras(novaLista);
+      Op.toast('Permissões salvas', 'sucesso');
+      fechar(); carregarOperadoras();
+    } catch (err) {
+      Op.toast('Erro: ' + err.message, 'erro');
+      btnOk.disabled = false; btnOk.textContent = 'Salvar';
+    }
+  });
+
+  overlay.appendChild(modal);
+  document.body.appendChild(overlay);
+  setTimeout(function () { inpEmail.focus(); }, 40);
+}
+
+// ───── Boot: sessão Supabase decide a tela ─────
+(async function init() {
+  try {
+    var session = await Op.getSession();
+    var s = Op.getOperadorAtual();
+    // Só entra direto se JÁ tem sessão E JÁ sabe quem é. Sem nome, força
+    // digitar senha de novo (sem sessão persistida = não sabemos quem tá).
+    if (session && s.nome) { mostrarApp({ nome: s.nome }); return; }
+    mostrarLogin();
+  } catch (e) {
+    console.error('[boot]', e);
+    mostrarLogin();
+  }
+})();
+</script>
+</body>
+</html>

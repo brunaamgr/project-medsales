@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+%%CABECALHO%%
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="%%COR%%">
+<title>Estoque · %%MARCA_CURTA%%</title>
+<link rel="stylesheet" href="shared/fonts.css?v=1">
+<link rel="stylesheet" href="shared/form-style.css?v=9">
+<link rel="stylesheet" href="shared/date-picker.css?v=1">
+<script src="shared/date-picker.js?v=3"></script>
+<script src="shared/operacao.js?v=126"></script>
+<script src="shared/edit-modal.js?v=3"></script>
+<script src="shared/searchable-select.js?v=7"></script>
+<style>
+  .container-wide{max-width:1180px;margin:0 auto;padding:20px 28px 70px}
+  .painel-header{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:14px;flex-wrap:wrap}
+  .painel-titulo{font-family:var(--serif);font-size:32px;font-weight:700;color:var(--gold);letter-spacing:-.01em;line-height:1;text-wrap:balance}
+  .painel-sub{color:var(--muted);font-size:12px;text-align:right;font-style:italic;max-width:340px;text-wrap:balance}
+  .voltar{display:inline-flex;align-items:center;gap:6px;color:var(--muted);text-decoration:none;font-size:12px;margin-bottom:12px}
+  .voltar:hover{color:var(--gold)}
+
+  /* Abas */
+  .abas{display:flex;gap:6px;border-bottom:1px solid var(--card-border);margin-bottom:20px}
+  .aba-btn{background:transparent;border:0;padding:10px 20px;font-family:inherit;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;letter-spacing:.02em}
+  .aba-btn.ativa{color:var(--gold);border-bottom-color:var(--gold)}
+  .aba-btn:hover{color:var(--gold)}
+  .aba-cnt{display:none}
+  .aba-cnt.ativa{display:block}
+
+  /* Alertas no topo */
+  .alertas-wrap{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+  .alerta-card{flex:1;min-width:220px;padding:12px 16px;border-radius:10px;display:flex;align-items:center;gap:12px;font-size:13px}
+  .alerta-card.vermelho{background:#fde3e1;border:1px solid #e2a099;color:#8c2b25}
+  .alerta-card.amarelo{background:#fff4d6;border:1px solid #e9c86b;color:#6b4a00}
+  .alerta-card.ok{background:#e0f0e4;border:1px solid #b5d6c1;color:#2b7a4b}
+  .alerta-card .num{font-size:26px;font-weight:700;font-family:var(--serif)}
+  .alerta-card .lbl{font-weight:600}
+  .alerta-card .sub{font-size:11px;opacity:.8}
+
+  /* Toolbar da aba */
+  .toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+  .search{flex:1;min-width:200px;padding:9px 12px;border:1px solid var(--card-border);border-radius:8px;font-family:inherit;font-size:13px;background:#fff;color:var(--text);outline:none}
+  .search:focus{border-color:var(--gold)}
+  .btn{padding:9px 16px;border-radius:8px;font-family:inherit;font-size:12px;font-weight:600;letter-spacing:.04em;cursor:pointer;border:0}
+  .btn-primary{background:var(--gold);color:#fff}
+  .btn-primary:hover{background:var(--gold-dark)}
+  .btn-ghost{background:transparent;border:1px solid var(--gold);color:var(--gold)}
+  .btn-ghost:hover{background:var(--card-bg)}
+
+  /* Lista */
+  .headers{display:grid;grid-template-columns:1.5fr 90px 90px 130px 100px 200px;gap:10px;padding:8px 16px;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;border-bottom:1px solid var(--card-border);margin-bottom:6px}
+  .hh-r{text-align:right}
+  .hh-c{text-align:center}
+  .lista{display:flex;flex-direction:column;gap:6px}
+  .item{background:#fff;border:1px solid var(--card-border);border-radius:10px;padding:10px 16px;display:grid;grid-template-columns:1.5fr 90px 90px 130px 100px 200px;gap:10px;align-items:center;font-size:13px;transition:border-color .15s}
+  .item:hover{border-color:var(--gold-light)}
+  .item.vermelho{border-left:4px solid #c23f3a}
+  .item.amarelo{border-left:4px solid #d4a21a}
+  .item .nome{font-weight:600;color:var(--text)}
+  .item .nome small{display:block;font-size:10px;color:var(--muted);font-weight:400;margin-top:2px}
+  .item .qtd{text-align:right;font-weight:700;font-size:15px;color:var(--gold)}
+  .item .qtd.zero{color:#c23f3a}
+  .item .qtd.baixo{color:#d4a21a}
+  .item .uni{text-align:right;font-size:11px;color:var(--muted)}
+  .item .val{font-size:11px;color:var(--muted);text-align:center}
+  .item .val.vencido{color:#c23f3a;font-weight:600}
+  .item .val.vencendo{color:#d4a21a;font-weight:600}
+  .item .min{text-align:center;font-size:11px;color:var(--muted)}
+  .acoes{display:flex;justify-content:flex-end;gap:4px;flex-wrap:wrap}
+  .acoes .btn-mini{padding:5px 10px;border-radius:6px;font-size:10px;font-weight:600;cursor:pointer;border:1px solid var(--card-border);background:#fff;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .acoes .btn-mini.entrar{background:#e0f0e4;border-color:#b5d6c1;color:#2b7a4b}
+  .acoes .btn-mini.sair{background:#fde3e1;border-color:#e2a099;color:#8c2b25}
+  .acoes .btn-mini:hover{filter:brightness(.95)}
+
+  .empty{padding:40px;text-align:center;color:var(--muted);font-style:italic;background:#fff;border:1px dashed var(--card-border);border-radius:10px}
+  .empty strong{display:block;font-family:var(--serif);color:var(--gold);font-size:18px;font-style:normal;margin-bottom:6px}
+
+  /* Modal */
+  .modal-ov{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:1000;padding:16px}
+  .modal-ov.show{display:flex}
+  .modal{background:#fff;border-radius:12px;max-width:460px;width:100%;padding:24px;box-shadow:0 10px 40px rgba(0,0,0,.2);max-height:90vh;overflow-y:auto}
+  .modal h3{font-family:var(--serif);color:var(--gold);font-size:22px;margin:0 0 4px}
+  .modal p.sub{color:var(--muted);font-size:12px;margin:0 0 16px}
+  .modal .field{display:flex;flex-direction:column;margin-bottom:12px}
+  .modal .field label{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:600;margin-bottom:4px}
+  .modal .field input,.modal .field select,.modal .field textarea{padding:9px 12px;border:1px solid var(--card-border);border-radius:8px;font-family:inherit;font-size:14px;background:#fff;color:var(--text);outline:none}
+  @media (max-width: 640px){
+    .modal .field input,.modal .field select,.modal .field textarea{font-size:16px}
+  }
+  .modal .field input:focus,.modal .field select:focus,.modal .field textarea:focus{border-color:var(--gold)}
+  .modal .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .modal .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+
+  @media(max-width:780px){
+    .headers,.item{grid-template-columns:1fr;gap:6px;padding:12px}
+    .headers{display:none}
+    .item{padding:14px 16px}
+    .item .qtd,.item .uni,.item .val,.item .min{text-align:left}
+    .acoes{justify-content:flex-start}
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-logo"><span class="serif">%%MARCA%%</span></div>
+  <div class="topbar-op">Logada: <strong id="opNome">—</strong></div>
+</div>
+
+<div id="acessoBloqueado" class="acesso-bloqueado" style="display:none">
+  <div class="acesso-card">
+    <h2>Sem acesso</h2>
+    <p>Faça login no painel principal pra ver essa tela.</p>
+    <a href="index.html" class="btn btn-primary">Voltar ao painel</a>
+  </div>
+</div>
+
+<div id="formWrap" class="container-wide">
+  <a href="index.html" class="voltar">← Voltar</a>
+  <div class="painel-header">
+    <div>
+      <div class="painel-titulo">Estoque</div>
+    </div>
+    <div class="painel-sub">
+      Controle de produtos de venda, insumos e injetáveis. Alerta automático de validade e estoque mínimo.
+    </div>
+  </div>
+
+  <!-- Resumo de alertas -->
+  <div class="alertas-wrap" id="alertasWrap"></div>
+
+  <!-- Abas -->
+  <div class="abas" role="tablist">
+    <button type="button" class="aba-btn ativa" data-cat="produto" role="tab" aria-selected="true">Produtos</button>
+    <button type="button" class="aba-btn" data-cat="insumo" role="tab">Insumos</button>
+    <button type="button" class="aba-btn" data-cat="injetavel" role="tab">Injetáveis</button>
+  </div>
+
+  <!-- Toolbar + lista (uma pane por aba) -->
+  <div class="aba-cnt ativa" id="aba-produto">
+    <div class="toolbar">
+      <input type="text" class="search" placeholder="Filtrar por nome..." id="buscaProduto">
+      <button class="btn btn-primary" type="button" data-add="produto">+ Novo produto</button>
+    </div>
+    <div class="headers">
+      <div>Produto</div>
+      <div class="hh-r">Saldo</div>
+      <div class="hh-r">Mínimo</div>
+      <div class="hh-c">Validade</div>
+      <div class="hh-c">Lote</div>
+      <div class="hh-r">Ações</div>
+    </div>
+    <div class="lista" id="lista-produto"></div>
+  </div>
+
+  <div class="aba-cnt" id="aba-insumo">
+    <div class="toolbar">
+      <input type="text" class="search" placeholder="Filtrar por nome..." id="buscaInsumo">
+      <button class="btn btn-primary" type="button" data-add="insumo">+ Novo insumo</button>
+    </div>
+    <div class="headers">
+      <div>Insumo</div>
+      <div class="hh-r">Saldo</div>
+      <div class="hh-r">Mínimo</div>
+      <div class="hh-c">Validade</div>
+      <div class="hh-c">Lote</div>
+      <div class="hh-r">Ações</div>
+    </div>
+    <div class="lista" id="lista-insumo"></div>
+  </div>
+
+  <div class="aba-cnt" id="aba-injetavel">
+    <div class="toolbar">
+      <input type="text" class="search" placeholder="Filtrar por nome..." id="buscaInjetavel">
+      <button class="btn btn-primary" type="button" data-add="injetavel">+ Novo injetável</button>
+    </div>
+    <div class="headers">
+      <div>Injetável</div>
+      <div class="hh-r">Saldo</div>
+      <div class="hh-r">Mínimo</div>
+      <div class="hh-c">Validade</div>
+      <div class="hh-c">Lote</div>
+      <div class="hh-r">Ações</div>
+    </div>
+    <div class="lista" id="lista-injetavel"></div>
+  </div>
+</div>
+
+<!-- Modal genérico (cadastro / entrada / saída) -->
+<div class="modal-ov" id="modalWrap" role="dialog" aria-modal="true">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<script>
+var op = Op.getOperadorAtual();
+if (!op.hash || !op.nome) {
+  document.getElementById('acessoBloqueado').style.display = 'block';
+  document.getElementById('formWrap').style.display = 'none';
+} else {
+  document.getElementById('opNome').textContent = op.nome;
+}
+
+// Estado em memória: catálogo e saldo das 3 categorias
+var CAT = { produto: [], insumo: [], injetavel: [] };
+var SAL = { produto: [], insumo: [], injetavel: [] };
+var BUSCA = { produto: '', insumo: '', injetavel: '' };
+var LABEL = { produto: 'Produto', insumo: 'Insumo', injetavel: 'Injetável' };
+
+async function carregar() {
+  try {
+    var [cat, sal, al] = await Promise.all([
+      Op.callApi('listarCatalogoEstoque', {}).then(function (r) { return (r && r.itens) || []; }).catch(function () { return []; }),
+      Op.callApi('listarSaldoEstoque', {}).then(function (r) { return (r && r.itens) || []; }).catch(function () { return []; }),
+      Op.callApi('alertasEstoque', {}).catch(function () { return { vermelho: 0, amarelo: 0, totalProdutos: 0 }; }),
+    ]);
+    ['produto','insumo','injetavel'].forEach(function (c) {
+      CAT[c] = cat.filter(function (x) { return x.categoria === c; });
+      SAL[c] = sal.filter(function (x) { return x.categoria === c; });
+    });
+    renderAlertas(al);
+    renderLista('produto');
+    renderLista('insumo');
+    renderLista('injetavel');
+  } catch (e) {
+    Op.toast('Erro ao carregar: ' + e.message, 'erro');
+  }
+}
+
+function renderAlertas(al) {
+  var wrap = document.getElementById('alertasWrap');
+  wrap.innerHTML = '';
+  function card(cls, num, lbl, sub) {
+    var d = document.createElement('div');
+    d.className = 'alerta-card ' + cls;
+    d.innerHTML = '<div class="num">' + num + '</div><div><div class="lbl">' + lbl + '</div><div class="sub">' + sub + '</div></div>';
+    return d;
+  }
+  if (al.vermelho > 0) wrap.appendChild(card('vermelho', al.vermelho, 'Crítico', 'Zerados ou vencidos'));
+  if (al.amarelo > 0) wrap.appendChild(card('amarelo', al.amarelo, 'Atenção', 'Abaixo do mínimo ou vencendo em 60d'));
+  if (al.vermelho === 0 && al.amarelo === 0) wrap.appendChild(card('ok', al.totalProdutos || 0, 'Tudo em ordem', 'Nenhum alerta ativo'));
+}
+
+function _addDias(iso, dias) {
+  var d = new Date(iso + 'T00:00:00');
+  d.setDate(d.getDate() + dias);
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+function _nivelAlerta(saldo) {
+  if (!saldo) return 'ok';
+  var hoje = Op.hoje();
+  var limiteVencendo = _addDias(hoje, 60);
+  var zerado = saldo.qtdAtual <= 0;
+  var vencido = saldo.validade && saldo.validade <= hoje && saldo.qtdAtual > 0;
+  var vencendo = saldo.validade && saldo.validade > hoje && saldo.validade <= limiteVencendo && saldo.qtdAtual > 0;
+  var baixo = saldo.estoqueMinimo > 0 && saldo.qtdAtual > 0 && saldo.qtdAtual < saldo.estoqueMinimo;
+  if (zerado || vencido) return 'vermelho';
+  if (vencendo || baixo) return 'amarelo';
+  return 'ok';
+}
+
+function renderLista(cat) {
+  var wrap = document.getElementById('lista-' + cat);
+  wrap.innerHTML = '';
+  // Combina catálogo + saldos: 1 linha por produto. Se tem lotes diferentes
+  // ou validades diferentes no saldo, mostra 1 linha por combinação.
+  var saldosDoCat = SAL[cat];
+  var catDoCat = CAT[cat];
+
+  // Pega todos os nomes únicos (catálogo + nomes que aparecem só no saldo)
+  var nomesVistos = {};
+  catDoCat.forEach(function (p) { nomesVistos[p.nome.toLowerCase()] = p; });
+  var linhas = [];
+  catDoCat.forEach(function (p) {
+    var saldosDoProduto = saldosDoCat.filter(function (s) { return s.produto.toLowerCase() === p.nome.toLowerCase(); });
+    if (!saldosDoProduto.length) {
+      linhas.push({ catalogo: p, saldo: null });
+    } else {
+      saldosDoProduto.forEach(function (s) { linhas.push({ catalogo: p, saldo: s }); });
+    }
+  });
+  // Saldos de produtos SEM cadastro (lançou movimento com nome livre)
+  saldosDoCat.forEach(function (s) {
+    if (!nomesVistos[s.produto.toLowerCase()]) {
+      linhas.push({ catalogo: null, saldo: s });
+    }
+  });
+
+  // Filtro de busca
+  var q = (BUSCA[cat] || '').toLowerCase();
+  if (q) {
+    linhas = linhas.filter(function (l) {
+      var nome = (l.catalogo && l.catalogo.nome) || (l.saldo && l.saldo.produto) || '';
+      return nome.toLowerCase().indexOf(q) >= 0;
+    });
+  }
+
+  if (!linhas.length) {
+    var e = document.createElement('div');
+    e.className = 'empty';
+    e.innerHTML = '<strong>Nada cadastrado ainda</strong><span>Clique em "+ Novo ' + LABEL[cat].toLowerCase() + '" pra começar.</span>';
+    wrap.appendChild(e);
+    return;
+  }
+
+  // Ordenação: alertas vermelhos primeiro, depois amarelos, depois alfabético
+  linhas.sort(function (a, b) {
+    var na = _nivelAlerta(a.saldo), nb = _nivelAlerta(b.saldo);
+    var ordem = { vermelho: 0, amarelo: 1, ok: 2 };
+    if (ordem[na] !== ordem[nb]) return ordem[na] - ordem[nb];
+    var nomeA = (a.catalogo && a.catalogo.nome) || (a.saldo && a.saldo.produto) || '';
+    var nomeB = (b.catalogo && b.catalogo.nome) || (b.saldo && b.saldo.produto) || '';
+    return nomeA.localeCompare(nomeB);
+  });
+
+  linhas.forEach(function (l) {
+    var nivel = _nivelAlerta(l.saldo);
+    var nome = (l.catalogo && l.catalogo.nome) || (l.saldo && l.saldo.produto) || '';
+    var unidade = (l.catalogo && l.catalogo.unidadeMedida) || (l.saldo && l.saldo.unidade) || 'un';
+    var min = (l.catalogo && l.catalogo.estoqueMinimo) || 0;
+    var qtd = (l.saldo && l.saldo.qtdAtual) || 0;
+    var lote = (l.saldo && l.saldo.lote) || '';
+    var val = (l.saldo && l.saldo.validade) || '';
+    var row = document.createElement('div');
+    row.className = 'item ' + (nivel === 'ok' ? '' : nivel);
+
+    var cNome = document.createElement('div'); cNome.className = 'nome';
+    cNome.appendChild(document.createTextNode(nome));
+    if (!l.catalogo) {
+      var alertNC = document.createElement('small');
+      alertNC.textContent = 'Sem cadastro no catálogo. Clique "Cadastrar" pra configurar mínimo.';
+      alertNC.style.color = '#c23f3a';
+      cNome.appendChild(alertNC);
+    } else if (l.catalogo.observacao) {
+      var obs = document.createElement('small');
+      obs.textContent = l.catalogo.observacao;
+      cNome.appendChild(obs);
+    }
+    row.appendChild(cNome);
+
+    var cQtd = document.createElement('div');
+    cQtd.className = 'qtd ' + (qtd <= 0 ? 'zero' : (min > 0 && qtd < min ? 'baixo' : ''));
+    cQtd.textContent = qtd + ' ' + unidade;
+    row.appendChild(cQtd);
+
+    var cMin = document.createElement('div'); cMin.className = 'min';
+    cMin.textContent = min > 0 ? ('mín ' + min) : '-';
+    row.appendChild(cMin);
+
+    var cVal = document.createElement('div');
+    cVal.className = 'val';
+    if (val) {
+      var hoje = Op.hoje();
+      var limVenc = _addDias(hoje, 60);
+      if (val <= hoje) cVal.className += ' vencido';
+      else if (val <= limVenc) cVal.className += ' vencendo';
+      cVal.textContent = Op.fmtData(val);
+    } else {
+      cVal.textContent = '-';
+    }
+    row.appendChild(cVal);
+
+    var cLote = document.createElement('div'); cLote.className = 'val';
+    cLote.textContent = lote || '-';
+    row.appendChild(cLote);
+
+    var cAcoes = document.createElement('div'); cAcoes.className = 'acoes';
+    if (!l.catalogo) {
+      var btnCad = document.createElement('button');
+      btnCad.className = 'btn-mini';
+      btnCad.textContent = 'Cadastrar';
+      btnCad.addEventListener('click', function () { abrirModalCadastro(cat, nome); });
+      cAcoes.appendChild(btnCad);
+    } else {
+      var btnEnt = document.createElement('button');
+      btnEnt.className = 'btn-mini entrar';
+      btnEnt.textContent = 'Entrada';
+      btnEnt.addEventListener('click', function () { abrirModalMovimento(l.catalogo, 'Entrada'); });
+      var btnSai = document.createElement('button');
+      btnSai.className = 'btn-mini sair';
+      btnSai.textContent = 'Saída';
+      btnSai.addEventListener('click', function () { abrirModalMovimento(l.catalogo, 'Saida'); });
+      var btnEdit = document.createElement('button');
+      btnEdit.className = 'btn-mini';
+      btnEdit.textContent = 'Editar';
+      btnEdit.addEventListener('click', function () { abrirModalCadastro(cat, l.catalogo.nome, l.catalogo); });
+      cAcoes.appendChild(btnEnt);
+      cAcoes.appendChild(btnSai);
+      cAcoes.appendChild(btnEdit);
+    }
+    row.appendChild(cAcoes);
+    wrap.appendChild(row);
+  });
+}
+
+// Modal: cadastro / edição de produto no catálogo
+function abrirModalCadastro(cat, nomeDefault, catalogoExistente) {
+  var m = document.getElementById('modalContent');
+  m.innerHTML = '';
+  var h = document.createElement('h3');
+  h.textContent = catalogoExistente ? 'Editar ' + LABEL[cat].toLowerCase() : 'Novo ' + LABEL[cat].toLowerCase();
+  m.appendChild(h);
+  var sub = document.createElement('p'); sub.className = 'sub';
+  sub.textContent = catalogoExistente
+    ? 'Atualize nome, unidade ou estoque mínimo. Movimentos antigos não são afetados.'
+    : 'Cadastre o item no catálogo. Depois use "Entrada" pra lançar a primeira compra.';
+  m.appendChild(sub);
+  function mkField(label, type, value, placeholder) {
+    var f = document.createElement('div'); f.className = 'field';
+    var l = document.createElement('label'); l.textContent = label; f.appendChild(l);
+    var i = document.createElement('input'); i.type = type; i.value = value || ''; if (placeholder) i.placeholder = placeholder;
+    f.appendChild(i); return { field: f, input: i };
+  }
+  // Dropdown de Unidade + campo custom. Se escolher "Outra", libera um input
+  // de texto pra digitar unidades não-listadas (ex: "Tubo", "Rolo", "Envelope").
+  function mkSelectUnidade(valorAtual) {
+    var opcoes = ['Unidade', 'Caixa', 'Pacote', 'Frasco', 'Sachê', 'Ampola', 'Blister', 'Comprimido', 'mL', 'mg', 'g', 'L'];
+    var f = document.createElement('div'); f.className = 'field';
+    var l = document.createElement('label'); l.textContent = 'Unidade'; f.appendChild(l);
+    var sel = document.createElement('select');
+    opcoes.forEach(function (op) {
+      var o = document.createElement('option'); o.value = op; o.textContent = op;
+      if (op === valorAtual) o.selected = true;
+      sel.appendChild(o);
+    });
+    var oOutra = document.createElement('option'); oOutra.value = '__outra__'; oOutra.textContent = 'Outra...';
+    sel.appendChild(oOutra);
+    f.appendChild(sel);
+    var custom = document.createElement('input');
+    custom.type = 'text'; custom.placeholder = 'Digite a unidade custom'; custom.style.marginTop = '8px';
+    custom.style.display = 'none';
+    // Se o valor atual não está nas opções padrão, cai pra "Outra" com o custom já preenchido
+    if (valorAtual && opcoes.indexOf(valorAtual) < 0) {
+      sel.value = '__outra__';
+      custom.value = valorAtual;
+      custom.style.display = '';
+    }
+    sel.addEventListener('change', function () {
+      custom.style.display = (sel.value === '__outra__') ? '' : 'none';
+      if (sel.value === '__outra__') setTimeout(function () { custom.focus(); }, 30);
+    });
+    f.appendChild(custom);
+    // Retorna um objeto com input "virtual" que devolve o valor final (opção escolhida
+    // ou texto custom). Interface compatível com os outros mkField.
+    return {
+      field: f,
+      input: {
+        get value() {
+          if (sel.value === '__outra__') return (custom.value || '').trim();
+          return sel.value;
+        },
+        focus: function () { sel.focus(); },
+      },
+    };
+  }
+  var fNome = mkField('Nome *', 'text', (catalogoExistente && catalogoExistente.nome) || nomeDefault || '', 'Ex: Avozon');
+  // Unidade = como esse item é CONTADO no estoque. Dropdown com as opções mais
+  // comuns + input custom pros casos raros (digitar à mão).
+  var fUn = mkSelectUnidade((catalogoExistente && catalogoExistente.unidadeMedida) || 'Unidade');
+  var fMin = mkField('Estoque mínimo', 'number', (catalogoExistente && catalogoExistente.estoqueMinimo) || '0', '0');
+  var fObs = mkField('Observação', 'text', (catalogoExistente && catalogoExistente.observacao) || '', 'Fornecedor, código do fabricante, etc.');
+  m.appendChild(fNome.field); m.appendChild(fUn.field); m.appendChild(fMin.field); m.appendChild(fObs.field);
+
+  var ac = document.createElement('div'); ac.className = 'actions';
+  var btnCancel = document.createElement('button'); btnCancel.className = 'btn btn-ghost'; btnCancel.type = 'button'; btnCancel.textContent = 'Cancelar';
+  btnCancel.addEventListener('click', fecharModal);
+  var btnOk = document.createElement('button'); btnOk.className = 'btn btn-primary'; btnOk.type = 'button'; btnOk.textContent = catalogoExistente ? 'Salvar' : 'Cadastrar';
+  btnOk.addEventListener('click', async function () {
+    var payload = {
+      nome: fNome.input.value.trim(),
+      categoria: cat,
+      unidadeMedida: fUn.input.value.trim(),
+      estoqueMinimo: Number(fMin.input.value) || 0,
+      observacao: fObs.input.value.trim(),
+    };
+    if (!payload.nome) { Op.toast('Nome obrigatório', 'erro'); fNome.input.focus(); return; }
+    btnOk.disabled = true; btnOk.textContent = 'Salvando...';
+    try {
+      if (catalogoExistente) {
+        payload.linha = catalogoExistente.linha;
+        await Op.callApi('atualizarProdutoEstoque', payload);
+      } else {
+        await Op.callApi('cadastrarProdutoEstoque', payload);
+      }
+      Op.toast(catalogoExistente ? 'Atualizado' : 'Cadastrado', 'ok');
+      fecharModal();
+      await carregar();
+    } catch (e) {
+      Op.toast('Erro: ' + e.message, 'erro');
+      btnOk.disabled = false; btnOk.textContent = catalogoExistente ? 'Salvar' : 'Cadastrar';
+    }
+  });
+  ac.appendChild(btnCancel); ac.appendChild(btnOk);
+  m.appendChild(ac);
+
+  // Botão de desativar (soft delete), só em edição. Ação destrutiva fica
+  // visualmente separada no rodapé, com borda terracota discreta (identidade
+  // do painel). O confirm também usa Op.confirmModal pra manter o visual.
+  if (catalogoExistente) {
+    var rodape = document.createElement('div');
+    rodape.style.cssText = 'margin-top:20px;padding-top:16px;border-top:1px solid var(--card-border);display:flex;justify-content:flex-end';
+    var btnDel = document.createElement('button');
+    btnDel.type = 'button';
+    btnDel.className = 'btn btn-ghost';
+    btnDel.style.cssText = 'color:var(--gold);border-color:var(--gold);font-size:12px;letter-spacing:.04em';
+    btnDel.textContent = 'Desativar item';
+    btnDel.addEventListener('click', function () {
+      var runDel = async function () {
+        try {
+          await Op.callApi('removerProdutoEstoque', { linha: catalogoExistente.linha });
+          Op.toast('Desativado', 'ok');
+          fecharModal();
+          await carregar();
+        } catch (e) { Op.toast('Erro: ' + e.message, 'erro'); }
+      };
+      if (Op.confirmModal && Op.confirmModal.open) {
+        Op.confirmModal.open({
+          titulo: 'Desativar item?',
+          mensagem: 'O item "' + catalogoExistente.nome + '" some do catálogo ativo. Os movimentos (entradas e saídas) ficam preservados no histórico.',
+          confirmLabel: 'Desativar',
+          perigo: true,
+          onConfirm: runDel,
+        });
+      } else {
+        if (confirm('Desativar "' + catalogoExistente.nome + '"?')) runDel();
+      }
+    });
+    rodape.appendChild(btnDel);
+    m.appendChild(rodape);
+  }
+
+  document.getElementById('modalWrap').classList.add('show');
+  // Dispara o auto-attach pra os selects dentro do modal virarem menu suspenso
+  // com busca (padrão visual do painel). MutationObserver às vezes perde o
+  // insert dentro de modal escondido, então chamamos direto.
+  if (Op.autoSearchableSelects) Op.autoSearchableSelects(m);
+  setTimeout(function () { fNome.input.focus(); }, 50);
+}
+
+// Modal: lançar entrada ou saída
+function abrirModalMovimento(catalogo, tipo) {
+  var m = document.getElementById('modalContent');
+  m.innerHTML = '';
+  var h = document.createElement('h3');
+  h.textContent = (tipo === 'Entrada' ? 'Entrada de ' : 'Saída de ') + catalogo.nome;
+  m.appendChild(h);
+  var sub = document.createElement('p'); sub.className = 'sub';
+  sub.textContent = tipo === 'Entrada'
+    ? 'Lançamento de compra ou ajuste positivo. Lote e validade são opcionais mas recomendados.'
+    : 'Baixa manual de estoque (venda avulsa, aplicação, perda, ajuste).';
+  m.appendChild(sub);
+  function mkField(label, type, value, placeholder, step) {
+    var f = document.createElement('div'); f.className = 'field';
+    var l = document.createElement('label'); l.textContent = label; f.appendChild(l);
+    var i = document.createElement('input'); i.type = type; i.value = value || ''; if (placeholder) i.placeholder = placeholder;
+    if (step) i.step = step;
+    f.appendChild(i); return { field: f, input: i };
+  }
+  function mkSelect(label, opcoes, value) {
+    var f = document.createElement('div'); f.className = 'field';
+    var l = document.createElement('label'); l.textContent = label; f.appendChild(l);
+    var s = document.createElement('select');
+    opcoes.forEach(function (op) {
+      var o = document.createElement('option'); o.value = op.v; o.textContent = op.l;
+      if (op.v === value) o.selected = true;
+      s.appendChild(o);
+    });
+    f.appendChild(s); return { field: f, input: s };
+  }
+
+  var row = document.createElement('div'); row.className = 'row2';
+  var fQtd = mkField('Quantidade *', 'number', '', 'Ex: 10', '0.01');
+  var fData = mkField('Data', 'date', Op.hoje());
+  row.appendChild(fQtd.field); row.appendChild(fData.field);
+  m.appendChild(row);
+
+  var row2 = document.createElement('div'); row2.className = 'row2';
+  var fLote = mkField('Lote', 'text', '', 'Ex: ABC123');
+  var fVal = mkField('Validade', 'date', '', '');
+  row2.appendChild(fLote.field); row2.appendChild(fVal.field);
+  m.appendChild(row2);
+
+  var fCusto = null;
+  if (tipo === 'Entrada') {
+    fCusto = mkField('Custo unitário (R$)', 'number', '', 'Opcional', '0.01');
+    m.appendChild(fCusto.field);
+  }
+  var opcoesOrigem = tipo === 'Entrada'
+    ? [{v:'compra',l:'Compra'},{v:'amostra',l:'Amostra'}]
+    : [{v:'venda',l:'Venda'},{v:'aplicacao',l:'Aplicação em paciente'},{v:'perda',l:'Perda / vencimento'},{v:'ajuste',l:'Ajuste manual'}];
+  var fOrigem = mkSelect('Origem', opcoesOrigem, opcoesOrigem[0].v);
+  m.appendChild(fOrigem.field);
+
+  var fObs = mkField('Observação', 'text', '', 'Nota fiscal, fornecedor, paciente...');
+  m.appendChild(fObs.field);
+
+  var ac = document.createElement('div'); ac.className = 'actions';
+  var btnCancel = document.createElement('button'); btnCancel.className = 'btn btn-ghost'; btnCancel.type = 'button'; btnCancel.textContent = 'Cancelar';
+  btnCancel.addEventListener('click', fecharModal);
+  var btnOk = document.createElement('button'); btnOk.className = 'btn btn-primary'; btnOk.type = 'button'; btnOk.textContent = tipo === 'Entrada' ? 'Lançar entrada' : 'Lançar saída';
+  btnOk.addEventListener('click', async function () {
+    var qtd = Number(fQtd.input.value);
+    if (!(qtd > 0)) { Op.toast('Quantidade obrigatória', 'erro'); fQtd.input.focus(); return; }
+    var payload = {
+      produto: catalogo.nome,
+      categoria: catalogo.categoria,
+      quantidade: qtd,
+      lote: fLote.input.value.trim(),
+      validade: fVal.input.value,
+      origem: fOrigem.input.value,
+      data: fData.input.value,
+      observacao: fObs.input.value.trim(),
+    };
+    if (fCusto) payload.custoUnitario = Number(fCusto.input.value) || null;
+    btnOk.disabled = true; btnOk.textContent = 'Salvando...';
+    try {
+      await Op.callApi(tipo === 'Entrada' ? 'entrarEstoque' : 'saidaEstoque', payload);
+      Op.toast(tipo === 'Entrada' ? 'Entrada registrada' : 'Saída registrada', 'ok');
+      fecharModal();
+      await carregar();
+    } catch (e) {
+      Op.toast('Erro: ' + e.message, 'erro');
+      btnOk.disabled = false; btnOk.textContent = tipo === 'Entrada' ? 'Lançar entrada' : 'Lançar saída';
+    }
+  });
+  ac.appendChild(btnCancel); ac.appendChild(btnOk);
+  m.appendChild(ac);
+
+  document.getElementById('modalWrap').classList.add('show');
+  if (Op.autoSearchableSelects) Op.autoSearchableSelects(m);
+  setTimeout(function () { fQtd.input.focus(); }, 50);
+}
+
+function fecharModal() { document.getElementById('modalWrap').classList.remove('show'); }
+document.getElementById('modalWrap').addEventListener('click', function (e) {
+  if (e.target === this) fecharModal();
+});
+
+// Trocar de aba
+document.querySelectorAll('.aba-btn').forEach(function (b) {
+  b.addEventListener('click', function () {
+    document.querySelectorAll('.aba-btn').forEach(function (x) { x.classList.remove('ativa'); x.setAttribute('aria-selected','false'); });
+    b.classList.add('ativa'); b.setAttribute('aria-selected','true');
+    document.querySelectorAll('.aba-cnt').forEach(function (x) { x.classList.remove('ativa'); });
+    document.getElementById('aba-' + b.dataset.cat).classList.add('ativa');
+  });
+});
+
+// Novo item na aba atual
+document.querySelectorAll('[data-add]').forEach(function (btn) {
+  btn.addEventListener('click', function () { abrirModalCadastro(btn.dataset.add); });
+});
+
+// Busca
+['produto','insumo','injetavel'].forEach(function (cat) {
+  var inp = document.getElementById('busca' + cat.charAt(0).toUpperCase() + cat.slice(1));
+  inp.addEventListener('input', function (e) {
+    BUSCA[cat] = e.target.value.trim();
+    renderLista(cat);
+  });
+});
+
+if (op.hash && op.nome) carregar();
+</script>
+</body>
+</html>

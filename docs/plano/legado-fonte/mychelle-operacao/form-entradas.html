@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#9b514c">
+<title>Entradas · Dra. Mychelle</title>
+<link rel="stylesheet" href="shared/fonts.css?v=1">
+<link rel="stylesheet" href="shared/form-style.css?v=9">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="shared/operacao.js?v=126"></script>
+<script src="shared/searchable-select.js?v=7"></script>
+<script src="shared/edit-modal.js?v=3"></script>
+<link rel="stylesheet" href="shared/date-picker.css?v=1">
+<script src="shared/date-picker.js?v=3"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <a href="index.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title">
+    <strong>Entradas</strong>
+    <small>Financeiro · Controle de entrada</small>
+  </div>
+  <div class="topbar-op">Logada: <strong id="opNome">·</strong></div>
+  <a href="form-historico-entradas.html" class="topbar-historico" title="Histórico, ver e editar lançamentos anteriores" aria-label="Histórico">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+      <polyline points="3 3 3 8 8 8"/>
+      <polyline points="12 7 12 12 15 14"/>
+    </svg>
+  </a>
+</header>
+
+<style>
+  .topbar-historico{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid var(--card-border);border-radius:50%;text-decoration:none;color:var(--muted);transition:all .15s;margin-left:8px}
+  .topbar-historico:hover{border-color:var(--gold);color:var(--gold);background:var(--card-bg)}
+  .topbar-historico svg{display:block}
+</style>
+
+<div class="container">
+  <div class="acesso-bloqueado" id="acessoBloqueado" style="display:none">
+    <h2>Acesso restrito</h2>
+    <p>Você precisa entrar pelo <a href="index.html">painel principal</a> primeiro.</p>
+  </div>
+
+  <div id="formWrap">
+    <h2>Registrar entrada</h2>
+    <p class="lead">Recebimento de consulta, procedimento ou protocolo. Forma de pagamento e parcelas.</p>
+
+    <div class="card">
+      <form id="formEntrada">
+        <div class="field">
+          <label for="paciente">Paciente *</label>
+          <input type="text" id="paciente" autocomplete="off" required placeholder="Comece a digitar o nome...">
+          <input type="hidden" id="pacienteSel">
+          <div class="paciente-badge" id="badgePaciente">
+            <span class="tick"></span><span id="badgeText"></span>
+            <button type="button" class="clear" id="clearPaciente" title="Limpar">×</button>
+          </div>
+          <button type="button" class="btn-novo-paciente" id="btnNovoPaciente">
+            <span class="plus"></span><span>Cadastrar como nova paciente</span>
+          </button>
+        </div>
+
+        <!-- Serviços da paciente com saldo em aberto, marca quantos quiser -->
+        <div class="field" id="fieldServico" style="display:none">
+          <label>Serviços a quitar *</label>
+          <div class="hint" style="margin-bottom:8px">Marca 1 ou mais serviços. Pra cada marcado, digita quanto foi pago desse valor. A soma vira o total da entrada.</div>
+          <div id="listaServicos"></div>
+          <div id="servicoAviso" style="font-size:12px;color:var(--danger,#c0392b);margin-top:6px;display:none"></div>
+          <button type="button" class="btn-novo-paciente" id="btnNovoServico" style="display:none;margin-top:10px">
+            <span class="plus"></span><span>Cadastrar serviço vinculado à paciente</span>
+          </button>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="dataEntrada">Data *</label>
+            <input type="date" id="dataEntrada" required>
+          </div>
+          <div class="field">
+            <label for="notaFiscal">Nota fiscal</label>
+            <select id="notaFiscal">
+              <option value="">( nao informar )</option>
+              <option value="Emitida">Emitida</option>
+              <option value="A emitir">A emitir</option>
+              <option value="Não se aplica">Não se aplica</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <label style="margin:0">Formas de pagamento *</label>
+            <button type="button" id="btnAddForma" style="background:transparent;border:1px dashed var(--gold);color:var(--gold);padding:4px 12px;border-radius:8px;font-family:inherit;font-size:16px;font-weight:700;line-height:1;cursor:pointer" title="Adicionar forma de pagamento">+</button>
+          </div>
+          <div id="listaFormas"></div>
+          <div id="somaFormas" style="font-size:12px;color:var(--muted);margin-top:6px;text-align:right"></div>
+          <div class="hint" style="margin-top:6px">Cada forma vira uma entrada no Financeiro. A soma das formas tem que bater com o total dos serviços marcados, o sistema distribui automaticamente entre eles.</div>
+        </div>
+
+        <div class="field" id="totalPagoBox" style="display:none;background:var(--card-bg);padding:12px 16px;border-radius:10px;font-size:14px">
+          <strong style="color:var(--gold)">Total pago:</strong>
+          <span id="totalPagoTxt" style="color:var(--white);font-weight:700;margin-left:8px">R$ 0,00</span>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn btn-secondary" onclick="location.href='index.html'">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSalvar">Registrar entrada</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="sucesso-tela" id="sucessoTela">
+    <div class="sucesso-icon"></div>
+    <div class="sucesso-titulo">Entrada registrada</div>
+    <div class="sucesso-sub"><strong id="sucessoTxt" style="color:var(--white)">·</strong></div>
+    <div class="sucesso-actions">
+      <button class="btn btn-secondary" onclick="resetar()" style="max-width:240px">+ Nova entrada</button>
+      <button class="btn btn-primary" onclick="location.href='index.html'" style="max-width:240px">Voltar ao menu</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalCadastro">
+  <div class="modal">
+    <h3>Cadastrar nova paciente</h3>
+    <p class="modal-sub">Esse nome ainda não está na base.</p>
+    <div class="field"><label>Nome completo</label><input type="text" id="novoPacienteNome"></div>
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" id="btnCancelarCadastro">Cancelar</button>
+      <button type="button" class="btn btn-primary" id="btnConfirmarCadastro">Cadastrar e usar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+
+var op = Op.getOperadorAtual();
+if (!op.hash || !op.nome) {
+  document.getElementById('acessoBloqueado').style.display = 'block';
+  document.getElementById('formWrap').style.display = 'none';
+} else {
+  document.getElementById('opNome').textContent = op.nome;
+  Op.gateAcesso('entradas');
+}
+
+document.getElementById('dataEntrada').value = Op.hoje();
+
+// Formas de pagamento, 1 ou mais linhas (cada uma vira 1 recebimento)
+var FORMAS_LISTA = ['Pix','Cartão de crédito','Cartão de débito','Dinheiro','Transferência','Boleto'];
+(async function loadFormas() {
+  try { var l = await Op.listarDropdown('formas_pagamento'); if (l && l.length) FORMAS_LISTA = l; }
+  catch (e) { /* mantém default */ }
+})();
+var listaFormasEl = document.getElementById('listaFormas');
+var somaFormasEl = document.getElementById('somaFormas');
+function _limparEl(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+
+function addLinhaForma(preset) {
+  preset = preset || {};
+  var linha = document.createElement('div'); linha.className = 'forma-linha';
+  // Colunas: forma · parcelas · valor · data (oculta por padrão) · botão data · remover
+  linha.style.cssText = 'display:grid;grid-template-columns:1.5fr 90px 1fr auto auto auto;gap:8px;margin-bottom:6px;align-items:center';
+  var sel = document.createElement('select');
+  sel.style.cssText = 'padding:9px 12px;border:1px solid var(--card-border);border-radius:8px;font-family:inherit;font-size:13px;background:#fff;color:var(--white);outline:none';
+  var ph = document.createElement('option'); ph.value=''; ph.textContent='· forma ·'; sel.appendChild(ph);
+  FORMAS_LISTA.forEach(function(f){ var o=document.createElement('option'); o.value=f; o.textContent=f; sel.appendChild(o); });
+  if (preset.forma) sel.value = preset.forma;
+  var parc = document.createElement('input');
+  parc.type='number'; parc.min='1'; parc.step='1'; parc.value = preset.parcelas || '1'; parc.title='Parcelas';
+  parc.style.cssText = 'padding:9px 10px;border:1px solid var(--card-border);border-radius:8px;font-family:inherit;font-size:13px;background:#fff;color:var(--white);outline:none;text-align:center';
+  var val = document.createElement('input');
+  val.type='number'; val.min='0'; val.step='0.01'; val.placeholder='Valor';
+  if (preset.valor != null) val.value = preset.valor;
+  val.style.cssText = 'padding:9px 12px;border:1px solid var(--card-border);border-radius:8px;font-family:inherit;font-size:13px;background:#fff;color:var(--white);outline:none;text-align:right';
+  val.addEventListener('input', atualizarSomaFormas);
+  // Data específica desta forma (opcional). Prevalece sobre a data global do topo.
+  // Ao ativar, pré-preenche com a data global, evita ficar em branco por engano.
+  var dataInp = document.createElement('input');
+  dataInp.type = 'date'; dataInp.className = 'forma-data';
+  dataInp.title = 'Data deste pagamento (prevalece sobre a padrão de cima)';
+  dataInp.style.cssText = 'padding:8px 10px;border:1px solid var(--gold-light,#c4a596);border-radius:8px;font-family:inherit;font-size:12px;background:#fdf9f8;color:var(--white);outline:none;display:none';
+  if (preset.data) { dataInp.value = preset.data; dataInp.style.display = ''; }
+  // Botão minimalista pra ativar/desativar a data específica, ícone SVG de calendário
+  var btnData = document.createElement('button');
+  btnData.type = 'button';
+  btnData.style.cssText = 'background:transparent;border:1px dashed var(--gold);color:var(--gold);width:32px;height:36px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center';
+  btnData.title = 'Data diferente pra este pagamento';
+  var svgNS = 'http://www.w3.org/2000/svg';
+  var svgCal = document.createElementNS(svgNS, 'svg');
+  svgCal.setAttribute('width', '14'); svgCal.setAttribute('height', '14');
+  svgCal.setAttribute('viewBox', '0 0 24 24'); svgCal.setAttribute('fill', 'none');
+  svgCal.setAttribute('stroke', 'currentColor'); svgCal.setAttribute('stroke-width', '1.8');
+  svgCal.setAttribute('stroke-linecap', 'round'); svgCal.setAttribute('stroke-linejoin', 'round');
+  function _svgLine(x1, y1, x2, y2) { var e = document.createElementNS(svgNS, 'line'); e.setAttribute('x1', x1); e.setAttribute('y1', y1); e.setAttribute('x2', x2); e.setAttribute('y2', y2); return e; }
+  var svgRect = document.createElementNS(svgNS, 'rect');
+  svgRect.setAttribute('x', '3'); svgRect.setAttribute('y', '4'); svgRect.setAttribute('width', '18'); svgRect.setAttribute('height', '18'); svgRect.setAttribute('rx', '2'); svgRect.setAttribute('ry', '2');
+  svgCal.appendChild(svgRect);
+  svgCal.appendChild(_svgLine(16, 2, 16, 6));
+  svgCal.appendChild(_svgLine(8, 2, 8, 6));
+  svgCal.appendChild(_svgLine(3, 10, 21, 10));
+  btnData.appendChild(svgCal);
+  btnData.addEventListener('click', function () {
+    var vis = dataInp.style.display !== 'none';
+    if (vis) {
+      dataInp.value = ''; dataInp.style.display = 'none';
+      btnData.style.borderStyle = 'dashed'; btnData.style.background = 'transparent';
+    } else {
+      if (!dataInp.value) {
+        var dg = document.getElementById('dataEntrada');
+        dataInp.value = (dg && dg.value) || Op.hoje();
+      }
+      dataInp.style.display = ''; dataInp.focus();
+      btnData.style.borderStyle = 'solid'; btnData.style.background = 'rgba(155,81,76,.08)';
+    }
+  });
+  var btnRm = document.createElement('button');
+  btnRm.type='button';
+  btnRm.style.cssText = 'background:transparent;border:1px solid var(--card-border);color:var(--muted);width:32px;height:36px;border-radius:8px;cursor:pointer;font-size:14px';
+  btnRm.textContent = '×'; btnRm.title = 'Remover';
+  btnRm.addEventListener('click', function(){
+    linha.remove();
+    if (!listaFormasEl.children.length) addLinhaForma();
+    atualizarSomaFormas();
+  });
+  function _syncParcelas() {
+    var eCartao = /cart.*cr/i.test(sel.value);
+    parc.style.display = eCartao ? '' : 'none';
+    if (!eCartao) parc.value = '1';
+  }
+  sel.addEventListener('change', _syncParcelas);
+  _syncParcelas();
+  linha.appendChild(sel); linha.appendChild(parc); linha.appendChild(val);
+  linha.appendChild(dataInp); linha.appendChild(btnData); linha.appendChild(btnRm);
+  listaFormasEl.appendChild(linha);
+  atualizarSomaFormas();
+}
+
+function coletarFormas() {
+  return Array.from(listaFormasEl.querySelectorAll('.forma-linha')).map(function(l){
+    var sel = l.querySelector('select');
+    var parc = l.querySelector('input[type="number"][title="Parcelas"]');
+    var val = l.querySelectorAll('input[type="number"]')[1]; // 2º number = valor
+    var data = l.querySelector('input.forma-data');
+    return {
+      forma: sel && sel.value || '',
+      parcelas: Number(parc && parc.value) || 1,
+      valor: Number(val && val.value) || 0,
+      data: (data && data.value) || '',
+    };
+  });
+}
+
+function atualizarSomaFormas() {
+  var soma = coletarFormas().reduce(function(s,f){ return s + f.valor; }, 0);
+  var totalServ = 0;
+  var listaServ = document.getElementById('listaServicos');
+  if (listaServ) Array.from(listaServ.querySelectorAll('.serv-item')).forEach(function (item) {
+    var chk = item.querySelector('input[type="checkbox"]');
+    var v = item.querySelector('input[type="number"]');
+    if (chk && chk.checked && v) totalServ += Number(v.value) || 0;
+  });
+  _limparEl(somaFormasEl);
+  if (!totalServ) return;
+  var diff = totalServ - soma;
+  var s = document.createElement('span'); s.style.fontWeight = '600';
+  if (Math.abs(diff) < 0.01) { s.style.color = '#2ecc71'; s.textContent = '✓ Soma bate com o total (' + Op.fmtMoeda(soma) + ')'; }
+  else if (diff > 0) { s.style.color = '#f39c12'; s.textContent = 'Falta ' + Op.fmtMoeda(diff) + ' pra fechar o total'; }
+  else { s.style.color = '#e74c3c'; s.textContent = 'Excede em ' + Op.fmtMoeda(-diff); }
+  somaFormasEl.appendChild(s);
+}
+
+document.getElementById('btnAddForma').addEventListener('click', function(){ addLinhaForma(); });
+addLinhaForma();
+
+var inputPaciente = document.getElementById('paciente');
+var hiddenPaciente = document.getElementById('pacienteSel');
+var badge = document.getElementById('badgePaciente');
+var badgeText = document.getElementById('badgeText');
+var btnNovo = document.getElementById('btnNovoPaciente');
+
+// 2026-06-15, carrega serviços com saldo aberto quando paciente é selecionada.
+var fieldServico = document.getElementById('fieldServico');
+var listaServicosEl = document.getElementById('listaServicos');
+var avisoServico = document.getElementById('servicoAviso');
+var totalPagoBox = document.getElementById('totalPagoBox');
+var totalPagoTxt = document.getElementById('totalPagoTxt');
+
+function limparServicos() {
+  fieldServico.style.display = 'none';
+  while (listaServicosEl.firstChild) listaServicosEl.removeChild(listaServicosEl.firstChild);
+  document.getElementById('btnNovoServico').style.display = 'none';
+  avisoServico.style.display = 'none';
+  totalPagoBox.style.display = 'none';
+  totalPagoTxt.textContent = 'R$ 0,00';
+}
+
+function atualizarTotal() {
+  var total = 0;
+  Array.from(listaServicosEl.querySelectorAll('.serv-item')).forEach(function (item) {
+    var chk = item.querySelector('input[type="checkbox"]');
+    var val = item.querySelector('input[type="number"]');
+    if (chk && chk.checked && val) total += Number(val.value) || 0;
+  });
+  totalPagoTxt.textContent = Op.fmtMoeda(total);
+  totalPagoBox.style.display = total > 0 ? '' : 'none';
+  // Sugere o valor na 1ª forma se ela estiver vazia, economiza um clique
+  var linhas = listaFormasEl.querySelectorAll('.forma-linha');
+  if (linhas.length === 1) {
+    var vInp = linhas[0].children[2];
+    if (!vInp.value && total > 0) vInp.value = total;
+  }
+  atualizarSomaFormas();
+}
+
+function renderServico(s) {
+  var wrap = document.createElement('div');
+  wrap.className = 'serv-item';
+  wrap.style.cssText = 'display:grid;grid-template-columns:24px 1fr 140px;gap:10px;align-items:center;padding:10px 14px;background:#fff;border:1px solid var(--card-border);border-radius:10px;margin-bottom:6px';
+  var chk = document.createElement('input');
+  chk.type = 'checkbox';
+  chk.style.cssText = 'width:18px;height:18px;cursor:pointer;accent-color:var(--gold)';
+  wrap.appendChild(chk);
+
+  var info = document.createElement('div');
+  info.style.cssText = 'font-size:13px;color:var(--white);line-height:1.3';
+  var titulo = document.createElement('div');
+  var t1 = document.createElement('strong'); t1.textContent = s.idServico + ' · ' + s.categoria;
+  titulo.appendChild(t1);
+  if (s.tipo) { var t2 = document.createElement('span'); t2.style.color = 'var(--muted)'; t2.textContent = ', ' + s.tipo; titulo.appendChild(t2); }
+  info.appendChild(titulo);
+  var saldos = document.createElement('div');
+  saldos.style.cssText = 'font-size:11px;color:var(--muted);margin-top:2px';
+  saldos.textContent = 'Total ' + Op.fmtMoeda(s.valor) + ' · já pago ' + Op.fmtMoeda(s.valorPago) + ' · em aberto ' + Op.fmtMoeda(s.totalEmAberto);
+  info.appendChild(saldos);
+  wrap.appendChild(info);
+
+  // Valor é o "quanto foi pago desse serviço agora", editável pra permitir
+  // pagamentos parciais. Sugere totalEmAberto ao marcar, mas ela pode ajustar.
+  var valInp = document.createElement('input');
+  valInp.type = 'number'; valInp.step = '0.01'; valInp.min = '0';
+  valInp.placeholder = 'Valor pago';
+  valInp.style.cssText = 'padding:8px 10px;border:1px solid var(--card-border);border-radius:8px;font-family:inherit;font-size:13px;background:#fff;color:var(--white);outline:none;text-align:right';
+  valInp.disabled = true;
+  valInp.dataset.servico = JSON.stringify(s);
+  wrap.appendChild(valInp);
+
+  chk.addEventListener('change', function () {
+    valInp.disabled = !chk.checked;
+    if (chk.checked && !valInp.value) valInp.value = s.totalEmAberto;
+    if (!chk.checked) valInp.value = '';
+    atualizarTotal();
+  });
+  valInp.addEventListener('input', atualizarTotal);
+  return wrap;
+}
+
+async function carregarServicos(pacienteData) {
+  fieldServico.style.display = '';
+  while (listaServicosEl.firstChild) listaServicosEl.removeChild(listaServicosEl.firstChild);
+  avisoServico.style.display = 'none';
+  totalPagoBox.style.display = 'none';
+  var loading = document.createElement('div');
+  loading.style.cssText = 'font-size:13px;color:var(--muted);font-style:italic;padding:12px';
+  loading.textContent = 'Carregando serviços...';
+  listaServicosEl.appendChild(loading);
+
+  var query = typeof pacienteData === 'string'
+    ? { nome: pacienteData }
+    : { idPaciente: pacienteData.id || '', nome: pacienteData.nome || '' };
+  try {
+    var res = await Op.callApi('listarServicosPaciente', query);
+    var lista = (res && res.servicos) || [];
+    while (listaServicosEl.firstChild) listaServicosEl.removeChild(listaServicosEl.firstChild);
+    if (lista.length === 0) {
+      avisoServico.textContent = 'Essa paciente ainda não tem nenhum serviço em aberto. Cadastre o serviço que você tá recebendo agora abaixo.';
+      avisoServico.style.display = 'block';
+    } else {
+      avisoServico.style.display = 'none';
+      lista.forEach(function (s) { listaServicosEl.appendChild(renderServico(s)); });
+    }
+    // Sempre mostra o botão, permite adicionar produto avulso ou serviço extra
+    // no mesmo lançamento (ex: paciente pagou consulta + Avozon juntos)
+    var btnNS = document.getElementById('btnNovoServico');
+    btnNS.style.display = 'inline-flex';
+    btnNS.textContent = lista.length > 0 ? '+ Adicionar produto ou serviço' : '+ Cadastrar serviço';
+  } catch (err) {
+    while (listaServicosEl.firstChild) listaServicosEl.removeChild(listaServicosEl.firstChild);
+    avisoServico.textContent = 'Erro ao carregar serviços: ' + err.message;
+    avisoServico.style.display = 'block';
+  }
+}
+
+// ─── Botão "Cadastrar serviço vinculado", cria orçamento fechado ou venda de produto ──
+document.getElementById('btnNovoServico').addEventListener('click', async function () {
+  if (!hiddenPaciente.value) { Op.toast('Selecione uma paciente primeiro', 'erro'); return; }
+  // Carrega catálogos que serão usados no select do modal
+  var [acomp, prot, cir, prods, proced] = await Promise.all([
+    Op.listarDropdown('tipos_acompanhamento'),
+    Op.listarDropdown('tipos_protocolos'),
+    Op.listarDropdown('tipos_cirurgias'),
+    Op.listarDropdown('produtos'),
+    Op.listarDropdown('tipos_procedimentos'),
+  ]);
+  var tiposConsulta = ['Consulta clínica', 'Check-Up Ginecológico', 'Retorno'];
+  var tiposProcAvulso = (proced && proced.length) ? proced : ['Ledterapia', 'Laser CO2', 'Radiofrequência'];
+  var tiposExames = ['Transvaginal', 'Preventivo', 'Colposcopia', 'Biópsia'];
+  var opcoesTipoPorCategoria = {
+    'Consulta':           tiposConsulta,
+    'Exames':             tiposExames,
+    'Procedimento avulso': tiposProcAvulso,
+    'Acompanhamento':     acomp,
+    'Protocolo':          prot,
+    'Cirurgia':           cir,
+    'Produto':            prods,
+  };
+
+  var campos = [
+    { id: 'categoria', label: 'Categoria', tipo: 'select',
+      options: ['Consulta', 'Exames', 'Procedimento avulso', 'Acompanhamento', 'Protocolo', 'Cirurgia', 'Produto'],
+      value: 'Consulta' },
+    { id: 'tipo',      label: 'Tipo / Produto', tipo: 'select',
+      options: tiposConsulta, value: 'Consulta clínica' },
+    { id: 'valor',     label: 'Valor (R$)', tipo: 'number', value: '', step: '0.01', min: 0 },
+    { id: 'data',      label: 'Data', tipo: 'date', value: Op.hoje() },
+  ];
+
+  Op.editModal.open({
+    titulo: 'Cadastrar serviço vinculado',
+    subtitulo: hiddenPaciente.value + ', o serviço vira orçamento Fechado e o valor entra na quitação abaixo',
+    campos: campos,
+    confirmLabel: 'Cadastrar',
+    onConfirm: async function (vals) {
+      if (!vals.tipo)  throw new Error('escolha o tipo');
+      if (!vals.valor || vals.valor <= 0) throw new Error('valor obrigatório');
+      var res;
+      if (vals.categoria === 'Consulta' || vals.categoria === 'Exames') {
+        // Exames também vão pra `consultas` (mesmo fluxo de CONS####),
+        // diferença é o tipo_atendimento (Transvaginal/Preventivo/etc).
+        res = await Op.callApi('novaConsulta', {
+          nome: hiddenPaciente.value,
+          idPaciente: hiddenPaciente.dataset.id || '',
+          dataAgendamento: vals.data,
+          dataConsulta: vals.data,
+          tipoConsulta: 'Consulta',
+          tipoAtendimento: vals.tipo,
+          valorConsulta: vals.valor,
+          status: 'Consulta finalizada',
+        });
+      } else if (vals.categoria === 'Produto') {
+        res = await Op.callApi('vendaProduto', {
+          nome: hiddenPaciente.value,
+          idPaciente: hiddenPaciente.dataset.id || '',
+          produto: vals.tipo,
+          valor: vals.valor,
+          data: vals.data,
+          status: 'Vendido',
+        });
+      } else {
+        // "Procedimento avulso" na UI → categoria "Procedimento" no banco
+        var categoriaBanco = vals.categoria === 'Procedimento avulso' ? 'Procedimento' : vals.categoria;
+        // Orçamento já Fechado, vira serviço com saldo em aberto pra quitar.
+        // Passa idPaciente pra o paciente_codigo ficar preenchido no fechamento
+        //, sem isso, a busca por P#### não bate depois e o serviço "some".
+        var orc = await Op.callApi('orcamento', {
+          categoria: categoriaBanco,
+          tipo: vals.tipo,
+          nome: hiddenPaciente.value,
+          idPaciente: hiddenPaciente.dataset.id || '',
+          data: vals.data,
+          valor: vals.valor,
+          status: 'Negociação em aberto',
+        });
+        if (!orc || !orc.ok) throw new Error((orc && orc.erro) || 'falha ao criar orçamento');
+        var upd = await Op.callApi('atualizarStatusOrcamento', { idServico: orc.id, status: 'Fechado' });
+        if (!upd || !upd.ok) throw new Error((upd && upd.erro) || 'falha ao fechar');
+        res = { ok: true, id: orc.id };
+      }
+      Op.toast('Serviço ' + res.id + ' criado, marca o checkbox abaixo pra registrar o pagamento', 'sucesso');
+      // Recarrega passando id E nome, se um filtro falhar, o outro pega.
+      await carregarServicos({ id: hiddenPaciente.dataset.id || '', nome: hiddenPaciente.value });
+    },
+  });
+
+  // Cascade: categoria → tipo (repopula com listas certas quando o modal já está aberto)
+  // + sugere valor padrão pra Consulta (750 clínica / 990 check-up)
+  setTimeout(function () {
+    var selCat = document.getElementById('em-categoria');
+    var selTip = document.getElementById('em-tipo');
+    var inpVal = document.getElementById('em-valor');
+    if (!selCat || !selTip) return;
+    // Preços de referência, economiza digitação nos casos rotineiros
+    var PRECOS_EXATOS = {
+      'Consulta clínica': 750,
+      'Check-Up Ginecológico': 990,
+    };
+    // Match parcial pra tolerar variações no nome do produto no catálogo
+    var PRECOS_PARCIAIS = [
+      { termo: 'avozon', preco: 100 },
+    ];
+    var valoresSugeridos = new Set(); // guarda o que auto-preenchemos pra poder sobrescrever depois
+    function precoDe(tipo) {
+      if (PRECOS_EXATOS[tipo] != null) return PRECOS_EXATOS[tipo];
+      var t = String(tipo || '').toLowerCase();
+      for (var i = 0; i < PRECOS_PARCIAIS.length; i++) {
+        if (t.indexOf(PRECOS_PARCIAIS[i].termo) >= 0) return PRECOS_PARCIAIS[i].preco;
+      }
+      return null;
+    }
+    function sugereValor() {
+      if (!inpVal) return;
+      var preco = precoDe(selTip.value);
+      // Sobrescreve só se o campo está vazio OU se o valor atual foi sugestão nossa antes
+      // (deixa intocado se a operadora digitou manualmente)
+      var podeSobrescrever = !inpVal.value || valoresSugeridos.has(inpVal.value);
+      if (preco != null && podeSobrescrever) {
+        inpVal.value = preco;
+        valoresSugeridos.add(String(preco));
+      }
+    }
+    selCat.addEventListener('change', function () {
+      var opcs = opcoesTipoPorCategoria[selCat.value] || [];
+      while (selTip.firstChild) selTip.removeChild(selTip.firstChild);
+      opcs.forEach(function (o) {
+        var opt = document.createElement('option');
+        opt.value = o; opt.textContent = o; selTip.appendChild(opt);
+      });
+      sugereValor();
+    });
+    selTip.addEventListener('change', sugereValor);
+    // Se operadora digitou algo, tira da lista de "valores sugeridos"
+    inpVal.addEventListener('input', function () { valoresSugeridos.clear(); });
+    sugereValor();
+  }, 60);
+});
+
+var ac = Op.setupPacienteAutocomplete({
+  input: inputPaciente, hidden: hiddenPaciente,
+  onPick: function (p) {
+    var nome = typeof p === 'string' ? p : p.nome;
+    badgeText.textContent = nome; badge.classList.add('show'); btnNovo.classList.remove('show');
+    carregarServicos(p);
+  },
+  onNotFound: function () { btnNovo.classList.add('show'); limparServicos(); },
+});
+inputPaciente.addEventListener('input', function () {
+  if (!inputPaciente.value.trim()) { btnNovo.classList.remove('show'); badge.classList.remove('show'); limparServicos(); }
+});
+document.getElementById('clearPaciente').addEventListener('click', function () {
+  inputPaciente.value = ''; hiddenPaciente.value = '';
+  badge.classList.remove('show'); btnNovo.classList.remove('show'); inputPaciente.focus();
+  limparServicos();
+});
+btnNovo.addEventListener('click', function () {
+  document.getElementById('novoPacienteNome').value = inputPaciente.value.trim();
+  document.getElementById('modalCadastro').classList.add('show');
+});
+document.getElementById('btnCancelarCadastro').addEventListener('click', function () {
+  document.getElementById('modalCadastro').classList.remove('show');
+});
+document.getElementById('btnConfirmarCadastro').addEventListener('click', async function () {
+  var nome = document.getElementById('novoPacienteNome').value.trim();
+  if (!nome || nome.length < 3) { Op.toast('Nome muito curto', 'erro'); return; }
+  var btn = this; btn.disabled = true; btn.textContent = 'Cadastrando...';
+  try {
+    var res = await Op.callApi('cadastrarPaciente', { nome: nome });
+    if (res && res.ok) {
+      ac.refresh();
+      inputPaciente.value = nome; hiddenPaciente.value = nome;
+      // Grava P#### recém-gerado pra vínculos subsequentes (fix #2)
+      hiddenPaciente.dataset.id = res.id || '';
+      badgeText.textContent = nome + (res.ja_existia ? ' (já cadastrada)' : ' (recém-cadastrada)');
+      badge.classList.add('show'); btnNovo.classList.remove('show');
+      document.getElementById('modalCadastro').classList.remove('show');
+      Op.toast('Paciente cadastrada', 'sucesso');
+    } else throw new Error(res.erro || 'falha');
+  } catch (err) { Op.toast('Erro: ' + err.message, 'erro'); }
+  finally { btn.disabled = false; btn.textContent = 'Cadastrar e usar'; }
+});
+
+document.getElementById('formEntrada').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  if (!hiddenPaciente.value) { Op.toast('Selecione uma paciente', 'erro'); inputPaciente.focus(); return; }
+
+  // Coleta serviços marcados (1 ou mais), cada um vira 1 recebimento vinculado
+  var marcados = [];
+  Array.from(listaServicosEl.querySelectorAll('.serv-item')).forEach(function (item) {
+    var chk = item.querySelector('input[type="checkbox"]');
+    var val = item.querySelector('input[type="number"]');
+    if (chk && chk.checked) {
+      var v = Number(val.value) || 0;
+      var s = JSON.parse(val.dataset.servico || '{}');
+      if (v > 0 && s.idServico) marcados.push({ idServico: s.idServico, valor: v, servico: s });
+    }
+  });
+
+  if (!marcados.length) {
+    Op.toast('Marque ao menos um serviço e informe o valor pago', 'erro');
+    return;
+  }
+
+  var formas = coletarFormas().filter(function (f) { return f.forma && f.valor > 0; });
+  if (!formas.length) { Op.toast('Preencha ao menos uma forma de pagamento com valor', 'erro'); return; }
+
+  var somaServ = marcados.reduce(function (s, m) { return s + m.valor; }, 0);
+  var somaFormas = formas.reduce(function (s, f) { return s + f.valor; }, 0);
+  if (Math.abs(somaServ - somaFormas) > 0.01) {
+    Op.toast('A soma das formas (' + Op.fmtMoeda(somaFormas) + ') não bate com o total dos serviços (' + Op.fmtMoeda(somaServ) + ')', 'erro');
+    return;
+  }
+
+  var dataE = document.getElementById('dataEntrada').value;
+  var nf = document.getElementById('notaFiscal').value;
+
+  // Distribuição FIFO: caminha em paralelo pelas listas de serviços e formas,
+  // cada iteração cria um recebimento com o menor saldo restante entre os dois.
+  // Ex: 2 serviços (500, 300) + 2 formas (Pix 400, Débito 400):
+  //   → RC(A, Pix, 400) · RC(A, Débito, 100) · RC(B, Débito, 300)
+  var lote = [];
+  var iServ = 0, iForm = 0;
+  var servRest = marcados[0].valor;
+  var formRest = formas[0].valor;
+  while (iServ < marcados.length && iForm < formas.length) {
+    var pagamento = Math.min(servRest, formRest);
+    lote.push({
+      idServico: marcados[iServ].idServico,
+      valor: Math.round(pagamento * 100) / 100,
+      forma: formas[iForm].forma,
+      parcelas: formas[iForm].parcelas,
+      // Data específica da forma sobrescreve a data global, permite lançar
+      // vários pagamentos em datas diferentes num único submit.
+      data: formas[iForm].data || '',
+    });
+    servRest -= pagamento;
+    formRest -= pagamento;
+    if (servRest <= 0.01) { iServ++; if (iServ < marcados.length) servRest = marcados[iServ].valor; }
+    if (formRest <= 0.01) { iForm++; if (iForm < formas.length) formRest = formas[iForm].valor; }
+  }
+  lote = lote.filter(function (l) { return l.valor > 0.01; });
+
+  var btn = document.getElementById('btnSalvar');
+  btn.disabled = true; btn.textContent = 'Registrando...';
+  // All-or-nothing: se qualquer RC falhar, apaga os anteriores pra não deixar
+  // meia-entrada. Sem isso, operadora refaz tudo e duplica os RCs já criados.
+  var rcsCriados = [];
+  try {
+    for (var i = 0; i < lote.length; i++) {
+      var l = lote[i];
+      btn.textContent = 'Registrando ' + (i + 1) + '/' + lote.length + '...';
+      var res = await Op.callApi('recebimento', {
+        nome: hiddenPaciente.value,
+        idPaciente: hiddenPaciente.dataset.id || '',
+        idServico: l.idServico,
+        data: l.data || dataE,
+        valor: l.valor,
+        formaPagamento: l.forma,
+        numParcelas: l.parcelas,
+        tipoEntrada: nf,
+      });
+      if (!res || !res.ok) throw new Error((res && res.erro) || 'falha no serviço ' + l.idServico);
+      if (res.linha) rcsCriados.push(res.linha);
+    }
+
+    var resumoFormas = formas.map(function (f) { return f.forma + ' ' + Op.fmtMoeda(f.valor); }).join(' + ');
+    document.getElementById('sucessoTxt').textContent =
+      hiddenPaciente.value + ' · ' + lote.length + ' pagamento' + (lote.length > 1 ? 's' : '') +
+      ' · ' + Op.fmtMoeda(somaServ) + ' · ' + resumoFormas;
+    document.getElementById('formWrap').style.display = 'none';
+    document.getElementById('sucessoTela').classList.add('show');
+  } catch (err) {
+    btn.textContent = 'Desfazendo...';
+    for (var j = 0; j < rcsCriados.length; j++) {
+      try { await Op.callApi('removerRecebimento', { linha: rcsCriados[j] }); } catch (_e) { /* best effort */ }
+    }
+    Op.toast('Erro: ' + err.message + ' (nada foi gravado, pode tentar de novo)', 'erro');
+    btn.disabled = false; btn.textContent = 'Registrar entrada';
+  }
+});
+
+function resetar() {
+  document.getElementById('formEntrada').reset();
+  inputPaciente.value = ''; hiddenPaciente.value = '';
+  badge.classList.remove('show'); btnNovo.classList.remove('show');
+  document.getElementById('dataEntrada').value = Op.hoje();
+  _limparEl(listaFormasEl);
+  _limparEl(somaFormasEl);
+  addLinhaForma();
+  limparServicos();
+  document.getElementById('sucessoTela').classList.remove('show');
+  document.getElementById('formWrap').style.display = 'block';
+  var btn = document.getElementById('btnSalvar');
+  btn.disabled = false; btn.textContent = 'Registrar entrada';
+  inputPaciente.focus();
+}
+</script>
+</body>
+</html>

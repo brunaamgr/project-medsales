@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Operação · %%MARCA%%</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script defer src="shared/password-toggle.js?v=1"></script>
+<script src="data/catalogo.js?v=1"></script>
+<script src="shared/operacao.js?v=31"></script>
+<script src="shared/catalogo-despesas.js?v=3"></script>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --gold:#2563eb;--gold-light:#60a5fa;--gold-dark:#1e3a8a;
+    --dark:#ffffff;--darker:#f8fafc;--dark-2:#ffffff;--dark-3:#f1f5f9;
+    --white:#1e3a8a;--text:#475569;--muted:#94a3b8;
+    --card-bg:rgba(37,99,235,.05);--card-border:rgba(37,99,235,.18);
+    --success:#2ecc71;--danger:#e74c3c;--warning:#f39c12;--info:#3498db;
+    --serif:'Poppins',Arial,sans-serif;
+  }
+  /* Operadoras: lista de permissoes como toggle rows minimalistas */
+  .op-perms-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 4px;align-items:start}
+  @media(max-width:560px){.op-perms-grid{grid-template-columns:1fr}}
+  .op-perm-item{display:flex;flex-direction:column}
+  .op-perm-row{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:9px;cursor:pointer;color:#334155;font-size:13px;line-height:1.3;transition:background .12s;user-select:none}
+  .op-perm-row:hover{background:rgba(37,99,235,.06)}
+  .op-perm-row input{accent-color:var(--gold);width:16px;height:16px;flex-shrink:0;cursor:pointer}
+  .op-perm-row span{flex:1}
+  .op-perm-sub{margin-left:24px;padding:6px 12px;color:#64748b;font-size:12px}
+  .op-perm-sub span::before{content:'\21B3  ';color:#94a3b8}
+
+  /* ===== Tela cheia Operadoras (mestre-detalhe) ===== */
+  .ops-overlay{position:fixed;inset:0;z-index:120;background:var(--darker);display:none;flex-direction:column}
+  .ops-overlay.show{display:flex}
+  .ops-top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 28px;background:#fff;border-bottom:1px solid var(--card-border);flex-shrink:0}
+  .ops-top h2{font-size:20px;font-weight:700;color:var(--gold-dark);line-height:1.15}
+  .ops-top p{font-size:12px;color:var(--muted);margin-top:2px}
+  .ops-top-acoes{display:flex;align-items:center;gap:10px}
+  .ops-link-aud{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--gold);text-decoration:none;border:1px solid var(--card-border);border-radius:8px;padding:8px 12px;font-weight:600}
+  .ops-link-aud:hover{border-color:var(--gold)}
+  .ops-link-aud svg{width:15px;height:15px}
+  .ops-fechar{background:#1e293b;color:#fff;border:0;border-radius:8px;padding:9px 18px;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer}
+  .ops-fechar:hover{opacity:.9}
+  .ops-body{flex:1;display:grid;grid-template-columns:300px 1fr;min-height:0}
+  .ops-rail{border-right:1px solid var(--card-border);background:#fff;display:flex;flex-direction:column;min-height:0}
+  .ops-nova{margin:14px 14px 8px;padding:11px 14px;border:1px dashed var(--gold);background:rgba(37,99,235,.05);color:var(--gold);border-radius:10px;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer;flex-shrink:0}
+  .ops-nova:hover{background:rgba(37,99,235,.1)}
+  .ops-pessoas{list-style:none;overflow-y:auto;padding:4px 10px 14px;display:flex;flex-direction:column;gap:4px;margin:0}
+  .ops-pessoa{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:10px;cursor:pointer;border:1px solid transparent;transition:background .12s}
+  .ops-pessoa:hover{background:rgba(37,99,235,.05)}
+  .ops-pessoa.sel{background:rgba(37,99,235,.1);border-color:rgba(37,99,235,.35)}
+  .ops-ava{border-radius:50%;background:var(--gold-dark);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
+  .ops-pessoa .ops-ava{width:34px;height:34px;font-size:14px}
+  .ops-pessoa-info{min-width:0}
+  .ops-pessoa-nome{font-weight:600;color:#1e293b;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ops-pessoa-meta{font-size:11px;color:var(--muted);margin-top:1px}
+  .ops-tag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.03em;padding:2px 7px;border-radius:999px;background:rgba(37,99,235,.12);color:var(--gold)}
+  .ops-detalhe{overflow-y:auto;padding:26px 30px;min-height:0}
+  .ops-vazio{color:var(--muted);font-size:14px;max-width:380px;margin:12vh auto;text-align:center;line-height:1.6}
+  .ops-det-head{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+  .ops-det-head .ops-ava{width:48px;height:48px;font-size:19px}
+  .ops-det-nome{font-size:18px;font-weight:700;color:var(--gold-dark);line-height:1.2}
+  .ops-det-sub{font-size:12px;color:var(--muted);margin-top:2px}
+  .ops-campos{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:560px}
+  .ops-campo{display:flex;flex-direction:column;gap:5px}
+  .ops-campo label{font-size:12px;font-weight:600;color:#475569}
+  .ops-campo input{padding:10px 12px;border:1px solid #cbd5e1;border-radius:9px;font-family:inherit;font-size:14px;color:#1e293b;width:100%;outline:none}
+  .ops-campo input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(37,99,235,.14)}
+  .ops-senha-wrap{position:relative}
+  .ops-senha-wrap input{padding-right:40px}
+  .ops-senha-wrap button{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:0;border:0;cursor:pointer;color:var(--muted);padding:6px;display:inline-flex}
+  .ops-senha-wrap button:hover{color:var(--gold)}
+  .ops-senha-wrap svg{width:18px;height:18px}
+  .ops-check{display:inline-flex;align-items:center;gap:8px;margin-top:16px;font-size:13px;color:#1e293b;cursor:pointer;user-select:none}
+  .ops-check input{accent-color:var(--gold);width:16px;height:16px;flex-shrink:0}
+  /* SaaS (PB02): login, senha e acessos ficam na Equipe e em Perfis. */
+  .ops-info-saas{font-size:12.5px;color:#475569;line-height:1.45;padding:9px 0}
+  .ops-info-saas a{color:var(--gold);font-weight:600}
+  .ops-gestao-url{margin-top:8px;width:100%;padding:9px 11px;border:1px solid var(--card-border);border-radius:8px;font-family:inherit;font-size:13px}
+  .op-perm-row input:disabled{cursor:default}
+  .ops-sec{border-top:1px solid #e2e8f0;margin-top:20px;padding-top:16px}
+  .ops-sec-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .ops-sec-head strong{font-size:14px;color:#1e293b}
+  .ops-contador{font-size:12px;color:var(--gold);background:rgba(37,99,235,.08);padding:3px 10px;border-radius:999px;font-weight:600;white-space:nowrap}
+  .ops-sec-head .sp{flex:1}
+  .ops-mini{font-size:11px;padding:6px 10px;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:7px;cursor:pointer;color:#1e293b;font-family:inherit;font-weight:600}
+  .ops-mini:hover{background:#e2e8f0}
+  .ops-perms-wrap{max-width:620px}
+  .ops-det-acoes{display:flex;align-items:center;gap:10px;margin-top:22px;border-top:1px solid #e2e8f0;padding-top:18px;max-width:620px}
+  .ops-salvar{padding:11px 24px;background:var(--gold);color:#fff;border:0;border-radius:9px;font-family:inherit;font-weight:600;font-size:14px;cursor:pointer}
+  .ops-salvar:hover{background:#1d4ed8}
+  .ops-salvar:disabled{opacity:.6;cursor:default}
+  .ops-cancelar{padding:11px 18px;background:#fff;color:var(--muted);border:1px solid #cbd5e1;border-radius:9px;font-family:inherit;font-size:13px;cursor:pointer}
+  .ops-excluir{padding:11px 18px;background:#fff;color:var(--danger);border:1px solid #f0c0ba;border-radius:9px;font-family:inherit;font-weight:600;font-size:13px;cursor:pointer;margin-left:auto}
+  .ops-excluir:hover{background:#fdeceb}
+  .ops-gestao-picker{margin-top:12px;padding:12px 14px;background:rgba(37,99,235,.04);border:1px solid var(--card-border);border-radius:10px;max-width:620px}
+  .ops-gestao-titulo{font-size:12px;font-weight:600;color:#475569;margin-bottom:6px}
+  .ops-gestao-lista{display:flex;flex-direction:column;gap:2px}
+  .ops-gestao-opt{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:13px;color:#1e293b}
+  .ops-gestao-opt:hover{background:rgba(37,99,235,.06)}
+  .ops-gestao-opt input{accent-color:var(--gold);width:16px;height:16px;flex-shrink:0;margin-top:2px}
+  .ops-gestao-opt span{display:flex;flex-direction:column}
+  .ops-gestao-opt small{color:var(--muted);font-size:11px;word-break:break-all;margin-top:1px}
+  .ops-gestao-vazio{font-size:12px;color:var(--muted);font-style:italic;padding:4px 2px}
+  @media(max-width:720px){
+    .ops-top{padding:14px 16px}
+    .ops-body{grid-template-columns:1fr}
+    .ops-rail{border-right:0;border-bottom:1px solid var(--card-border);max-height:40vh}
+    .ops-detalhe{padding:20px 16px}
+    .ops-campos{grid-template-columns:1fr}
+  }
+  html,body{background:var(--darker);color:var(--text);font-family:'Poppins',sans-serif;font-size:14px;line-height:1.5;min-height:100vh}
+  body::before{content:'';position:fixed;inset:0;z-index:0;opacity:.03;pointer-events:none;background:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+  /* LOGIN */
+  .login-overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--darker);z-index:100;padding:20px}
+  .login-overlay.hidden{display:none}
+  .login-card{width:100%;max-width:420px;text-align:center;padding:40px}
+  .login-brand-img{display:block;width:118px;height:auto;margin:0 auto 20px}
+  .login-logo{font-family:var(--serif);font-size:44px;font-weight:600;margin-bottom:6px;color:#1e293b;white-space:nowrap;letter-spacing:-.01em}
+  .login-sub{color:var(--muted);font-size:11px;letter-spacing:.2em;text-transform:uppercase;margin-bottom:24px}
+  .login-field{position:relative;margin-bottom:14px}
+  .login-field input{width:100%;padding:14px 20px;background:rgba(37,99,235,.07);border:1px solid var(--card-border);border-radius:10px;color:var(--white);font-family:inherit;font-size:15px;outline:none;transition:border-color .2s,box-shadow .2s}
+  .login-field input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(37,99,235,.22)}
+  .login-error{color:var(--danger);font-size:12px;margin:-8px 0 12px;display:none}
+  .login-error.show{display:block}
+  .login-btn{width:100%;padding:14px;background:#1e293b;color:var(--darker);border:0;border-radius:10px;font-family:inherit;font-size:14px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:opacity .15s}
+  .login-btn:hover{opacity:.9}
+
+  /* TOPBAR */
+  .topbar{position:sticky;top:0;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--card-border);padding:18px 32px;display:flex;align-items:center;justify-content:space-between;gap:16px;z-index:10}
+  .topbar-brand{display:flex;flex-direction:column}
+  /* SaaS (ADR 0015): volta ao painel principal, como na Operação da Mychelle (PC01). */
+  .topbar-esquerda{display:flex;align-items:center;gap:14px}
+  .topbar-painel{color:var(--muted);text-decoration:none;font-size:13px;padding:6px 10px;border-radius:6px;transition:all .15s}
+  .topbar-painel:hover{color:var(--gold);background:var(--card-bg)}
+  a.topbar-brand{text-decoration:none}
+  .topbar-brand strong{font-family:var(--serif);font-size:24px;font-weight:600;color:#1e293b}
+  .topbar-brand small{font-size:10px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase;margin-top:2px}
+  .topbar-right{display:flex;align-items:center;gap:14px;font-size:12px;color:var(--muted)}
+  .topbar-op{display:flex;align-items:center;gap:8px}
+  .topbar-op .ico{width:32px;height:32px;border-radius:50%;background:#1e293b;color:var(--darker);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+  .topbar-op strong{color:var(--white);font-weight:600;font-size:13px}
+  .btn-sair{background:transparent;border:1px solid var(--card-border);color:var(--muted);padding:7px 14px;border-radius:8px;font-family:inherit;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;transition:all .15s}
+  .btn-sair:hover{border-color:var(--gold);color:var(--gold)}
+  .btn-engrenagem{background:transparent;border:1px solid var(--card-border);color:var(--muted);width:36px;height:36px;border-radius:50%;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;justify-content:center;padding:0}
+  .btn-engrenagem:hover{border-color:var(--gold);color:var(--gold)}
+  /* Reloginho no cabeçalho da Configurações → abre a Auditoria (histórico) */
+  .btn-relogio-config{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:rgba(37,99,235,.06);color:var(--gold);border:1px solid var(--card-border);text-decoration:none;cursor:pointer;transition:all .15s;flex-shrink:0}
+  .btn-relogio-config:hover{background:var(--gold);color:#fff;border-color:var(--gold);transform:scale(1.05)}
+  .btn-relogio-config svg{width:18px;height:18px}
+  .config-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .btn-engrenagem .gear{width:18px;height:18px;border:2px solid currentColor;border-radius:50%;position:relative}
+  .btn-engrenagem .gear::after{content:'';position:absolute;width:6px;height:6px;border-radius:50%;border:2px solid currentColor;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--darker)}
+
+  /* MODAL ENGRENAGEM */
+  .modal-overlay{position:fixed;inset:0;background:rgba(30,58,138,.5);display:none;align-items:center;justify-content:center;z-index:200;padding:20px}
+  .modal-overlay.show{display:flex}
+  .modal{background:var(--dark-2);border:1px solid var(--gold-dark);border-radius:14px;padding:28px;max-width:640px;width:100%;max-height:88vh;overflow-y:auto}
+  .modal h3{font-family:'Poppins',Arial,sans-serif;font-size:22px;color:var(--white);font-weight:600;margin-bottom:6px;letter-spacing:-.01em}
+  .modal-sub{font-size:13px;color:var(--muted);margin-bottom:22px}
+  .modal-tabs{display:flex;gap:4px;margin-bottom:18px;border-bottom:1px solid var(--card-border);overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin}
+  .modal-tabs::-webkit-scrollbar{height:4px}
+  .modal-tabs::-webkit-scrollbar-thumb{background:var(--gold-dark);border-radius:2px}
+  .modal-tab{padding:10px 12px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);cursor:pointer;border:0;background:transparent;font-family:inherit;border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap;flex-shrink:0}
+  .modal-tab:hover{color:var(--gold)}
+  .modal-tab.active{color:var(--gold);border-bottom-color:var(--gold)}
+  .lista-itens{list-style:none;margin-bottom:14px}
+  .lista-itens li{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--card-bg);border:1px solid var(--card-border);border-radius:8px;margin-bottom:6px;font-size:13px;color:var(--white)}
+  .lista-itens .btn-remove{background:transparent;border:0;color:var(--danger);cursor:pointer;font-size:18px;line-height:1;padding:0 4px;opacity:.6;transition:opacity .15s}
+  .lista-itens .btn-remove:hover{opacity:1}
+  .modal-add{display:flex;gap:10px;margin-top:10px}
+  .modal-add input{flex:1;padding:10px 14px;background:var(--dark);border:1px solid var(--card-border);border-radius:8px;color:var(--white);font-family:inherit;font-size:14px;outline:none}
+  .modal-add input:focus{border-color:var(--gold)}
+  .modal-add button{padding:10px 16px;background:var(--gold);color:var(--darker);border:0;border-radius:8px;font-family:inherit;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+  .modal-add button:hover{opacity:.92}
+  .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:24px;padding-top:18px;border-top:1px solid var(--card-border)}
+  .modal-info{background:rgba(52,152,219,.08);border:1px solid rgba(52,152,219,.25);border-radius:8px;padding:12px 14px;font-size:12px;color:var(--text);margin-bottom:16px}
+
+  /* HUB */
+  .hub{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:40px 32px 80px}
+  .hub-title{font-family:'Poppins',Arial,sans-serif;font-size:32px;font-weight:600;color:var(--white);margin-bottom:36px;letter-spacing:-.015em}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  @media(max-width:880px){.cards{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:520px){.cards{grid-template-columns:1fr}}
+  /* Ajuda: 4 cards proporcionais numa linha (Guia, Gestão, POPs, Scripts) */
+  .cards-ajuda{grid-template-columns:repeat(4,1fr)}
+  @media(max-width:880px){.cards-ajuda{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:520px){.cards-ajuda{grid-template-columns:1fr}}
+  .card{position:relative;background:linear-gradient(160deg,var(--card-bg),rgba(255,255,255,.01));border:1px solid var(--card-border);border-radius:14px;padding:28px 24px;text-decoration:none;color:inherit;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s;overflow:hidden;display:block}
+  .card::before{content:'';position:absolute;top:0;left:0;width:100%;height:3px;background:linear-gradient(90deg,var(--gold-dark),var(--gold),transparent);opacity:.5;transition:opacity .2s}
+  .card:hover{transform:translateY(-3px);border-color:rgba(37,99,235,.3);box-shadow:0 12px 30px rgba(30,58,138,.25)}
+  .card:hover::before{opacity:1}
+  .card .nome{font-family:var(--serif);font-size:24px;font-weight:600;color:var(--white);margin-bottom:8px;line-height:1.15;letter-spacing:-.01em}
+  .card .desc{font-size:12px;color:var(--muted);line-height:1.4}
+  .card .arrow{position:absolute;bottom:18px;right:20px;color:var(--gold);font-size:18px;opacity:0;transform:translateX(-4px);transition:all .2s}
+  .card:hover .arrow{opacity:1;transform:translateX(0)}
+  /* Cards só pra gestão — escondidos por padrão, revelados quando body.is-admin */
+  .admin-only{display:none !important}
+  /* revert restaura o display natural do elemento (block pra card, inline-flex pra botão) */
+  body.is-admin .admin-only{display:revert !important}
+
+  /* SEÇÕES */
+  .secao{display:flex;align-items:center;gap:12px;margin:36px 0 16px}
+  .secao h3{font-size:12px;color:var(--gold);font-weight:600;letter-spacing:.18em;text-transform:uppercase}
+  .secao .linha{flex:1;height:1px;background:var(--card-border)}
+
+  /* CATEGORIA ACCENT - bordas/cores diferentes por área */
+
+
+
+
+
+@media(max-width:640px){
+    .topbar{padding:12px 16px;flex-wrap:wrap}
+    .hub{padding:24px 16px 60px}
+    .hub-title{font-size:26px}
+  }
+
+  /* === LIGHT THEME OVERRIDES === */
+  select, .filter-select, .field select { background-color:#ffffff !important; color:#1e293b !important; border:1px solid rgba(37,99,235,.20); padding:10px 36px 10px 14px; border-radius:8px; font-family:inherit; font-size:14px; cursor:pointer; -webkit-appearance:none; -moz-appearance:none; appearance:none; background-image:url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%231e293b' d='M0 0l6 8 6-8z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; background-size:10px; transition:border-color .15s,box-shadow .15s; }
+  select:focus, .filter-select:focus, .field select:focus { outline:none; border-color:#1e293b !important; box-shadow:0 0 0 3px rgba(30,41,59,.12); }
+  select option { background:#ffffff; color:#1e293b; }
+  .field input[type="text"], .field input[type="number"], .field input[type="date"], .field input[type="tel"], .field input[type="password"], .field input[type="email"], .field textarea { background-color:#ffffff !important; color:#1e293b !important; border:1px solid rgba(37,99,235,.20); }
+  .field input:focus, .field textarea:focus { border-color:#1e293b !important; box-shadow:0 0 0 3px rgba(30,41,59,.12) !important; }
+
+  /* Linhas balanceadas — evita palavra orfa sozinha na ultima linha · text-wrap balance (pref. Bruna) */
+  h1,h2,h3,h4,h5,h6{text-wrap:balance}
+  p,li{text-wrap:pretty}
+</style>
+<style>
+:root, html, body { color-scheme: light !important; }
+select, .filter-select { color-scheme: light !important; background-color: #ffffff !important; color: #1e293b !important; }
+select option, select optgroup { background-color: #ffffff !important; color: #1e293b !important; }
+</style>
+  <!-- App icons / PWA (logo Clínica Pinhabel) -->
+  <link rel="icon" href="/icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pinhabel">
+</head>
+<body>
+
+<!-- LOGIN -->
+<!-- SaaS (ADR 0015): o login é o do sistema; esta tela do legado não aparece mais. -->
+<div class="login-overlay hidden" id="loginOverlay">
+  <div class="login-card">
+    <img class="login-brand-img" src="/icons/icon-512.png" alt="Clínica Pinhabel" width="118" height="118">
+    <div class="login-logo">Clínica Pinhabel</div>
+    <div class="login-sub">Painel de Operação</div>
+    <form id="loginForm">
+      <div class="login-field">
+        <input type="password" id="loginPwd" placeholder="Sua senha de acesso" autocomplete="current-password" autofocus required>
+      </div>
+      <div class="login-error" id="loginError">Senha não reconhecida.</div>
+      <button type="submit" class="login-btn">Entrar</button>
+    </form>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none">
+  <header class="topbar">
+    <div class="topbar-esquerda">
+      <a href="%%INICIO_URL%%" class="topbar-painel">← Painel</a>
+      <a href="%%INICIO_URL%%" class="topbar-brand" title="Ir para o painel principal">
+        <strong>%%MARCA%%</strong>
+        <small>Gestão Operacional</small>
+      </a>
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-op">
+        <span class="ico" id="opIcon">?</span>
+        <span>Logado: <strong id="opNome">—</strong></span>
+      </div>
+      <button class="btn-engrenagem admin-only" id="btnEngrenagem" title="Categorias">
+        <span class="gear"></span>
+      </button>
+      <button class="btn-sair" id="btnSair">Sair</button>
+    </div>
+  </header>
+
+  <main class="hub">
+    <h1 class="hub-title">Gestão Operacional</h1>
+
+    <!-- Bloco 1: Agendamento (ex Nova Consulta) + Fechamento Cirurgia + Agenda Cirúrgica -->
+    <div class="secao"><div class="linha"></div></div>
+    <div class="cards">
+      <a class="card" href="form-nova-consulta.html" data-cat="consulta" data-permissao="agendamento">
+        <div class="nome">Agendamento</div>
+        <div class="desc">Agende uma consulta. Se o paciente não estiver na base, cadastra na hora.</div>
+        <span class="arrow">→</span>
+      </a>
+      <a class="card" href="form-fechar-cirurgia.html" data-cat="cirurgia" data-permissao="cirurgica">
+        <div class="nome">Fechamento Cirurgia</div>
+        <div class="desc">Registrar cirurgia fechada com valor, paciente, consultora e status.</div>
+        <span class="arrow">→</span>
+      </a>
+      <a class="card" href="form-agendar-cirurgia.html" data-cat="cirurgia" data-permissao="agenda-cirurgica">
+        <div class="nome">Agenda Cirúrgica</div>
+        <div class="desc">Calendário cirúrgico com hospital, horário e procedimento. Cadastra paciente inline.</div>
+        <span class="arrow">→</span>
+      </a>
+    </div>
+
+    <!-- Bloco 2: Venda de Produto + Venda de Protocolo + Aplicações Mounjaro -->
+    <div class="secao"><div class="linha"></div></div>
+    <div class="cards">
+      <a class="card" href="form-venda-produto.html" data-cat="venda" data-permissao="venda-produto">
+        <div class="nome">Venda de Produto</div>
+        <div class="desc">Venda de cinta, corretor postural, entre outros.</div>
+        <span class="arrow">→</span>
+      </a>
+      <a class="card" href="form-venda-servico.html" data-cat="venda" data-permissao="venda-protocolo">
+        <div class="nome">Venda de Protocolo</div>
+        <div class="desc">Protocolos de emagrecimento ou de acompanhamento clínico.</div>
+        <span class="arrow">→</span>
+      </a>
+      <a class="card" href="form-aplicacao-mounjaro.html" data-cat="venda" data-permissao="injetaveis">
+        <div class="nome">Injetáveis</div>
+        <div class="desc">Registro de aplicações e venda de injetáveis, com baixa no estoque por lote.</div>
+        <span class="arrow">→</span>
+      </a>
+    </div>
+
+    <!-- Bloco 3: Financeiro (sem título) -->
+    <div class="secao"><div class="linha"></div></div>
+    <div class="cards">
+      <a class="card" href="form-entradas.html" data-cat="financeiro-in" data-permissao="entradas">
+        <div class="nome">Entradas</div>
+        <div class="desc">Entrada de dinheiro de cirurgia,<br>consulta ou produto.</div>
+        <span class="arrow">→</span>
+      </a>
+      <a class="card" href="form-saidas.html" data-cat="financeiro-out" data-permissao="saidas">
+        <div class="nome">Saídas</div>
+        <div class="desc">Saída de dinheiro por categoria,<br>subcategoria e valor.</div>
+        <span class="arrow">→</span>
+      </a>
+      <a class="card" href="form-controle-pagamentos.html" data-cat="financeiro-in" data-permissao="pagamentos">
+        <div class="nome">Painel Central</div>
+        <div class="desc">Acompanhe quem já pagou e o saldo em aberto por cirurgia.</div>
+        <span class="arrow">→</span>
+      </a>
+      <!-- Histórico de Entradas/Saídas foram movidos pra DENTRO dos forms
+           Entradas e Saídas — acesso direto pelo botão "↗ Histórico"
+           na própria tela de lançamento (só admin vê). -->
+    </div>
+
+    <div class="secao"><h3>Ajuda</h3><div class="linha"></div></div>
+    <div class="cards cards-ajuda">
+      <a class="card" href="form-guia.html" data-cat="ajuda" data-permissao="guia">
+        <div class="nome">Guia da Operação</div>
+        <div class="desc">Manual passo a passo de todas<br>as funções do painel.</div>
+        <span class="arrow">→</span>
+      </a>
+      <!-- O href é setado dinamicamente no mostrarApp(op) com base no nome da operadora -->
+      <a class="card" id="cardGestao" href="https://painelcomercial.clinicapinhabel.com.br/" target="_blank" rel="noopener" data-cat="ajuda" data-permissao="comercial">
+        <div class="nome">Gestão</div>
+        <div class="desc">Acesse o painel de gestão (abre em nova aba).</div>
+        <span class="arrow">→</span>
+      </a>
+      <!-- POPs e Rotinas: URL estática -->
+      <a class="card" href="https://poperotinas.clinicapinhabel.com.br/" target="_blank" rel="noopener" data-cat="ajuda" data-permissao="poperotinas">
+        <div class="nome">POPs e Rotinas</div>
+        <div class="desc">Procedimentos operacionais padrão e rotinas da clínica (abre em nova aba).</div>
+        <span class="arrow">→</span>
+      </a>
+      <a class="card" href="https://scripts.clinicapinhabel.com.br/" target="_blank" rel="noopener" data-cat="ajuda" data-permissao="scripts">
+        <div class="nome">Scripts</div>
+        <div class="desc">Scripts e vídeos de atendimento por tipo de consulta (abre em nova aba).</div>
+        <span class="arrow">→</span>
+      </a>
+      <!-- Painel cirúrgico: visibilidade controlada pela permissao painel-cirurgico -->
+      <a class="card" id="cardPainelCirurgico" href="https://operacaopinhabel.medsalesbr.com/painel-consultora" data-cat="ajuda" data-permissao="painel-cirurgico" style="display:none">
+        <div class="nome">Painel cirúrgico</div>
+        <div class="desc">Acesse o painel de cirurgias da consultora.</div>
+        <span class="arrow">→</span>
+      </a>
+    </div>
+  </main>
+</div>
+
+<!-- MODAL: Configurações de catálogos -->
+<div class="modal-overlay" id="modalEngrenagem">
+  <div class="modal">
+    <div class="config-header">
+      <h3>Configurações</h3>
+      <a href="form-auditoria.html" class="btn-relogio-config" title="Histórico de ações (Auditoria)" aria-label="Ver histórico de ações">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      </a>
+    </div>
+    <p class="modal-sub">Edite os menus suspensos que aparecem nos formulários.</p>
+
+    <div class="modal-tabs">
+      <button type="button" class="modal-tab active" data-cat="medicos">Médicos</button>
+      <button type="button" class="modal-tab" data-cat="hospitais">Hospitais</button>
+      <button type="button" class="modal-tab" data-cat="procedimentos">Procedimentos</button>
+      <button type="button" class="modal-tab" data-cat="produtos">Produtos</button>
+      <button type="button" class="modal-tab" data-cat="servicos">Serviços</button>
+      <button type="button" class="modal-tab" data-cat="tipos_consulta">Tipos de consulta</button>
+      <button type="button" class="modal-tab" data-cat="tipos_atendimento">Tipos de atendimento</button>
+      <button type="button" class="modal-tab" data-cat="locais">Locais</button>
+      <button type="button" class="modal-tab" data-cat="convenios">Convênios</button>
+      <button type="button" class="modal-tab" data-cat="tipos_lancamento">Tipos de lançamento</button>
+      <button type="button" class="modal-tab" data-cat="categorias_despesa">Categorias de despesa</button>
+      <button type="button" class="modal-tab" data-cat="subcategorias_saida">Subcategorias de Saída</button>
+      <button type="button" class="modal-tab" data-cat="formas_pagamento">Formas de pagamento</button>
+      <button type="button" class="modal-tab" data-cat="status_solicitacao">Status de solicitação</button>
+      <button type="button" class="modal-tab" data-cat="emails_agenda">Emails de Agenda</button>
+      <button type="button" class="modal-tab admin-only" data-cat="operadoras">Operadoras</button>
+    </div>
+
+    <!-- Toolbar da lista — botão de Editar aparece só pra Emails de Agenda -->
+    <div id="emailsToolbar" style="display:none;justify-content:flex-end;gap:8px;padding:8px 0">
+      <button type="button" id="btnToggleEditEmails" title="Editar emails" style="padding:6px 8px;background:transparent;border:1px solid var(--gold);color:var(--gold);border-radius:6px;cursor:pointer;line-height:0;display:inline-flex;align-items:center;justify-content:center"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg></button>
+      <button type="button" id="btnSalvarEditEmails" style="display:none;padding:6px 14px;background:var(--success);border:0;color:#fff;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600">Salvar alterações</button>
+      <button type="button" id="btnCancelarEditEmails" style="display:none;padding:6px 14px;background:transparent;border:1px solid var(--muted);color:var(--muted);border-radius:6px;cursor:pointer;font-size:13px">Cancelar</button>
+    </div>
+
+    <ul class="lista-itens" id="listaItens">
+      <li style="justify-content:center;color:var(--muted);font-style:italic">Carregando…</li>
+    </ul>
+
+    <div class="modal-add" id="modalAddSimples">
+      <input type="text" id="novoItem" placeholder="Adicionar novo item">
+      <button type="button" id="btnAddItem">+ Adicionar</button>
+    </div>
+
+    <!-- Form especial pra Emails de Agenda (2 campos + modo editar) -->
+    <div class="modal-add" id="modalAddEmail" style="display:none;flex-direction:column;gap:8px;align-items:stretch">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input type="text" id="emailNomeInput" placeholder="Nome da pessoa" style="flex:1;min-width:140px">
+        <input type="email" id="emailEmailInput" placeholder="email@exemplo.com" style="flex:2;min-width:200px">
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button type="button" id="btnCancelarEmailEdit" style="display:none">Cancelar</button>
+        <button type="button" id="btnSalvarEmail">+ Adicionar</button>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:-4px" id="hintEmail">Adicione nome e email da pessoa que recebe convite do Google Calendar.</div>
+    </div>
+
+    <!-- Operadoras agora abrem a tela cheia #telaOperadoras (mestre-detalhe). -->
+
+    <div class="modal-actions">
+      <button type="button" class="btn-sair" id="btnFecharEngrenagem">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Tela cheia Operadoras (mestre-detalhe) ===== -->
+<div class="ops-overlay" id="telaOperadoras" role="dialog" aria-label="Operadoras">
+  <div class="ops-top">
+    <div>
+      <h2>Operadoras</h2>
+      <p>Quem acessa o painel e o que cada pessoa vê</p>
+    </div>
+    <div class="ops-top-acoes">
+      <a href="form-auditoria.html" class="ops-link-aud" title="Histórico de ações">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Auditoria
+      </a>
+      <button type="button" class="ops-fechar" id="btnFecharTelaOps">Fechar</button>
+    </div>
+  </div>
+  <div class="ops-body">
+    <aside class="ops-rail">
+      <button type="button" class="ops-nova" id="btnNovaOperadora">+ Cadastrar na Equipe</button>
+      <ul class="ops-pessoas" id="opsListaPessoas">
+        <li style="list-style:none;color:var(--muted);font-style:italic;padding:10px 12px">Carregando…</li>
+      </ul>
+    </aside>
+
+    <section class="ops-detalhe">
+      <div class="ops-vazio" id="opsVazio">
+        Selecione uma pessoa à esquerda para marcar se ela é consultora e qual painel de Gestão ela abre. Quem entra, a senha e o que cada pessoa vê ficam no menu do sistema: Equipe e Perfis.
+      </div>
+
+      <div id="opsEditor" style="display:none">
+        <div class="ops-det-head">
+          <div class="ops-ava" id="opsDetAva">?</div>
+          <div>
+            <div class="ops-det-nome" id="opsDetNome">Nova operadora</div>
+            <div class="ops-det-sub" id="opsDetSub">Preencha os dados e marque os acessos</div>
+          </div>
+        </div>
+
+        <div class="ops-campos">
+          <div class="ops-campo">
+            <label for="opNomeInput">Nome</label>
+            <input type="text" id="opNomeInput" placeholder="Ex: Maria" autocomplete="off" readonly>
+          </div>
+          <div class="ops-campo">
+            <label>Senha e acessos</label>
+            <div class="ops-info-saas">Ficam no menu do sistema: <a id="opsLinkEquipe" href="#">Equipe</a> (quem entra e a senha) e Perfis (o que cada pessoa vê).</div>
+          </div>
+          <div class="ops-campo" style="display:none">
+            <label for="opSenhaInput">Senha</label>
+            <div class="ops-senha-wrap">
+              <input type="password" id="opSenhaInput" placeholder="Senha (mín. 4 caracteres)" autocomplete="new-password">
+              <button type="button" id="btnVerSenhaOp" title="Mostrar senha" aria-label="Mostrar senha">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <label class="ops-check">
+          <input type="checkbox" id="opConsultoraCheck">
+          É consultora (vende, aparece nos filtros de consultora)
+        </label>
+
+        <div class="ops-sec ops-perms-wrap">
+          <div class="ops-sec-head">
+            <strong>Acessos (abas que ela vê)</strong>
+            <span class="ops-contador" id="opsContador">0 de 15 abas</span>
+            <span class="sp"></span>
+            <button type="button" class="ops-mini" id="btnMarcarTudo" style="display:none">Marcar tudo</button>
+            <button type="button" class="ops-mini" id="btnDesmarcarTudo" style="display:none">Limpar</button>
+          </div>
+          <div id="opPermissoesGrid" class="op-perms-grid"></div>
+          <!-- Aparece quando "Gestão (link)" está marcado: escolhe QUAL painel ela abre -->
+          <div id="opsGestaoPicker" class="ops-gestao-picker" style="display:none">
+            <div class="ops-gestao-titulo">Qual painel de Gestão ela abre?</div>
+            <div id="opsGestaoLista" class="ops-gestao-lista"></div>
+            <input type="url" id="opsGestaoUrl" class="ops-gestao-url" placeholder="Outro painel: https://….clinicapinhabel.com.br" autocomplete="off">
+          </div>
+        </div>
+
+        <div class="ops-det-acoes">
+          <button type="button" class="ops-salvar" id="btnSalvarOperador">Salvar</button>
+          <button type="button" class="ops-cancelar" id="btnCancelarOperador" style="display:none">Cancelar</button>
+          <button type="button" class="ops-excluir" id="btnExcluirOperador" style="display:none">Excluir operadora</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+// ───────────────────────────────────────────────────────────────────────
+// MOCK pacientes/operadores — fallback offline pra testar antes do deploy
+// ───────────────────────────────────────────────────────────────────────
+window.__MOCK_HANDLERS__ = window.__MOCK_HANDLERS__ || {};
+
+// SaaS (ADR 0015): sem a operadora de bootstrap (senha e hash) do legado; o login é o do sistema.
+window.__MOCK_OPERADORES__ = [];
+
+window.__MOCK_HANDLERS__.listarOperadores = async function () {
+  return { operadores: window.__MOCK_OPERADORES__ };
+};
+
+window.__MOCK_HANDLERS__.listarPacientes = async function () {
+  return { pacientes: (window.__CATALOGO__ && window.__CATALOGO__.pacientes) || [] };
+};
+
+// ───────────────────────────────────────────────────────────────────────
+// LOGIN — identifica operador pelo hash da senha
+// Estratégia: planilha PRIMEIRO (fonte da verdade). Bootstrap local é fallback
+// só se a API falhar — assim a Bruna nunca fica trancada do sistema.
+// ───────────────────────────────────────────────────────────────────────
+async function tentarLogin(senha) {
+  var h = await Op.sha256(senha);
+
+  // Regra de admin (vale pra qualquer fonte):
+  // Se a planilha NÃO tem consultora preenchida → essa pessoa é gestão (admin).
+  // Se tem consultora → é consultora (não-admin).
+  // O flag op.admin explícito é mantido como override quando vier marcado.
+  function aplicarRegraAdmin(op) {
+    if (!op) return op;
+    // Com permissoes explícitas na planilha, admin é definido por elas (todas as 12).
+    // A regra legada "consultora vazia = admin" só é válida pra linhas antigas
+    // sem a coluna permissoes, evitando escalada por descuido de cadastro.
+    var temExplicitas = _temPermissoesExplicitas(op);
+    if (temExplicitas) {
+      var perms = _parsePermissoes(op);
+      op.admin = perms.length >= 12;
+    } else {
+      var ehAdminPorConsultoraVazia = !op.consultora || String(op.consultora).trim() === '';
+      op.admin = op.admin === true || ehAdminPorConsultoraVazia;
+    }
+    return op;
+  }
+
+  // 1. Verifica a lista vinda da planilha de Operadores via Apps Script
+  try {
+    var res = await Op.callApi('listarOperadores', {});
+    var ops = (res && res.operadores) || [];
+    var found = ops.find(function (op) { return op.hash === h; });
+    if (found) return aplicarRegraAdmin(found);
+  } catch (e) {
+    console.warn('[login] API falhou, caindo no bootstrap local:', e.message);
+  }
+
+  // 2. Bootstrap local: fallback quando API falhou OU senha não estiver na planilha
+  var local = (window.__MOCK_OPERADORES__ || []).find(function (op) { return op.hash === h; }) || null;
+  return aplicarRegraAdmin(local);
+}
+
+document.getElementById('loginForm').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  var senha = document.getElementById('loginPwd').value;
+  if (!senha) return;
+  var op = await tentarLogin(senha);
+  if (!op) {
+    document.getElementById('loginError').classList.add('show');
+    document.getElementById('loginPwd').value = '';
+    return;
+  }
+  Op.setOperadorAtual(
+    op.hash, op.nome, op.consultora || '', op.admin === true,
+    op.urlGestao || '', op.permissoes || null,
+  );
+  mostrarApp(op);
+});
+
+// Lê as permissões vindas da planilha. Compat: se não vier `permissoes`,
+// admin ganha todas; consultora sem admin ganha o conjunto padrão legado
+// (que era o que ela via antes da mudança).
+// Mapeado pras chaves NOVAS (os cards foram separados): o 'vendas' antigo
+// cobria produto + protocolo + injetáveis; o 'agendamento' cobria também a
+// agenda cirúrgica. Mantém a consultora legada vendo o mesmo que via antes.
+var PERMISSOES_PADRAO_CONSULTORA = [
+  'agendamento', 'agenda-cirurgica', 'cirurgica',
+  'venda-produto', 'venda-protocolo', 'injetaveis',
+  'entradas', 'pagamentos', 'guia', 'poperotinas', 'scripts',
+];
+// Diz se a linha da planilha tem a coluna E preenchida (explicitamente).
+// Isolar isso aqui garante que a regra "consultora vazia = admin" só valha
+// pra linhas antigas, nunca pra sobrescrever o que a gestora cadastrou.
+function _temPermissoesExplicitas(op) {
+  if (Array.isArray(op.permissoes) && op.permissoes.length > 0) return true;
+  if (typeof op.permissoes === 'string' && op.permissoes.trim().length > 0) return true;
+  return false;
+}
+function _parsePermissoes(op) {
+  if (Array.isArray(op.permissoes) && op.permissoes.length) return op.permissoes.slice();
+  if (typeof op.permissoes === 'string' && op.permissoes.trim()) {
+    return op.permissoes.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+  }
+  // Compat retroativa (planilha antiga sem a coluna):
+  var ehAdminLegado = op.admin === true || !op.consultora || String(op.consultora).trim() === '';
+  if (ehAdminLegado) {
+    // Admin legado enxerga tudo: todos os cards + os reloginhos.
+    if (typeof TODAS_AS_CHAVES !== 'undefined' && TODAS_AS_CHAVES.length) {
+      return TODAS_AS_CHAVES.slice();
+    }
+    return [
+      'agendamento', 'agenda-cirurgica', 'cirurgica', 'venda-produto', 'venda-protocolo',
+      'injetaveis', 'estoque-injetaveis', 'entradas', 'historico-entradas', 'saidas',
+      'historico-saidas', 'pagamentos', 'guia', 'comercial', 'poperotinas', 'scripts',
+      'painel-cirurgico', 'configuracoes',
+    ];
+  }
+  return PERMISSOES_PADRAO_CONSULTORA.slice();
+}
+
+// Chaves de permissão (definidas ANTES de mostrarApp pra que o render de cache,
+// que roda cedo, já calcule admin certo mesmo se a revalidação falhar).
+// Cada item usa o MESMO nome do card correspondente. Alguns cards têm um
+// "reloginho" (histórico/estoque) como sub-permissão aninhada.
+var CHAVES_PERMISSOES = [
+  { chave: 'agendamento',      label: 'Agendamento' },
+  { chave: 'cirurgica',        label: 'Fechamento Cirurgia' },
+  { chave: 'agenda-cirurgica', label: 'Agenda Cirúrgica' },
+  { chave: 'venda-produto',    label: 'Venda de Produto' },
+  { chave: 'venda-protocolo',  label: 'Venda de Protocolo' },
+  { chave: 'injetaveis',       label: 'Injetáveis', sub: { chave: 'estoque-injetaveis', label: 'Estoque de injetáveis' } },
+  { chave: 'entradas',         label: 'Entradas', sub: { chave: 'historico-entradas', label: 'Histórico de entradas' } },
+  { chave: 'saidas',           label: 'Saídas', sub: { chave: 'historico-saidas', label: 'Histórico de saídas' } },
+  { chave: 'pagamentos',       label: 'Painel Central' },
+  { chave: 'guia',             label: 'Guia da Operação' },
+  { chave: 'comercial',        label: 'Gestão (link)' },
+  { chave: 'poperotinas',      label: 'POPs e Rotinas (link)' },
+  { chave: 'scripts',          label: 'Scripts (link)' },
+  { chave: 'painel-cirurgico', label: 'Painel Cirúrgico (consultora)' },
+  { chave: 'configuracoes',    label: 'Configurações (operadoras)' },
+];
+// Só as chaves dos cards (sem as sub). Ter TODAS marcadas = admin.
+var CHAVES_PRINCIPAIS = CHAVES_PERMISSOES.map(function (p) { return p.chave; });
+// Todas as chaves (cards + sub), usada pelo "Marcar tudo".
+var TODAS_AS_CHAVES = CHAVES_PERMISSOES.reduce(function (acc, p) {
+  acc.push(p.chave);
+  if (p.sub) acc.push(p.sub.chave);
+  return acc;
+}, []);
+
+function mostrarApp(op) {
+  document.getElementById('loginOverlay').classList.add('hidden');
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('opNome').textContent = op.nome;
+  document.getElementById('opIcon').textContent = (op.nome || '?').charAt(0).toUpperCase();
+
+  // Aplica as permissões lidas da planilha: cards sem permissão somem do DOM.
+  var permissoes = _parsePermissoes(op);
+  var setPerm = {};
+  permissoes.forEach(function (k) { setPerm[k] = true; });
+  // Guarda a lista pra outros forms consultarem (via sessionStorage).
+  try { sessionStorage.setItem('op-permissoes', permissoes.join(',')); } catch (_) {}
+
+  // Admin = TODOS os cards marcados (não conta as sub/reloginho).
+  // A regra legada ("consultora vazia = admin") só vale quando a linha NÃO tem
+  // `permissoes` preenchido. Com permissoes explícitas, uma consultora em branco
+  // NUNCA deve escalar pra admin (evita fail-open por descuido no cadastro).
+  var temExplicitas = _temPermissoesExplicitas(op);
+  var temTodosCards = (typeof CHAVES_PRINCIPAIS !== 'undefined' && CHAVES_PRINCIPAIS.length)
+    && CHAVES_PRINCIPAIS.every(function (k) { return setPerm[k]; });
+  var ehAdmin = temTodosCards
+    || (!temExplicitas && (op.admin === true || !op.consultora || String(op.consultora).trim() === ''));
+  // Só alterna a classe: o CSS (.admin-only / body.is-admin .admin-only) cuida de
+  // mostrar/esconder. NÃO removemos do DOM, senão um render de cache que rode antes
+  // das chaves carregarem apagaria a engrenagem pra sempre (reaparece no re-render).
+  document.body.classList.toggle('is-admin', !!ehAdmin);
+
+  // Esconde cada card cuja permissão não esteja marcada
+  document.querySelectorAll('.card[data-permissao]').forEach(function (card) {
+    var p = card.getAttribute('data-permissao');
+    if (!p) return;
+    if (!setPerm[p]) { card.style.display = 'none'; }
+  });
+
+  // Esconde seções inteiras que ficaram sem cards visíveis
+  document.querySelectorAll('.cards').forEach(function (bloco) {
+    var visiveis = Array.prototype.filter.call(
+      bloco.querySelectorAll('.card'),
+      function (el) { return el.style.display !== 'none'; }
+    );
+    if (!visiveis.length) {
+      bloco.style.display = 'none';
+      var prev = bloco.previousElementSibling;
+      if (prev && prev.classList.contains('secao')) prev.style.display = 'none';
+    }
+  });
+
+  // Engrenagem (configuração de dropdowns + operadoras): só com permissão de configuracoes
+  var btnEng = document.getElementById('btnEngrenagem');
+  if (btnEng && !setPerm['configuracoes']) btnEng.style.display = 'none';
+
+  // Card Gestão: usa a URL vinda da PLANILHA OPERADORES (col D "URL Gestão").
+  var cardGestao = document.getElementById('cardGestao');
+  if (cardGestao && setPerm['comercial']) {
+    var url = String(op.urlGestao || '').trim();
+    // Guarda: só abre https de domínios da clínica/agência (evita link malicioso).
+    if (url && _urlGestaoSegura(url)) { cardGestao.href = url; cardGestao.style.display = ''; }
+    else { cardGestao.style.display = 'none'; }
+  }
+}
+
+// https de clinicapinhabel.com.br / medsalesbr.com (espelha a validação do backend).
+function _urlGestaoSegura(url) {
+  if (!url) return false;
+  var u;
+  try { u = new URL(String(url)); } catch (e) { return false; }
+  if (u.protocol !== 'https:') return false;
+  var host = u.hostname.toLowerCase();
+  return ['clinicapinhabel.com.br', 'medsalesbr.com'].some(function (d) {
+    return host === d || host.slice(-(d.length + 1)) === '.' + d;
+  });
+}
+
+document.getElementById('btnSair').addEventListener('click', function () {
+  Op.logoutOperador();
+  document.body.classList.remove('is-admin'); // tira permissão visual junto com a sessão
+  document.getElementById('loginOverlay').classList.remove('hidden');
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('loginPwd').value = '';
+  document.getElementById('loginError').classList.remove('show');
+  document.getElementById('loginPwd').focus();
+});
+
+// ───────────────────────────────────────────────────────────────────────
+// MODAL ENGRENAGEM — gerenciar dropdowns (Médicos, Hospitais, Locais)
+// ───────────────────────────────────────────────────────────────────────
+var catAtual = 'medicos';
+
+document.getElementById('btnEngrenagem').addEventListener('click', function () {
+  document.getElementById('modalEngrenagem').classList.add('show');
+  carregarLista(catAtual);
+});
+
+document.getElementById('btnFecharEngrenagem').addEventListener('click', function () {
+  document.getElementById('modalEngrenagem').classList.remove('show');
+});
+
+// Placeholders contextuais — ajuda a operadora a saber qual formato esperar
+var PLACEHOLDERS = {
+  emails_agenda:     'exemplo@gmail.com',
+  medicos:           'Nome do médico',
+  hospitais:         'Nome do hospital',
+  locais:            'Nome do local',
+  procedimentos:     'Nome do procedimento',
+  produtos:          'Nome do produto',
+  servicos:          'Nome do protocolo',
+  tipos_consulta:    'Ex: Primeira vez, Retorno…',
+  tipos_atendimento: 'Ex: Particular, Convênio…',
+  convenios:         'Nome do convênio',
+  tipos_lancamento:  'Ex: Reserva consulta, Valor cirurgia…',
+  categorias_despesa: 'Nova categoria de despesa',
+  subcategorias_saida: 'Nome da subcategoria de despesa',
+  formas_pagamento:  'Ex: Pix Itaú, Link de pagamento…',
+  status_solicitacao: 'Ex: Em análise, Reagendado…',
+};
+function aplicarPlaceholderInput(cat) {
+  var inp = document.getElementById('novoItem');
+  if (inp) inp.placeholder = PLACEHOLDERS[cat] || 'Adicionar novo item';
+}
+document.querySelectorAll('.modal-tab').forEach(function (tab) {
+  tab.addEventListener('click', function () {
+    // Operadoras abre a tela cheia (mestre-detalhe), não o corpo do modal.
+    if (tab.dataset.cat === 'operadoras') { abrirTelaOperadoras(); return; }
+    document.querySelectorAll('.modal-tab').forEach(function (t) { t.classList.remove('active'); });
+    tab.classList.add('active');
+    catAtual = tab.dataset.cat;
+    aplicarPlaceholderInput(catAtual);
+    alternarFormAddEmail(catAtual);
+    carregarLista(catAtual);
+  });
+});
+// Aplica o placeholder inicial pra "Médicos" (aba default ativa)
+aplicarPlaceholderInput(catAtual);
+
+// Alterna o form de "Adicionar": simples (1 input) vs Emails (nome+email)
+// E também mostra/esconde a toolbar de Editar emails.
+function alternarFormAddEmail(cat) {
+  var ehEmail = cat === 'emails_agenda';
+  var ehSimples = !ehEmail;
+  document.getElementById('modalAddSimples').style.display = ehSimples ? '' : 'none';
+  document.getElementById('modalAddEmail').style.display   = ehEmail ? 'flex' : 'none';
+  document.getElementById('emailsToolbar').style.display   = ehEmail ? 'flex' : 'none';
+  if (ehEmail) { cancelarEdicaoEmail(); sairModoEditEmails(); }
+}
+
+// Renomear item de catálogo inline (transforma a linha num input + salvar/cancelar)
+function renomearItemInline(li, cat, item, span) {
+  var inp = document.createElement('input');
+  inp.type = 'text'; inp.value = item;
+  inp.style.cssText = 'flex:1;min-width:120px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;margin-right:8px';
+  var bOk = document.createElement('button'); bOk.type = 'button'; bOk.className = 'btn-remove'; bOk.style.color = 'var(--success)'; bOk.textContent = '✓'; bOk.title = 'Salvar';
+  var bX = document.createElement('button'); bX.type = 'button'; bX.className = 'btn-remove'; bX.textContent = '×'; bX.title = 'Cancelar';
+  while (li.firstChild) li.removeChild(li.firstChild);
+  li.appendChild(inp);
+  var acs = document.createElement('span'); acs.style.cssText = 'display:inline-flex;gap:6px'; acs.appendChild(bOk); acs.appendChild(bX); li.appendChild(acs);
+  inp.focus(); inp.select();
+  async function salvar() {
+    var novo = inp.value.trim();
+    if (!novo || novo === item) { carregarLista(cat); return; }
+    try {
+      var r = await Op.callApi('catalogoRenomearItem', { tipo: cat, de: item, para: novo });
+      if (r && r.erro) throw new Error(r.erro);
+      Op.toast('Renomeado para "' + novo + '"', 'sucesso');
+      Op.invalidarCacheDropdown(cat); carregarLista(cat);
+    } catch (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); }
+  }
+  bOk.addEventListener('click', salvar);
+  bX.addEventListener('click', function () { carregarLista(cat); });
+  inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); salvar(); } else if (e.key === 'Escape') carregarLista(cat); });
+}
+
+// Editar produto inline: nome + preço + tamanhos numa linha só
+function editarProdutoInline(li, item, valorAtual, tamanhosAtual) {
+  var wrap = document.createElement('div');
+  wrap.style.cssText = 'display:flex;flex-direction:column;gap:6px;width:100%';
+  function campo(ph, val, w) { var i = document.createElement('input'); i.type = 'text'; i.placeholder = ph; i.value = val == null ? '' : val; i.style.cssText = 'padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;' + (w || ''); return i; }
+  var inNome = campo('Nome do produto', item, 'flex:1');
+  var inValor = campo('Preço (R$)', (Number(valorAtual) || '') , 'width:120px'); inValor.type = 'number'; inValor.step = '0.01'; inValor.min = '0';
+  var inTam = campo('Tamanhos (ex: P, M, G)', (tamanhosAtual || []).join(', '), 'flex:1');
+  var linha1 = document.createElement('div'); linha1.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap'; linha1.appendChild(inNome); linha1.appendChild(inValor);
+  var linha2 = document.createElement('div'); linha2.style.cssText = 'display:flex;gap:6px;align-items:center';
+  var bOk = document.createElement('button'); bOk.type = 'button'; bOk.textContent = 'Salvar'; bOk.style.cssText = 'padding:6px 14px;background:var(--success);border:0;color:#fff;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600';
+  var bX = document.createElement('button'); bX.type = 'button'; bX.textContent = 'Cancelar'; bX.style.cssText = 'padding:6px 14px;background:transparent;border:1px solid var(--muted);color:var(--muted);border-radius:6px;cursor:pointer;font-size:13px';
+  linha2.appendChild(inTam); linha2.appendChild(bOk); linha2.appendChild(bX);
+  wrap.appendChild(linha1); wrap.appendChild(linha2);
+  while (li.firstChild) li.removeChild(li.firstChild);
+  li.style.alignItems = 'stretch'; li.appendChild(wrap); inNome.focus();
+  async function salvar() {
+    var novoNome = inNome.value.trim();
+    try {
+      if (novoNome && novoNome !== item) {  // renomeia primeiro (o editar usa o nome como chave)
+        var rr = await Op.callApi('catalogoRenomearItem', { tipo: 'produtos', de: item, para: novoNome });
+        if (rr && rr.erro) throw new Error(rr.erro);
+      }
+      var r = await Op.callApi('catalogoEditarProduto', { nome: novoNome || item, valor: inValor.value, numeracoes: inTam.value });
+      if (r && r.erro) throw new Error(r.erro);
+      Op.toast('Produto atualizado', 'sucesso');
+      Op.invalidarCacheDropdown('produtos'); carregarLista('produtos');
+    } catch (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); }
+  }
+  bOk.addEventListener('click', salvar);
+  bX.addEventListener('click', function () { carregarLista('produtos'); });
+}
+
+// ─── Aba "Categorias de despesa" — catálogo hierárquico ───────────────────
+function _recarregarCat() { Op.invalidarCatalogoDespesas(); carregarLista('categorias_despesa'); }
+
+async function renderCategoriasDespesa(ul) {
+  Op.invalidarCatalogoDespesas();
+  var cats;
+  try { cats = await Op.getCatalogoDespesas(true); } catch (e) {
+    while (ul.firstChild) ul.removeChild(ul.firstChild);
+    var er = document.createElement('li'); er.style.cssText = 'justify-content:center;color:#e74c3c;font-style:italic'; er.textContent = 'Erro: ' + (e.message || e); ul.appendChild(er); return;
+  }
+  var meta = Op.getCatalogoMeta() || {};
+  while (ul.firstChild) ul.removeChild(ul.firstChild);
+
+  // Banner "catálogo incompleto" + Preencher com padrão
+  if ((meta.total_esperado || 0) > cats.length) {
+    var liB = document.createElement('li');
+    liB.style.cssText = 'flex-direction:column;align-items:stretch;gap:8px;background:rgba(243,156,18,.08);border:1px solid rgba(243,156,18,.3);border-radius:8px;padding:12px';
+    var t = document.createElement('div'); t.style.cssText = 'font-size:13px;color:#b7791f;font-weight:600'; t.textContent = 'Catálogo incompleto — ' + cats.length + ' de ' + meta.total_esperado + ' categorias.';
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Preencher com padrão'; b.style.cssText = 'align-self:flex-start;padding:7px 14px;background:var(--gold);border:0;color:#fff;border-radius:7px;cursor:pointer;font-size:12px;font-weight:600';
+    b.addEventListener('click', async function () { b.disabled = true; b.textContent = 'Preenchendo…'; try { await Op.forcarSeedCatalogo(); Op.toast('Catálogo preenchido', 'sucesso'); _recarregarCat(); } catch (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); b.disabled = false; b.textContent = 'Preencher com padrão'; } });
+    liB.appendChild(t); liB.appendChild(b); ul.appendChild(liB);
+  }
+
+  if (!cats.length) { var lv = document.createElement('li'); lv.style.cssText = 'justify-content:center;color:var(--muted);font-style:italic'; lv.textContent = 'Nenhuma categoria — adicione abaixo ou use "Preencher com padrão".'; ul.appendChild(lv); return; }
+  cats.forEach(function (c) { ul.appendChild(montarCategoriaLi(c)); });
+}
+
+function montarCategoriaLi(c) {
+  var li = document.createElement('li'); li.style.cssText = 'flex-direction:column;align-items:stretch;gap:0;padding:0';
+  var head = document.createElement('div'); head.style.cssText = 'display:flex;align-items:center;gap:8px;padding:10px 4px;width:100%';
+  var caret = document.createElement('button'); caret.type = 'button'; caret.className = 'btn-remove'; caret.textContent = '▶'; caret.style.cssText = 'color:var(--muted);transition:transform .15s';
+  var nome = document.createElement('span'); nome.style.cssText = 'flex:1;font-weight:600;color:#1e293b;cursor:pointer'; nome.textContent = c.nome;
+  var cnt = document.createElement('small'); cnt.style.cssText = 'color:var(--muted);font-size:11px'; cnt.textContent = (c.subs || []).length + ' sub';
+  var bEd = document.createElement('button'); bEd.type = 'button'; bEd.className = 'btn-remove'; bEd.style.color = 'var(--gold)'; bEd.textContent = '✎'; bEd.title = 'Renomear categoria';
+  var bDel = document.createElement('button'); bDel.type = 'button'; bDel.className = 'btn-remove'; bDel.textContent = '×'; bDel.title = 'Excluir categoria';
+  head.appendChild(caret); head.appendChild(nome); head.appendChild(cnt); head.appendChild(bEd); head.appendChild(bDel);
+
+  var subsBox = document.createElement('div'); subsBox.style.cssText = 'display:none;flex-direction:column;gap:2px;padding:2px 4px 12px 26px;border-top:1px solid var(--card-border)';
+  (c.subs || []).forEach(function (s) { subsBox.appendChild(montarSubLi(c, s)); });
+  var addWrap = document.createElement('div'); addWrap.style.cssText = 'display:flex;gap:6px;margin-top:8px';
+  var inpSub = document.createElement('input'); inpSub.type = 'text'; inpSub.placeholder = 'Nova subcategoria'; inpSub.style.cssText = 'flex:1;padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px';
+  var bAddSub = document.createElement('button'); bAddSub.type = 'button'; bAddSub.textContent = '+ Adicionar'; bAddSub.style.cssText = 'padding:6px 12px;background:var(--gold);border:0;color:#fff;border-radius:6px;cursor:pointer;font-size:12px;white-space:nowrap';
+  async function addSub() { var v = inpSub.value.trim(); if (!v) return; try { var r = await Op.callApi('cadastrarSubcategoriaDespesa', { categoria_id: c.id, nome: v }); if (r && r.erro) throw new Error(r.erro); Op.toast('Subcategoria adicionada', 'sucesso'); _recarregarCat(); } catch (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); } }
+  bAddSub.addEventListener('click', addSub); inpSub.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addSub(); } });
+  addWrap.appendChild(inpSub); addWrap.appendChild(bAddSub); subsBox.appendChild(addWrap);
+
+  function toggle() { var abrir = subsBox.style.display === 'none'; subsBox.style.display = abrir ? 'flex' : 'none'; caret.style.transform = abrir ? 'rotate(90deg)' : ''; }
+  caret.addEventListener('click', toggle); nome.addEventListener('click', toggle);
+  bEd.addEventListener('click', function () { renomearCatInline(head, c, 'atualizarCategoriaDespesa', { id: c.id }); });
+  bDel.addEventListener('click', async function () {
+    if (!(await Op.confirmar({ titulo: 'Excluir categoria', mensagem: 'Excluir "' + c.nome + '" e suas ' + (c.subs || []).length + ' subcategorias? Os lançamentos antigos mantêm o texto.', textoConfirmar: 'Excluir', perigo: true }))) return;
+    try { await Op.callApi('removerCategoriaDespesa', { id: c.id, nome: c.nome }); Op.toast('Categoria excluída', 'sucesso'); _recarregarCat(); } catch (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); }
+  });
+  li.appendChild(head); li.appendChild(subsBox);
+  return li;
+}
+
+function montarSubLi(c, s) {
+  var row = document.createElement('div'); row.style.cssText = 'display:flex;align-items:center;gap:8px;padding:5px 0';
+  var nm = document.createElement('span'); nm.style.cssText = 'flex:1;font-size:13px;color:#334155'; nm.textContent = s.nome;
+  var bEd = document.createElement('button'); bEd.type = 'button'; bEd.className = 'btn-remove'; bEd.style.color = 'var(--gold)'; bEd.textContent = '✎'; bEd.title = 'Renomear';
+  var bDel = document.createElement('button'); bDel.type = 'button'; bDel.className = 'btn-remove'; bDel.textContent = '×'; bDel.title = 'Excluir';
+  bEd.addEventListener('click', function () { renomearCatInline(row, s, 'atualizarSubcategoriaDespesa', { id: s.id }); });
+  bDel.addEventListener('click', async function () {
+    if (!(await Op.confirmar({ titulo: 'Excluir subcategoria', mensagem: 'Excluir "' + s.nome + '"?', textoConfirmar: 'Excluir', perigo: true }))) return;
+    try { await Op.callApi('removerSubcategoriaDespesa', { id: s.id }); Op.toast('Removida', 'sucesso'); _recarregarCat(); } catch (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); }
+  });
+  row.appendChild(nm); row.appendChild(bEd); row.appendChild(bDel);
+  return row;
+}
+
+// Renomeia inline uma categoria/sub (linha vira input + ✓/×).
+function renomearCatInline(container, obj, acao, extra) {
+  var inp = document.createElement('input'); inp.type = 'text'; inp.value = obj.nome; inp.style.cssText = 'flex:1;min-width:120px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;margin-right:8px';
+  var bOk = document.createElement('button'); bOk.type = 'button'; bOk.className = 'btn-remove'; bOk.style.color = 'var(--success)'; bOk.textContent = '✓'; bOk.title = 'Salvar';
+  var bX = document.createElement('button'); bX.type = 'button'; bX.className = 'btn-remove'; bX.textContent = '×'; bX.title = 'Cancelar';
+  while (container.firstChild) container.removeChild(container.firstChild);
+  container.appendChild(inp); container.appendChild(bOk); container.appendChild(bX);
+  inp.focus(); inp.select();
+  async function salvar() {
+    var novo = inp.value.trim();
+    if (!novo || novo === obj.nome) { _recarregarCat(); return; }
+    try { var payload = Object.assign({ nome: novo }, extra); var r = await Op.callApi(acao, payload); if (r && r.erro) throw new Error(r.erro); Op.toast('Renomeado para "' + novo + '"', 'sucesso'); _recarregarCat(); }
+    catch (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); }
+  }
+  bOk.addEventListener('click', salvar); bX.addEventListener('click', _recarregarCat);
+  inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); salvar(); } else if (e.key === 'Escape') _recarregarCat(); });
+}
+
+async function carregarLista(cat) {
+  var ul = document.getElementById('listaItens');
+  while (ul.firstChild) ul.removeChild(ul.firstChild);
+  var loading = document.createElement('li');
+  loading.style.cssText = 'justify-content:center;color:var(--muted);font-style:italic';
+  loading.textContent = 'Carregando…';
+  ul.appendChild(loading);
+
+  // Aba especial: Categorias de despesa (hierárquico Categoria → Subcategoria)
+  if (cat === 'categorias_despesa') { await renderCategoriasDespesa(ul); return; }
+
+  // Rota especial: operadoras — CRUD com nome/senha/consultora/admin
+  if (cat === 'operadoras') {
+    try {
+      var res = await Op.callApi('adminListarOperadores', {});
+      var ops = (res && res.operadores) || [];
+      while (ul.firstChild) ul.removeChild(ul.firstChild);
+      if (ops.length === 0) {
+        var li = document.createElement('li');
+        li.style.cssText = 'justify-content:center;color:var(--muted);font-style:italic';
+        li.textContent = 'Nenhuma operadora cadastrada — adicione abaixo';
+        ul.appendChild(li);
+        return;
+      }
+      ops.forEach(function (o) {
+        var li = document.createElement('li');
+        var span = document.createElement('span');
+        var nome = document.createElement('strong');
+        nome.textContent = o.nome;
+        span.appendChild(nome);
+        var detalhes = [];
+        // Admin novo = TODAS as 12 permissões marcadas. Compat: respeita o.admin legado.
+        var permsLista = [];
+        if (Array.isArray(o.permissoes)) permsLista = o.permissoes;
+        else if (typeof o.permissoes === 'string' && o.permissoes.trim()) {
+          permsLista = o.permissoes.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+        } else if (o.admin) {
+          permsLista = TODAS_AS_CHAVES.slice();
+        }
+        if (permsLista.length === TODAS_AS_CHAVES.length) detalhes.push('Gestão (todos os acessos)');
+        else detalhes.push(permsLista.length + ' acesso' + (permsLista.length === 1 ? '' : 's'));
+        if (o.consultora) detalhes.push('Consultora: ' + o.consultora);
+        if (detalhes.length) span.appendChild(document.createTextNode(' · ' + detalhes.join(' · ')));
+        li.appendChild(span);
+
+        var acoes = document.createElement('div');
+        acoes.style.cssText = 'display:flex;gap:6px';
+        // Editar
+        var bEd = document.createElement('button');
+        bEd.type = 'button'; bEd.title = 'Editar';
+        bEd.style.cssText = 'background:transparent;border:1px solid var(--gold);color:var(--gold);border-radius:6px;padding:4px 10px;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer';
+        bEd.textContent = 'Editar';
+        bEd.addEventListener('click', function () { entrarEdicaoOperador(o); });
+        acoes.appendChild(bEd);
+        // Remover (a menos que seja a própria conta logada, evitar auto-exclusão)
+        var meNome = (Op.getOperadorAtual() && Op.getOperadorAtual().nome) || '';
+        if (String(o.nome).trim().toLowerCase() !== String(meNome).trim().toLowerCase()) {
+          var bR = document.createElement('button');
+          bR.type = 'button'; bR.title = 'Remover';
+          bR.style.cssText = 'background:transparent;border:1px solid var(--danger);color:var(--danger);border-radius:6px;padding:4px 10px;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer';
+          bR.textContent = 'Remover';
+          bR.addEventListener('click', async function () {
+            if (!(await Op.confirmar({ titulo: 'Remover operadora', mensagem: 'Remover a operadora "' + o.nome + '"?', textoConfirmar: 'Remover', perigo: true }))) return;
+            var r = await Op.callApi('adminRemoverOperador', { nome: o.nome });
+            if (r && r.ok) { Op.toast('Operadora removida', 'sucesso'); carregarLista('operadoras'); }
+            else Op.toast('Erro: ' + (r && r.erro || 'falha'), 'erro');
+          });
+          acoes.appendChild(bR);
+        }
+        li.appendChild(acoes);
+        ul.appendChild(li);
+      });
+      return;
+    } catch (e) {
+      while (ul.firstChild) ul.removeChild(ul.firstChild);
+      var errLi = document.createElement('li');
+      errLi.style.color = 'var(--danger)';
+      errLi.textContent = 'Erro ao carregar: ' + (e.message || e);
+      ul.appendChild(errLi);
+      return;
+    }
+  }
+
+  // Rota especial: emails_agenda usa estrutura {nome, email} + edição
+  if (cat === 'emails_agenda') {
+    try {
+      var res = await Op.callApi('listarEmailsAgenda', {});
+      var emails = (res && res.emails) || [];
+      while (ul.firstChild) ul.removeChild(ul.firstChild);
+      if (emails.length === 0) {
+        var li = document.createElement('li');
+        li.style.cssText = 'justify-content:center;color:var(--muted);font-style:italic';
+        li.textContent = 'Sem emails cadastrados — adicione abaixo';
+        ul.appendChild(li);
+        return;
+      }
+      EMAILS_ORIG = emails.slice();  // guarda snapshot pra detectar mudanças no Salvar
+      emails.forEach(function (e, idx) {
+        var li = document.createElement('li');
+        if (MODO_EDIT_EMAILS) {
+          // Modo edição: inputs inline pra nome e email
+          var inpNome = document.createElement('input');
+          inpNome.type = 'text';
+          inpNome.value = e.nome || '';
+          inpNome.placeholder = 'Nome';
+          inpNome.dataset.idx = idx;
+          inpNome.dataset.campo = 'nome';
+          inpNome.style.cssText = 'flex:1;min-width:120px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px;margin-right:8px';
+          var inpEmail = document.createElement('input');
+          inpEmail.type = 'email';
+          inpEmail.value = e.email;
+          inpEmail.placeholder = 'email@exemplo.com';
+          inpEmail.dataset.idx = idx;
+          inpEmail.dataset.campo = 'email';
+          inpEmail.style.cssText = 'flex:1.5;min-width:180px;padding:6px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px';
+          li.style.gap = '8px';
+          li.appendChild(inpNome);
+          li.appendChild(inpEmail);
+        } else {
+          // Modo padrão: leitura + botão remover
+          var span = document.createElement('span');
+          var nome = document.createElement('strong');
+          nome.textContent = e.nome || '(sem nome)';
+          span.appendChild(nome);
+          span.appendChild(document.createTextNode(' — ' + e.email));
+          var bDel = document.createElement('button');
+          bDel.type = 'button';
+          bDel.className = 'btn-remove';
+          bDel.title = 'Remover';
+          bDel.textContent = '×';
+          bDel.addEventListener('click', async function () {
+            if (!(await Op.confirmar({ titulo: 'Remover e-mail', mensagem: 'Remover ' + (e.nome ? e.nome + ' (' + e.email + ')' : e.email) + '?', textoConfirmar: 'Remover', perigo: true }))) return;
+            try {
+              await Op.callApi('removerEmailAgenda', { email: e.email });
+              Op.toast('Removido: ' + e.email, 'sucesso');
+              carregarLista(cat);
+            } catch (err) { Op.toast('Erro: ' + err.message, 'erro'); }
+          });
+          li.appendChild(span);
+          li.appendChild(bDel);
+        }
+        ul.appendChild(li);
+      });
+    } catch (err) {
+      while (ul.firstChild) ul.removeChild(ul.firstChild);
+      var liErr = document.createElement('li');
+      liErr.style.cssText = 'justify-content:center;color:#e74c3c;font-style:italic';
+      liErr.textContent = 'Erro: ' + err.message;
+      ul.appendChild(liErr);
+    }
+    return;
+  }
+
+  // Fluxo padrão: busca direto (traz protegidos, valores e tamanhos)
+  Op.invalidarCacheDropdown(cat);
+  var resp = await Op.callApi('listarCatalogo', { tipo: cat });
+  var itens = (resp && resp.itens) || [];
+  var protegidos = (resp && resp.protegidos) || [];
+  var valores = (resp && resp.valores) || {};
+  var numeracoes = (resp && resp.numeracoes) || {};
+  var ehProdutos = cat === 'produtos';
+  var normp = function (s) { return String(s || '').trim().toLowerCase(); };
+  var protegido = function (nome) { return protegidos.some(function (p) { return normp(p) === normp(nome); }); };
+  while (ul.firstChild) ul.removeChild(ul.firstChild);
+  if (itens.length === 0) {
+    var li0 = document.createElement('li');
+    li0.style.cssText = 'justify-content:center;color:var(--muted);font-style:italic';
+    li0.textContent = 'Sem itens cadastrados — adicione abaixo';
+    ul.appendChild(li0);
+    return;
+  }
+  itens.forEach(function (item) {
+    var li = document.createElement('li');
+    var span = document.createElement('span');
+    span.textContent = item;
+    if (ehProdutos) {  // mostra preço e tamanhos ao lado do produto
+      var extra = document.createElement('small');
+      extra.style.cssText = 'color:var(--muted);margin-left:8px;font-size:12px';
+      var vv = Number(valores[item]) || 0;
+      var tt = (numeracoes[item] || []).join(', ');
+      extra.textContent = (vv > 0 ? ('R$ ' + vv.toFixed(2)) : 'sem preço') + (tt ? ' · ' + tt : '');
+      span.appendChild(extra);
+    }
+    var acoes = document.createElement('span');
+    acoes.style.cssText = 'display:inline-flex;gap:6px;align-items:center';
+
+    if (protegido(item)) {
+      var lock = document.createElement('small');
+      lock.style.cssText = 'color:var(--muted);font-size:11px;font-style:italic';
+      lock.textContent = '🔒 usado pelo sistema';
+      acoes.appendChild(lock);
+    } else {
+      // Lápis: renomear (produtos = editar preço+tamanhos)
+      var bEd = document.createElement('button');
+      bEd.type = 'button'; bEd.className = 'btn-remove'; bEd.title = ehProdutos ? 'Editar' : 'Renomear';
+      bEd.style.color = 'var(--gold)'; bEd.textContent = '✎';
+      bEd.addEventListener('click', function () {
+        if (ehProdutos) editarProdutoInline(li, item, valores[item], numeracoes[item]);
+        else renomearItemInline(li, cat, item, span);
+      });
+      acoes.appendChild(bEd);
+      // ×: excluir
+      var bDel = document.createElement('button');
+      bDel.type = 'button'; bDel.className = 'btn-remove'; bDel.title = 'Remover'; bDel.textContent = '×';
+      bDel.addEventListener('click', async function () {
+        if (!(await Op.confirmar({ titulo: 'Remover item', mensagem: 'Remover "' + item + '"?', textoConfirmar: 'Remover', perigo: true }))) return;
+        try {
+          var r = await Op.callApi('catalogoRemoverItem', { tipo: cat, item: item });
+          if (r && r.erro) throw new Error(r.erro);
+          Op.toast('Removido: ' + item, 'sucesso');
+          Op.invalidarCacheDropdown(cat);
+          carregarLista(cat);
+        } catch (err) { Op.toast('Erro: ' + err.message, 'erro'); }
+      });
+      acoes.appendChild(bDel);
+    }
+    li.appendChild(span);
+    li.appendChild(acoes);
+    ul.appendChild(li);
+  });
+}
+
+// ─── Email Agenda: adicionar (form de baixo) ──────────────────────────
+function cancelarEdicaoEmail() {
+  document.getElementById('emailNomeInput').value = '';
+  document.getElementById('emailEmailInput').value = '';
+}
+document.getElementById('btnCancelarEmailEdit').addEventListener('click', cancelarEdicaoEmail);
+document.getElementById('btnSalvarEmail').addEventListener('click', async function () {
+  var nome = document.getElementById('emailNomeInput').value.trim();
+  var email = document.getElementById('emailEmailInput').value.trim().toLowerCase();
+  if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    Op.toast('Email inválido', 'erro');
+    return;
+  }
+  try {
+    await Op.callApi('salvarEmailAgenda', { nome: nome, email: email });
+    Op.toast('Adicionado: ' + email, 'sucesso');
+    cancelarEdicaoEmail();
+    carregarLista('emails_agenda');
+  } catch (err) { Op.toast('Erro: ' + err.message, 'erro'); }
+});
+
+// ─── Modo edição em bloco (lápis único no topo) ───────────────────────
+var MODO_EDIT_EMAILS = false;
+var EMAILS_ORIG = [];  // snapshot pra detectar mudanças
+function entrarModoEditEmails() {
+  MODO_EDIT_EMAILS = true;
+  document.getElementById('btnToggleEditEmails').style.display = 'none';
+  document.getElementById('btnSalvarEditEmails').style.display = '';
+  document.getElementById('btnCancelarEditEmails').style.display = '';
+  document.getElementById('modalAddEmail').style.display = 'none';  // esconde adicionar enquanto edita
+  carregarLista('emails_agenda');
+}
+function sairModoEditEmails() {
+  MODO_EDIT_EMAILS = false;
+  document.getElementById('btnToggleEditEmails').style.display = '';
+  document.getElementById('btnSalvarEditEmails').style.display = 'none';
+  document.getElementById('btnCancelarEditEmails').style.display = 'none';
+  document.getElementById('modalAddEmail').style.display = 'flex';
+}
+document.getElementById('btnToggleEditEmails').addEventListener('click', entrarModoEditEmails);
+document.getElementById('btnCancelarEditEmails').addEventListener('click', function () {
+  sairModoEditEmails();
+  carregarLista('emails_agenda');  // descarta as edições não salvas
+});
+document.getElementById('btnSalvarEditEmails').addEventListener('click', async function () {
+  // Coleta o estado atual dos inputs por índice
+  var ul = document.getElementById('listaItens');
+  var inputs = ul.querySelectorAll('input[data-idx]');
+  var atualizados = {};
+  inputs.forEach(function (inp) {
+    var idx = inp.dataset.idx;
+    if (!atualizados[idx]) atualizados[idx] = {};
+    atualizados[idx][inp.dataset.campo] = inp.value.trim();
+  });
+  // Detecta mudanças vs snapshot e aplica upserts
+  var btn = this; btn.disabled = true; btn.textContent = 'Salvando…';
+  var alterados = 0, erros = [];
+  try {
+    for (var idx in atualizados) {
+      var atual = atualizados[idx];
+      var orig = EMAILS_ORIG[idx];
+      if (!orig) continue;
+      var emailNovo = (atual.email || '').toLowerCase();
+      var nomeNovo = atual.nome || '';
+      var emailOrig = (orig.email || '').toLowerCase();
+      var nomeOrig = orig.nome || '';
+      if (emailNovo === emailOrig && nomeNovo === nomeOrig) continue;  // sem mudança
+      if (!emailNovo || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(emailNovo)) {
+        erros.push('Email inválido na linha ' + (Number(idx) + 1));
+        continue;
+      }
+      try {
+        // Se o email mudou, remove a linha antiga primeiro
+        if (emailNovo !== emailOrig) {
+          await Op.callApi('removerEmailAgenda', { email: emailOrig });
+        }
+        await Op.callApi('salvarEmailAgenda', { nome: nomeNovo, email: emailNovo });
+        alterados++;
+      } catch (e) {
+        erros.push((orig.email || '') + ': ' + e.message);
+      }
+    }
+    if (erros.length) Op.toast(erros.join(' | '), 'erro');
+    if (alterados > 0) Op.toast(alterados + ' email(s) atualizado(s)', 'sucesso');
+    if (alterados === 0 && erros.length === 0) Op.toast('Nada pra salvar', 'aviso');
+    sairModoEditEmails();
+    carregarLista('emails_agenda');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Salvar alterações';
+  }
+});
+
+document.getElementById('btnAddItem').addEventListener('click', async function () {
+  var input = document.getElementById('novoItem');
+  var val = input.value.trim();
+  if (!val) return;
+  try {
+    if (catAtual === 'categorias_despesa') {
+      var rc = await Op.callApi('cadastrarCategoriaDespesa', { nome: val });
+      if (rc && rc.erro) throw new Error(rc.erro);
+      Op.toast('Categoria adicionada: ' + val, 'sucesso');
+      input.value = '';
+      Op.invalidarCatalogoDespesas();
+      carregarLista('categorias_despesa');
+      return;
+    }
+    await Op.callApi('catalogoAdicionarItem', { tipo: catAtual, item: val });
+    Op.toast('Adicionado: ' + val, 'sucesso');
+    input.value = '';
+    Op.invalidarCacheDropdown(catAtual);
+    carregarLista(catAtual);
+  } catch (err) { Op.toast('Erro: ' + err.message, 'erro'); }
+});
+
+// Auto-login se já tem sessão.
+// Mostra o painel IMEDIATAMENTE com dados do cache (UX rápida — sem tela em branco)
+// e em SEGUIDO revalida com o backend pra pegar dados frescos da planilha
+// (novo urlGestao, troca de consultora, promoção a admin, etc.) sem precisar relogar.
+(async function init() {
+  var s = Op.getOperadorAtual();
+  if (!s.hash || !s.nome) return;
+
+  // 1. Render rápido com o que tem em cache (inclui consultora e permissoes,
+  //    pra que mostrarApp decida admin pela regra correta — sem dropar campos).
+  mostrarApp({
+    nome: s.nome,
+    hash: s.hash,
+    admin: s.admin === true,
+    consultora: s.consultora || '',
+    urlGestao: s.urlGestao || '',
+    permissoes: s.permissoes || null,
+  });
+
+  // SaaS (ADR 0015): a pessoa e as permissões vêm do login e do perfil do sistema;
+  // não há mais lista de operadoras para revalidar aqui.
+})();
+
+// ───────────────────────────────────────────────────────────────────────
+// OPERADORAS — CRUD (só admin enxerga a aba)
+// ───────────────────────────────────────────────────────────────────────
+
+// (CHAVES_PERMISSOES / CHAVES_PRINCIPAIS / TODAS_AS_CHAVES agora são definidas
+//  lá em cima, antes de mostrarApp, pra o render de cache calcular admin certo.)
+
+// Mostra/esconde a sub-linha (reloginho) conforme o card-pai está marcado.
+function _toggleSub(grid, paiKey, mostrar) {
+  var sub = grid.querySelector('.op-perm-sub[data-pai="' + paiKey + '"]');
+  if (!sub) return;
+  sub.style.display = mostrar ? '' : 'none';
+  if (!mostrar) {
+    var si = sub.querySelector('input');
+    if (si) si.checked = false;
+  }
+}
+
+function renderPermissoesGrid() {
+  var el = document.getElementById('opPermissoesGrid');
+  if (!el || el.dataset.renderizado === '1') return;
+  el.innerHTML = CHAVES_PERMISSOES.map(function (p) {
+    var html = '<div class="op-perm-item">' +
+      '<label class="op-perm-row">' +
+        '<input type="checkbox" class="op-perm" disabled' +
+          ' data-permissao="' + p.chave + '"' +
+          (p.sub ? ' data-pai-de="' + p.sub.chave + '"' : '') + '>' +
+        '<span>' + p.label + '</span>' +
+      '</label>';
+    if (p.sub) {
+      html += '<label class="op-perm-row op-perm-sub" data-pai="' + p.chave + '" style="display:none">' +
+        '<input type="checkbox" class="op-perm" disabled data-permissao="' + p.sub.chave + '">' +
+        '<span>' + p.sub.label + '</span>' +
+      '</label>';
+    }
+    return html + '</div>';
+  }).join('');
+  el.dataset.renderizado = '1';
+  // Quando o card-pai muda, revela/esconde o reloginho embaixo dele.
+  el.addEventListener('change', function (e) {
+    var cb = e.target;
+    if (!cb.classList || !cb.classList.contains('op-perm')) return;
+    if (cb.dataset.paiDe) _toggleSub(el, cb.dataset.permissao, cb.checked);
+  });
+}
+// Renderiza assim que o DOM carregar
+renderPermissoesGrid();
+
+function _setPermissoes(lista) {
+  // lista = array de chaves OU string separada por vírgula
+  var set = {};
+  if (Array.isArray(lista)) {
+    lista.forEach(function (k) { set[k] = true; });
+  } else if (typeof lista === 'string') {
+    lista.split(',').forEach(function (k) { if (k.trim()) set[k.trim()] = true; });
+  }
+  var grid = document.getElementById('opPermissoesGrid');
+  document.querySelectorAll('.op-perm').forEach(function (cb) {
+    cb.checked = !!set[cb.dataset.permissao];
+  });
+  // Mostra o reloginho quando o card-pai está marcado.
+  CHAVES_PERMISSOES.forEach(function (p) {
+    if (p.sub && grid) _toggleSub(grid, p.chave, !!set[p.chave]);
+  });
+}
+function _getPermissoes() {
+  var out = [];
+  document.querySelectorAll('.op-perm').forEach(function (cb) {
+    if (cb.checked) out.push(cb.dataset.permissao);
+  });
+  return out;
+}
+
+document.getElementById('btnMarcarTudo').addEventListener('click', function () {
+  var grid = document.getElementById('opPermissoesGrid');
+  // Revela todas as sub-linhas antes de marcar, pra "marcar tudo" pegar o reloginho.
+  CHAVES_PERMISSOES.forEach(function (p) { if (p.sub && grid) _toggleSub(grid, p.chave, true); });
+  document.querySelectorAll('.op-perm').forEach(function (cb) { cb.checked = true; });
+  if (typeof _atualizarContadorOps === 'function') _atualizarContadorOps();
+  if (typeof _atualizarResumoHeaderLive === 'function') _atualizarResumoHeaderLive();
+  if (typeof _atualizarVisibilidadeGestaoPicker === 'function') _atualizarVisibilidadeGestaoPicker();
+});
+document.getElementById('btnDesmarcarTudo').addEventListener('click', function () {
+  var grid = document.getElementById('opPermissoesGrid');
+  document.querySelectorAll('.op-perm').forEach(function (cb) { cb.checked = false; });
+  CHAVES_PERMISSOES.forEach(function (p) { if (p.sub && grid) _toggleSub(grid, p.chave, false); });
+  if (typeof _atualizarContadorOps === 'function') _atualizarContadorOps();
+  if (typeof _atualizarResumoHeaderLive === 'function') _atualizarResumoHeaderLive();
+  if (typeof _atualizarVisibilidadeGestaoPicker === 'function') _atualizarVisibilidadeGestaoPicker();
+});
+
+var OP_EDIT = null;  // guarda a operadora em edição (null = modo adicionar)
+
+// Lista "crua" de permissões de uma operadora (array de chaves).
+function _permsDaOperadora(op) {
+  if (!op) return [];
+  if (Array.isArray(op.permissoes)) return op.permissoes.slice();
+  if (typeof op.permissoes === 'string' && op.permissoes.trim()) {
+    return op.permissoes.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+  }
+  if (op.admin) return TODAS_AS_CHAVES.slice();
+  return [];
+}
+// Chaves de reloginho (sub), ou seja, as que não são card principal.
+var CHAVES_SUB = TODAS_AS_CHAVES.filter(function (k) { return CHAVES_PRINCIPAIS.indexOf(k) === -1; });
+// Resumo legível de uma lista de permissões (array de chaves).
+// "acesso total" só quando tem TUDO (cards + reloginhos). Com todos os cards
+// mas algum reloginho de fora, é "Gestão" (ainda é gestão, mas não tudo).
+function _resumoDePerms(perms) {
+  var cards = CHAVES_PRINCIPAIS.filter(function (k) { return perms.indexOf(k) !== -1; }).length;
+  var subs = CHAVES_SUB.filter(function (k) { return perms.indexOf(k) !== -1; }).length;
+  if (cards === 0) return 'Sem acesso';
+  if (cards === CHAVES_PRINCIPAIS.length && subs === CHAVES_SUB.length) return 'Gestão (acesso total)';
+  if (cards === CHAVES_PRINCIPAIS.length) return 'Gestão';
+  return cards + ' de ' + CHAVES_PRINCIPAIS.length + ' abas';
+}
+// Resumo a partir do objeto operadora (pra lista e subtítulo salvos).
+function _resumoAcessos(op) {
+  return _resumoDePerms(_permsDaOperadora(op));
+}
+
+// Atualiza o contador "X de 15 abas" conforme as caixas marcadas.
+function _atualizarContadorOps() {
+  var marcadas = _getPermissoes();
+  var n = CHAVES_PRINCIPAIS.filter(function (k) { return marcadas.indexOf(k) !== -1; }).length;
+  var el = document.getElementById('opsContador');
+  if (el) el.textContent = n + ' de ' + CHAVES_PRINCIPAIS.length + ' abas';
+}
+document.getElementById('opPermissoesGrid').addEventListener('change', _atualizarContadorOps);
+
+// Atualiza AO VIVO o subtítulo do detalhe (ex: deixa de ser "acesso total"
+// assim que tira um reloginho), pra bater com o que está marcado.
+function _atualizarResumoHeaderLive() {
+  var el = document.getElementById('opsDetSub');
+  if (!el) return;
+  var consult = document.getElementById('opConsultoraCheck').checked;
+  el.textContent = _resumoDePerms(_getPermissoes()) + (consult ? ' · consultora' : '');
+}
+document.getElementById('opPermissoesGrid').addEventListener('change', _atualizarResumoHeaderLive);
+document.getElementById('opConsultoraCheck').addEventListener('change', _atualizarResumoHeaderLive);
+
+// ── Painel de Gestão: escolhe QUAL painel a operadora abre no card "Gestão" ──
+function _coletarPaineisGestao() {
+  var vistos = {};
+  var paineis = [];
+  (OPS_CACHE || []).forEach(function (o) {
+    var url = String(o.urlGestao || '').trim();
+    if (!url || vistos[url] || !_urlGestaoSegura(url)) return;
+    vistos[url] = true;
+    var label = /painelcentral/i.test(url) ? 'Painel geral' : ('Painel da ' + o.nome);
+    paineis.push({ url: url, label: label });
+  });
+  return paineis;
+}
+function _comercialMarcado() {
+  var cb = document.querySelector('.op-perm[data-permissao="comercial"]');
+  return !!(cb && cb.checked);
+}
+function _urlGestaoSelecionada() {
+  var r = document.querySelector('input[name="opsGestao"]:checked');
+  return r ? r.value : '';
+}
+function _atualizarVisibilidadeGestaoPicker() {
+  document.getElementById('opsGestaoPicker').style.display = _comercialMarcado() ? '' : 'none';
+}
+function _escHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function _renderGestaoPicker(selectedUrl) {
+  selectedUrl = String(selectedUrl || '').trim();
+  var lista = document.getElementById('opsGestaoLista');
+  var paineis = _coletarPaineisGestao();
+  // Se a URL atual não casar com nenhum painel conhecido, mostra como "Painel atual".
+  if (selectedUrl && !paineis.some(function (p) { return p.url === selectedUrl; })) {
+    paineis.unshift({ url: selectedUrl, label: 'Painel atual' });
+  }
+  if (!paineis.length) {
+    lista.innerHTML = '<div class="ops-gestao-vazio">Nenhum painel de gestão cadastrado ainda. Informe o endereço abaixo.</div>';
+  } else {
+    lista.innerHTML = paineis.map(function (p) {
+      var checked = p.url === selectedUrl ? ' checked' : '';
+      return '<label class="ops-gestao-opt">' +
+        '<input type="radio" name="opsGestao" value="' + _escHtml(p.url) + '"' + checked + '>' +
+        '<span>' + _escHtml(p.label) + '<small>' + _escHtml(p.url) + '</small></span>' +
+      '</label>';
+    }).join('');
+  }
+  document.getElementById('opsGestaoUrl').value = '';
+  _atualizarVisibilidadeGestaoPicker();
+}
+// Marcar/desmarcar "Gestão (link)" mostra/esconde o seletor de painel.
+document.getElementById('opPermissoesGrid').addEventListener('change', function (e) {
+  if (e.target && e.target.getAttribute && e.target.getAttribute('data-permissao') === 'comercial') {
+    _atualizarVisibilidadeGestaoPicker();
+  }
+});
+
+function _mostrarEditorOps(mostrar) {
+  document.getElementById('opsEditor').style.display = mostrar ? '' : 'none';
+  document.getElementById('opsVazio').style.display = mostrar ? 'none' : '';
+}
+function _setCabecalhoOps(nome, sub) {
+  document.getElementById('opsDetAva').textContent = (nome || '?').charAt(0).toUpperCase();
+  document.getElementById('opsDetNome').textContent = nome || 'Nova operadora';
+  document.getElementById('opsDetSub').textContent = sub;
+}
+
+// Modo "nova operadora" (form vazio).
+function novaOperadora() {
+  OP_EDIT = null;
+  _marcarPessoaSelecionada(null);
+  document.getElementById('opNomeInput').value = '';
+  document.getElementById('opSenhaInput').value = '';
+  document.getElementById('opSenhaInput').placeholder = 'Senha (mín. 4 caracteres)';
+  document.getElementById('opConsultoraCheck').checked = true;
+  _setPermissoes([]);
+  _atualizarContadorOps();
+  _renderGestaoPicker('');
+  _setCabecalhoOps('', 'Preencha os dados e marque os acessos');
+  document.getElementById('btnSalvarOperador').textContent = 'Criar operadora';
+  document.getElementById('btnExcluirOperador').style.display = 'none';
+  document.getElementById('btnCancelarOperador').style.display = '';
+  _mostrarEditorOps(true);
+  document.getElementById('opNomeInput').focus();
+}
+
+// Cancelar edição: volta pro estado vazio (nada selecionado).
+function cancelarEdicaoOperador() {
+  OP_EDIT = null;
+  _marcarPessoaSelecionada(null);
+  _mostrarEditorOps(false);
+}
+
+// Edita uma operadora existente (preenche o detalhe).
+function entrarEdicaoOperador(op) {
+  OP_EDIT = op;
+  document.getElementById('opNomeInput').value = op.nome || '';
+  document.getElementById('opSenhaInput').value = '';
+  document.getElementById('opSenhaInput').placeholder = 'Nova senha (deixe vazio pra manter)';
+  document.getElementById('opConsultoraCheck').checked = !!(op.consultora && String(op.consultora).trim());
+  _setPermissoes(_permsDaOperadora(op));
+  _atualizarContadorOps();
+  _renderGestaoPicker(op.urlGestao || '');
+  var sub = _resumoAcessos(op) + (op.consultora ? ' · consultora' : '');
+  _setCabecalhoOps(op.nome, sub);
+  document.getElementById('btnSalvarOperador').textContent = 'Salvar alterações';
+  document.getElementById('btnCancelarOperador').style.display = '';
+  // SaaS: tirar alguém é na Equipe.
+  document.getElementById('btnExcluirOperador').style.display = 'none';
+  _mostrarEditorOps(true);
+}
+
+function _ehPropriaConta(op) {
+  var me = (Op.getOperadorAtual() && Op.getOperadorAtual().nome) || '';
+  return String(op.nome || '').trim().toLowerCase() === String(me).trim().toLowerCase();
+}
+
+// ── Rail de pessoas (mestre) ──
+var OPS_CACHE = [];
+function _marcarPessoaSelecionada(nome) {
+  document.querySelectorAll('.ops-pessoa').forEach(function (li) {
+    li.classList.toggle('sel', !!nome && li.dataset.nome === nome);
+  });
+}
+function selecionarPessoa(op) {
+  _marcarPessoaSelecionada(op.nome);
+  entrarEdicaoOperador(op);
+}
+
+async function renderPessoasOps(selecionarNome) {
+  var ul = document.getElementById('opsListaPessoas');
+  ul.innerHTML = '<li style="list-style:none;color:var(--muted);font-style:italic;padding:10px 12px">Carregando…</li>';
+  var ops;
+  try {
+    var res = await Op.callApi('adminListarOperadores', {});
+    ops = (res && res.operadores) || [];
+  } catch (e) {
+    ul.innerHTML = '<li style="list-style:none;color:var(--danger);padding:10px 12px">Erro ao carregar: ' + (e.message || e) + '</li>';
+    return;
+  }
+  OPS_CACHE = ops;
+  ul.innerHTML = '';
+  if (!ops.length) {
+    ul.innerHTML = '<li style="list-style:none;color:var(--muted);font-style:italic;padding:10px 12px">Nenhuma operadora ainda. Clique em "+ Nova operadora".</li>';
+    return;
+  }
+  ops.forEach(function (o) {
+    var li = document.createElement('li');
+    li.className = 'ops-pessoa';
+    li.dataset.nome = o.nome;
+    var ava = document.createElement('div');
+    ava.className = 'ops-ava';
+    ava.textContent = (o.nome || '?').charAt(0).toUpperCase();
+    var info = document.createElement('div');
+    info.className = 'ops-pessoa-info';
+    var nm = document.createElement('div');
+    nm.className = 'ops-pessoa-nome';
+    nm.textContent = o.nome;
+    var meta = document.createElement('div');
+    meta.className = 'ops-pessoa-meta';
+    meta.textContent = _resumoAcessos(o) + (o.consultora ? ' · consultora' : '');
+    info.appendChild(nm); info.appendChild(meta);
+    li.appendChild(ava); li.appendChild(info);
+    li.addEventListener('click', function () { selecionarPessoa(o); });
+    ul.appendChild(li);
+  });
+  // Reseleciona quem acabou de ser salvo/editado, se ainda existir.
+  if (selecionarNome) {
+    var alvo = ops.filter(function (o) { return o.nome === selecionarNome; })[0];
+    if (alvo) { selecionarPessoa(alvo); return; }
+  }
+  _mostrarEditorOps(false);
+}
+
+function abrirTelaOperadoras() {
+  document.getElementById('modalEngrenagem').classList.remove('show');
+  document.getElementById('telaOperadoras').classList.add('show');
+  _mostrarEditorOps(false);
+  renderPessoasOps();
+}
+function fecharTelaOperadoras() {
+  document.getElementById('telaOperadoras').classList.remove('show');
+}
+
+document.getElementById('btnFecharTelaOps').addEventListener('click', fecharTelaOperadoras);
+// SaaS: pessoa nova entra pela Equipe do sistema; a aba some para quem não vê a Equipe.
+(function () {
+  var equipe = (window.OP_CONTEXTO || {}).equipeUrl;
+  var tab = document.querySelector('.modal-tab[data-cat="operadoras"]');
+  if (!equipe) { if (tab) tab.style.display = 'none'; document.getElementById('btnNovaOperadora').style.display = 'none'; return; }
+  document.getElementById('opsLinkEquipe').href = equipe;
+  document.getElementById('btnNovaOperadora').addEventListener('click', function () { location.href = equipe; });
+})();
+document.getElementById('btnCancelarOperador').addEventListener('click', cancelarEdicaoOperador);
+
+// Olho: mostra/esconde a senha digitada.
+document.getElementById('btnVerSenhaOp').addEventListener('click', function () {
+  var inp = document.getElementById('opSenhaInput');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+});
+
+document.getElementById('btnExcluirOperador').addEventListener('click', async function () {
+  if (!OP_EDIT) return;
+  var nome = OP_EDIT.nome;
+  if (!(await Op.confirmar({ titulo: 'Excluir operadora', mensagem: 'Remover "' + nome + '"? Ela perde o acesso ao painel.', textoConfirmar: 'Excluir', perigo: true }))) return;
+  try {
+    var r = await Op.callApi('adminRemoverOperador', { nome: nome });
+    if (r && r.ok) {
+      Op.toast('Operadora removida', 'sucesso');
+      cancelarEdicaoOperador();
+      renderPessoasOps();
+    } else { throw new Error(r && r.erro || 'falha'); }
+  } catch (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); }
+});
+
+document.getElementById('btnSalvarOperador').addEventListener('click', async function () {
+  // SaaS: grava só "é consultora" e o painel de Gestão; o resto é da Equipe e de Perfis.
+  if (!OP_EDIT) return;
+  var ehConsultora = document.getElementById('opConsultoraCheck').checked;
+  var payload = { id: OP_EDIT.id, consultora: ehConsultora ? OP_EDIT.nome : '' };
+  if (_comercialMarcado()) {
+    var outro = document.getElementById('opsGestaoUrl').value.trim();
+    if (outro && !_urlGestaoSegura(outro)) { Op.toast('Link de Gestão inválido (use um https de clinicapinhabel.com.br)', 'erro'); return; }
+    var urlG = outro || _urlGestaoSelecionada();
+    if (urlG) payload.urlGestao = urlG;
+  }
+
+  var btn = this; btn.disabled = true;
+  try {
+    var r = await Op.callApi('adminUpsertOperador', payload);
+    if (r && r.ok) {
+      Op.toast('Alterações salvas', 'sucesso');
+      renderPessoasOps(OP_EDIT.nome);
+    } else {
+      throw new Error(r && r.erro || 'falha');
+    }
+  } catch (e) {
+    Op.toast('Erro: ' + (e.message || e), 'erro');
+  } finally {
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

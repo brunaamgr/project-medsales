@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+%%CABECALHO%%
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="%%COR%%">
+<title>Laboratório · %%MARCA_CURTA%%</title>
+<link rel="stylesheet" href="shared/fonts.css?v=1">
+<link rel="stylesheet" href="shared/form-style.css?v=9">
+<script src="shared/operacao.js?v=126"></script>
+<script src="shared/searchable-select.js?v=7"></script>
+<script src="shared/edit-modal.js?v=3"></script>
+<link rel="stylesheet" href="shared/date-picker.css?v=1">
+<script src="shared/date-picker.js?v=3"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <a href="index.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title">
+    <strong>Exame Laboratório</strong>
+    <small>Laboratório</small>
+  </div>
+  <div class="topbar-op">Logada: <strong id="opNome">—</strong></div>
+  <a href="form-historico-laboratorio.html" class="topbar-historico" title="Histórico — ver e editar exames anteriores" aria-label="Histórico">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+      <polyline points="3 3 3 8 8 8"/>
+      <polyline points="12 7 12 12 15 14"/>
+    </svg>
+  </a>
+</header>
+
+<style>
+  .topbar-historico{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid var(--card-border);border-radius:50%;text-decoration:none;color:var(--muted);transition:all .15s;margin-left:8px}
+  .topbar-historico:hover{border-color:var(--gold);color:var(--gold);background:var(--card-bg)}
+  .topbar-historico svg{display:block}
+</style>
+
+<div class="container">
+  <div class="acesso-bloqueado" id="acessoBloqueado" style="display:none">
+    <h2>Acesso restrito</h2>
+    <p>Você precisa entrar pelo <a href="index.html">painel principal</a> primeiro.</p>
+  </div>
+
+  <div id="formWrap">
+    <h2>Registrar exame</h2>
+    <p class="lead">Citologia, captura híbrida, biópsia, cultura vaginal e demais exames laboratoriais.</p>
+
+    <div class="card">
+      <form id="formLab">
+        <div class="field">
+          <label for="paciente">Paciente *</label>
+          <input type="text" id="paciente" autocomplete="off" required placeholder="Comece a digitar o nome…">
+          <input type="hidden" id="pacienteSel">
+          <div class="paciente-badge" id="badgePaciente">
+            <span class="tick"></span><span id="badgeText"></span>
+            <button type="button" class="clear" id="clearPaciente" title="Limpar">×</button>
+          </div>
+          <button type="button" class="btn-novo-paciente" id="btnNovoPaciente">
+            <span class="plus"></span><span>Cadastrar como nova paciente</span>
+          </button>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="local">Local *</label>
+            <select id="local" required></select>
+            <div class="hint">Onde o exame foi feito. Edite a lista pela engrenagem.</div>
+          </div>
+          <div class="field">
+            <label for="exame">Exame *</label>
+            <select id="exame" required></select>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="tipoAtendimento">Tipo de atendimento</label>
+            <select id="tipoAtendimento"></select>
+          </div>
+          <div class="field">
+            <label for="situacao">Situação</label>
+            <select id="situacao">
+              <option value="Emitido">Emitido</option>
+              <option value="A emitir">A emitir</option>
+              <option value="Em andamento">Em andamento</option>
+              <option value="Cancelado">Cancelado</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="dataEntrega">Data da coleta *</label>
+            <input type="date" id="dataEntrega" required>
+            <div class="hint">Quando o material foi coletado.</div>
+          </div>
+          <div class="field">
+            <label for="dataRetirada">Data da emissão</label>
+            <input type="date" id="dataRetirada">
+            <div class="hint">Quando o laboratório emitiu o resultado. Pode ficar em branco.</div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn btn-secondary" onclick="location.href='index.html'">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSalvar">Registrar exame</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="sucesso-tela" id="sucessoTela">
+    <div class="sucesso-icon"></div>
+    <div class="sucesso-titulo">Exame registrado</div>
+    <div class="sucesso-sub"><strong id="sucessoTxt" style="color:var(--white)">—</strong></div>
+    <div class="sucesso-actions">
+      <button class="btn btn-secondary" onclick="resetar()" style="max-width:240px">+ Novo exame</button>
+      <button class="btn btn-primary" onclick="location.href='index.html'" style="max-width:240px">Voltar ao menu</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalCadastro">
+  <div class="modal">
+    <h3>Cadastrar nova paciente</h3>
+    <p class="modal-sub">Esse nome ainda não está na base.</p>
+    <div class="field"><label>Nome completo</label><input type="text" id="novoPacienteNome"></div>
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" id="btnCancelarCadastro">Cancelar</button>
+      <button type="button" class="btn btn-primary" id="btnConfirmarCadastro">Cadastrar e usar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+
+var op = Op.getOperadorAtual();
+if (!op.hash || !op.nome) {
+  document.getElementById('acessoBloqueado').style.display = 'block';
+  document.getElementById('formWrap').style.display = 'none';
+} else {
+  document.getElementById('opNome').textContent = op.nome;
+  Op.gateAcesso('exames');
+}
+
+document.getElementById('dataEntrega').value = Op.hoje();
+Op.popularSelect(document.getElementById('local'), 'locais_laboratorio', { placeholder: '— selecionar local —' });
+Op.popularSelect(document.getElementById('exame'), 'laboratorios', { placeholder: '— selecionar —' });
+Op.popularSelect(document.getElementById('tipoAtendimento'), 'tipo_atendimento', { placeholder: '—', preSelected: 'Particular' });
+
+var inputPaciente = document.getElementById('paciente');
+var hiddenPaciente = document.getElementById('pacienteSel');
+var badge = document.getElementById('badgePaciente');
+var badgeText = document.getElementById('badgeText');
+var btnNovo = document.getElementById('btnNovoPaciente');
+
+var ac = Op.setupPacienteAutocomplete({
+  input: inputPaciente, hidden: hiddenPaciente,
+  onPick: function (p) {
+    var nome = typeof p === 'string' ? p : p.nome;
+    badgeText.textContent = nome; badge.classList.add('show'); btnNovo.classList.remove('show');
+  },
+  onNotFound: function () { btnNovo.classList.add('show'); },
+});
+inputPaciente.addEventListener('input', function () {
+  if (!inputPaciente.value.trim()) { btnNovo.classList.remove('show'); badge.classList.remove('show'); }
+});
+document.getElementById('clearPaciente').addEventListener('click', function () {
+  inputPaciente.value = ''; hiddenPaciente.value = '';
+  badge.classList.remove('show'); btnNovo.classList.remove('show'); inputPaciente.focus();
+});
+btnNovo.addEventListener('click', function () {
+  document.getElementById('novoPacienteNome').value = inputPaciente.value.trim();
+  document.getElementById('modalCadastro').classList.add('show');
+});
+document.getElementById('btnCancelarCadastro').addEventListener('click', function () {
+  document.getElementById('modalCadastro').classList.remove('show');
+});
+document.getElementById('btnConfirmarCadastro').addEventListener('click', async function () {
+  var nome = document.getElementById('novoPacienteNome').value.trim();
+  if (!nome || nome.length < 3) { Op.toast('Nome muito curto', 'erro'); return; }
+  var btn = this; btn.disabled = true; btn.textContent = 'Cadastrando…';
+  try {
+    var res = await Op.callApi('cadastrarPaciente', { nome: nome });
+    if (res && res.ok) {
+      ac.refresh();
+      inputPaciente.value = nome; hiddenPaciente.value = nome;
+      // Grava P#### recém-gerado pra vínculos subsequentes (fix #2)
+      hiddenPaciente.dataset.id = res.id || '';
+      badgeText.textContent = nome + (res.ja_existia ? ' (já cadastrada)' : ' (recém-cadastrada)');
+      badge.classList.add('show'); btnNovo.classList.remove('show');
+      document.getElementById('modalCadastro').classList.remove('show');
+      Op.toast('Paciente cadastrada', 'sucesso');
+    } else throw new Error(res.erro || 'falha');
+  } catch (err) { Op.toast('Erro: ' + err.message, 'erro'); }
+  finally { btn.disabled = false; btn.textContent = 'Cadastrar e usar'; }
+});
+
+document.getElementById('formLab').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  if (!hiddenPaciente.value) { Op.toast('Selecione uma paciente', 'erro'); inputPaciente.focus(); return; }
+  var local = document.getElementById('local').value;
+  if (!local) { Op.toast('Selecione o local', 'erro'); return; }
+  var dados = {
+    nome: hiddenPaciente.value,
+    idPaciente: hiddenPaciente.dataset.id || '',
+    dataEntrega: document.getElementById('dataEntrega').value,
+    dataRetirada: document.getElementById('dataRetirada').value,
+    local: local,
+    exame: document.getElementById('exame').value,
+    tipoAtendimento: document.getElementById('tipoAtendimento').value,
+    situacao: document.getElementById('situacao').value,
+  };
+  if (!dados.exame) { Op.toast('Escolha o exame', 'erro'); return; }
+  var btn = document.getElementById('btnSalvar');
+  btn.disabled = true; btn.textContent = 'Salvando…';
+  try {
+    var res = await Op.callApi('laboratorio', dados);
+    if (res && res.ok) {
+      document.getElementById('sucessoTxt').textContent =
+        dados.nome + ' · ' + dados.exame + ' · ' + dados.local;
+      document.getElementById('formWrap').style.display = 'none';
+      document.getElementById('sucessoTela').classList.add('show');
+      if (res.simulado) Op.toast('Registrado em modo offline', 'aviso');
+    } else throw new Error(res.erro || 'falha');
+  } catch (err) {
+    Op.toast('Erro: ' + err.message, 'erro');
+    btn.disabled = false; btn.textContent = 'Registrar exame';
+  }
+});
+
+function resetar() {
+  document.getElementById('formLab').reset();
+  inputPaciente.value = ''; hiddenPaciente.value = '';
+  badge.classList.remove('show'); btnNovo.classList.remove('show');
+  document.getElementById('dataEntrega').value = Op.hoje();
+  document.getElementById('dataRetirada').value = '';
+  Op.popularSelect(document.getElementById('local'), 'locais_laboratorio', { placeholder: '— selecionar local —' });
+  Op.popularSelect(document.getElementById('exame'), 'laboratorios', { placeholder: '— selecionar —' });
+  Op.popularSelect(document.getElementById('tipoAtendimento'), 'tipo_atendimento', { placeholder: '—', preSelected: 'Particular' });
+  document.getElementById('sucessoTela').classList.remove('show');
+  document.getElementById('formWrap').style.display = 'block';
+  var btn = document.getElementById('btnSalvar');
+  btn.disabled = false; btn.textContent = 'Registrar exame';
+  inputPaciente.focus();
+}
+</script>
+</body>
+</html>

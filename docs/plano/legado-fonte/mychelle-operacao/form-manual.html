@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#9b514c">
+<title>Manual Operacional · Dra. Mychelle</title>
+<link rel="stylesheet" href="shared/fonts.css?v=1">
+<link rel="stylesheet" href="shared/form-style.css?v=9">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="shared/operacao.js?v=126"></script>
+<script src="shared/searchable-select.js?v=7"></script>
+<style>
+  .manual-wrap{max-width:1180px;margin:0 auto;padding:32px 24px 80px;display:grid;grid-template-columns:240px 1fr;gap:40px}
+  @media(max-width:880px){.manual-wrap{grid-template-columns:1fr;gap:24px}}
+
+  /* TOC lateral */
+  .manual-toc{position:sticky;top:90px;align-self:start;background:#fff;border:1px solid var(--card-border);border-radius:14px;padding:18px;max-height:calc(100vh - 120px);overflow-y:auto}
+  .manual-toc h3{font-family:var(--serif);font-size:16px;color:var(--gold);font-weight:600;margin:0 0 12px;letter-spacing:.005em}
+  .manual-toc ul{list-style:none;padding:0;margin:0}
+  .manual-toc li{margin-bottom:2px}
+  .manual-toc a{display:block;padding:7px 10px;font-size:13px;color:var(--text);text-decoration:none;border-radius:6px;border-left:2px solid transparent;transition:all .12s}
+  .manual-toc a:hover{background:var(--card-bg);color:var(--gold);border-left-color:var(--gold-light)}
+  .manual-toc a.is-current{background:var(--card-bg);color:var(--gold);border-left-color:var(--gold);font-weight:600}
+  @media(max-width:880px){.manual-toc{position:static;max-height:none}}
+
+  /* Conteúdo */
+  .manual-body{max-width:780px}
+  .manual-hero{margin-bottom:40px}
+  .manual-hero h1{font-family:var(--serif);font-size:38px;color:var(--white);font-weight:600;margin:0 0 8px;letter-spacing:-.005em}
+  .manual-hero p{font-size:15px;color:var(--text);line-height:1.55;margin:0}
+
+  .manual-section{scroll-margin-top:84px;padding:28px 0;border-top:1px solid var(--card-border)}
+  .manual-section:first-of-type{border-top:0}
+  .manual-section h2{font-family:var(--serif);font-size:26px;color:var(--white);font-weight:600;margin:0 0 6px;letter-spacing:.005em}
+  .manual-section .secao-sub{font-size:12px;color:var(--gold);text-transform:uppercase;letter-spacing:.14em;font-weight:600;margin-bottom:14px}
+  .manual-section p{font-size:14px;color:var(--text);line-height:1.65;margin:0 0 14px}
+  .manual-section ul,.manual-section ol{padding-left:20px;margin:0 0 16px;color:var(--text);font-size:14px;line-height:1.65}
+  .manual-section li{margin-bottom:8px}
+  .manual-section strong{color:var(--white)}
+  .manual-section code,.kbd{background:var(--card-bg);color:var(--gold);padding:2px 7px;border-radius:5px;font-family:'JetBrains Mono', Menlo, monospace;font-size:12px}
+
+  .callout{background:var(--card-bg);border-left:3px solid var(--gold);border-radius:8px;padding:14px 18px;margin:18px 0;font-size:13px;color:var(--text);line-height:1.55}
+  .callout strong{color:var(--gold)}
+  .callout.warn{background:rgba(243,156,18,.07);border-left-color:var(--warning)}
+  .callout.warn strong{color:var(--warning)}
+  .callout.tip{background:rgba(46,204,113,.06);border-left-color:var(--success)}
+  .callout.tip strong{color:var(--success)}
+
+  .steps{counter-reset:step;list-style:none;padding:0;margin:14px 0}
+  /* numera só os filhos DIRETOS do .steps — sub-itens em <ul> aninhado NÃO recebem número */
+  .steps > li{counter-increment:step;padding:10px 0 10px 44px;position:relative;font-size:14px;color:var(--text);line-height:1.55}
+  .steps > li::before{content:counter(step);position:absolute;left:0;top:8px;width:28px;height:28px;background:var(--gold);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;font-family:'Inter', sans-serif}
+  .steps ul{margin:8px 0 0 0;padding-left:20px;list-style:disc}
+  .steps ul li{padding:4px 0;font-size:14px;color:var(--text);line-height:1.55}
+
+  .quick-link{display:inline-block;margin-top:8px;padding:7px 14px;background:transparent;border:1px solid var(--gold-light);color:var(--gold);border-radius:8px;font-size:12px;font-weight:600;text-decoration:none;letter-spacing:.04em;transition:all .15s}
+  .quick-link:hover{background:var(--gold);color:#fff}
+
+  .placeholder-img{background:linear-gradient(135deg,var(--card-bg),rgba(155,81,76,.03));border:1px dashed var(--card-border);border-radius:10px;padding:30px;text-align:center;color:var(--muted);font-size:12px;margin:14px 0}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a href="index.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title">
+    <strong>Manual Operacional</strong>
+    <small>Guia passo a passo do painel</small>
+  </div>
+  <div class="topbar-op">Logada: <strong id="opNome">—</strong></div>
+</header>
+
+<div class="manual-wrap">
+  <!-- TOC lateral -->
+  <nav class="manual-toc" aria-label="Índice">
+    <h3>Índice</h3>
+    <ul>
+      <li><a href="#inicio">Visão geral</a></li>
+      <li><a href="#login">Login e sessão</a></li>
+      <li><a href="#agendamento">Agendamento</a></li>
+      <li><a href="#fechamento">Fechamento</a></li>
+      <li><a href="#orcamento">Novo Orçamento</a></li>
+      <li><a href="#orcamentos-abertos">Orçamentos em Aberto</a></li>
+      <li><a href="#agenda">Agenda</a></li>
+      <li><a href="#laboratorio">Exame Laboratório</a></li>
+      <li><a href="#entradas">Entradas</a></li>
+      <li><a href="#saidas">Saídas</a></li>
+      <li><a href="#historicos">Históricos (editar/excluir)</a></li>
+      <li><a href="#cadastro-paciente">Cadastrar paciente</a></li>
+      <li><a href="#engrenagem">Configurações (engrenagem)</a></li>
+      <li><a href="#duvidas">Dúvidas frequentes</a></li>
+    </ul>
+  </nav>
+
+  <main class="manual-body">
+
+    <div class="acesso-bloqueado" id="acessoBloqueado" style="display:none">
+      <h2>Acesso restrito</h2>
+      <p>Você precisa entrar pelo <a href="index.html">painel principal</a> primeiro.</p>
+    </div>
+
+    <div id="formWrap">
+
+      <div class="manual-hero">
+        <h1>Manual Operacional</h1>
+      </div>
+
+      <section class="manual-section" id="inicio">
+        <div class="secao-sub">Antes de começar</div>
+        <h2>Visão geral</h2>
+        <p>O painel da Dra. Mychelle gerencia 4 grandes áreas:</p>
+        <ul>
+          <li><strong>Atendimento:</strong> Agendar consultas e procedimentos</li>
+          <li><strong>Vendas:</strong> Fechar serviços, registrar orçamentos pendentes</li>
+          <li><strong>Operação:</strong> Agenda do dia, controle de exames</li>
+          <li><strong>Financeiro:</strong> Entradas (recebimentos) e saídas (despesas)</li>
+        </ul>
+        <p>Tudo que você lança aqui é gravado <strong>na planilha da clínica em tempo real</strong>.</p>
+        <p>O painel é só uma maneira mais bonita e segura de preencher.</p>
+        <div class="callout">
+          <strong>Regra de ouro:</strong> sempre use o painel pra gravar.
+          <br><br>
+          Editar direto na planilha pode quebrar fórmulas e causar inconsistência.
+        </div>
+      </section>
+
+      <section class="manual-section" id="login">
+        <div class="secao-sub">Acesso ao painel</div>
+        <h2>Login e sessão</h2>
+        <p>Cada operadora tem uma senha própria, cadastrada na planilha (aba "Operadores" em Cadastro).</p>
+        <p>O painel registra quem fez cada ação na aba de Auditoria.</p>
+        <ol class="steps">
+          <li>Abra <code>operacao.mychelleamaral.com.br</code> (ou o link que receber)</li>
+          <li>Digite sua senha e clique <strong>Entrar</strong></li>
+          <li>O nome aparece no canto superior direito. Confirma que é você</li>
+          <li>Pra trocar de operadora, clica em <strong>Sair</strong></li>
+        </ol>
+        <div class="callout warn">
+          <strong>Atenção:</strong> Sua senha é pessoal. Nunca compartilhe.
+          <br><br>
+          Toda ação fica registrada em seu nome.
+        </div>
+      </section>
+
+      <section class="manual-section" id="agendamento">
+        <div class="secao-sub">Atendimento · Agendamento</div>
+        <h2>Como agendar uma consulta</h2>
+        <p>Tela <strong>Agendamento</strong> serve pra registrar quando a paciente marcar consulta.</p>
+        <p>Vai pra aba <code>Agendamentos</code> da planilha Operacional.</p>
+        <ol class="steps">
+          <li>Clica em <strong>Agendamento</strong> no menu</li>
+          <li>Digita o nome da paciente. Se ela já existe, escolhe na lista. Se for nova, clica em <strong>Cadastrar como nova paciente</strong></li>
+          <li>Preenche: data do agendamento (default hoje), data da consulta, tipo de consulta</li>
+          <li>Escolhe tipo de atendimento (Particular ou Convênio)</li>
+          <li>Marca se há reserva de pagamento e nota fiscal</li>
+          <li>Clica <strong>Agendar consulta</strong></li>
+        </ol>
+        <div class="callout tip">
+          <strong>Dica:</strong> Os 6 tipos de consulta cobrem todos os cenários.
+          <br><br>
+          Consulta Clínica, Check-Up Ginecológico, Cortesia, Procedimento, Acompanhamento e Protocolo.
+        </div>
+        <a class="quick-link" href="form-nova-consulta.html">Abrir Agendamento →</a>
+      </section>
+
+      <section class="manual-section" id="fechamento">
+        <div class="secao-sub">Vendas · Fechamento direto</div>
+        <h2>Quando a paciente fecha na hora</h2>
+        <p>Use a tela <strong>Fechamento</strong> quando a paciente decide fechar o serviço <em>na clínica mesmo</em>, sem precisar pensar.</p>
+        <p>Cria registro nas abas de Fechamento (Acompanhamento, Protocolo, Procedimento ou Cirurgia) automaticamente conforme a categoria.</p>
+        <ol class="steps">
+          <li>Seleciona a paciente</li>
+          <li>Escolhe a <strong>Categoria</strong>: Acompanhamento, Protocolo, Procedimento ou Cirurgia</li>
+          <li>O campo <strong>Tipo de Serviço</strong> carrega automaticamente os subtipos da categoria escolhida</li>
+          <li>Pra Acompanhamento e Protocolo: preenche tempo previsto em meses</li>
+          <li>Data de fechamento, valor (R$) e status (Fechado por default)</li>
+          <li>Clica <strong>Salvar fechamento</strong></li>
+        </ol>
+        <a class="quick-link" href="form-fechar.html">Abrir Fechamento →</a>
+      </section>
+
+      <section class="manual-section" id="orcamento">
+        <div class="secao-sub">Vendas · Orçamento</div>
+        <h2>Quando a paciente vai pensar</h2>
+        <p>Use <strong>Novo Orçamento</strong> quando a paciente recebe o orçamento mas precisa decidir depois.</p>
+        <p>Vai pra aba <code>Orçamentos</code> com status "Negociação em aberto". Fica no funil até ela decidir.</p>
+        <ol class="steps">
+          <li>Seleciona a paciente</li>
+          <li>Escolhe Categoria e Tipo de Serviço (cascade igual ao Fechamento)</li>
+          <li>Data do orçamento, valor</li>
+          <li>Status fica como <strong>Negociação em aberto</strong> (default)</li>
+          <li>Clica <strong>Registrar orçamento</strong></li>
+        </ol>
+        <a class="quick-link" href="form-orcamento.html">Abrir Novo Orçamento →</a>
+      </section>
+
+      <section class="manual-section" id="orcamentos-abertos">
+        <div class="secao-sub">Vendas · Acompanhamento</div>
+        <h2>Quando a paciente decide depois</h2>
+        <p>Tela <strong>Orçamentos em Aberto</strong> mostra TODOS os orçamentos com status "Negociação em aberto".</p>
+        <p>Quando a paciente retorna, você marca aqui.</p>
+        <ol class="steps">
+          <li>Abra <strong>Orçamentos em Aberto</strong></li>
+          <li>Use o filtro de período pra ver orçamentos recentes (ex: "Últimos 30 dias")</li>
+          <li>Busque pelo nome da paciente ou tipo de serviço</li>
+          <li>Na linha do orçamento, clique:
+            <ul>
+              <li><strong>✓ Fechar:</strong> vira venda. Cria automaticamente registro na aba Fechamento correspondente</li>
+              <li><strong>✗ Perdido:</strong> paciente desistiu. Só atualiza status (não vira venda)</li>
+            </ul>
+          </li>
+        </ol>
+        <div class="callout">
+          <strong>Por que importa:</strong> Acompanhar orçamentos pendentes é o que te mostra quanto dinheiro está "no ar".
+          <br><br>
+          Cada negociação aberta = potencial de venda.
+        </div>
+        <a class="quick-link" href="form-orcamentos-abertos.html">Abrir Orçamentos em Aberto →</a>
+      </section>
+
+      <section class="manual-section" id="agenda">
+        <div class="secao-sub">Operação · Visão do dia</div>
+        <h2>Agenda: consultas e procedimentos</h2>
+        <p>A agenda vive dentro do <strong>Painel Central</strong> — troca o modo pra "Agenda" no cabeçalho.</p>
+        <p>Cada aba (Consultas, Acompanhamentos, Protocolos, Cirurgias, Procedimentos, Exames) mostra o que está marcado no período.</p>
+        <p>Use o filtro de período (Hoje, Próximos 7 dias, Mês…) pra ver o que importa agora.</p>
+        <p>Quem está marcado pra hoje aparece com destaque <span class="kbd">Hoje</span>.</p>
+        <ol class="steps">
+          <li>Abre <strong>Painel Central</strong> e troca o modo pra "Agenda"</li>
+          <li>Escolhe a aba (Consultas, Acompanhamentos…)</li>
+          <li>Aplica filtro de período</li>
+          <li>Pra editar status (ex: marcar "Confirmada", "Faltou", "Realizado"), clica no ícone de lápis ao lado da linha</li>
+        </ol>
+        <a class="quick-link" href="form-dashboard.html">Abrir Painel Central →</a>
+      </section>
+
+      <section class="manual-section" id="laboratorio">
+        <div class="secao-sub">Operação · Exames</div>
+        <h2>Registrar envio de exame</h2>
+        <p>Tela <strong>Exame Laboratório</strong> registra cada exame enviado pra laboratório externo (Lavoisier, Bronstein, etc).</p>
+        <ol class="steps">
+          <li>Seleciona a paciente</li>
+          <li>Escolhe o <strong>Local</strong> e o <strong>Exame</strong> (ambas listas vêm dos catálogos)</li>
+          <li>Tipo de atendimento (Particular / Convênio)</li>
+          <li>Situação (Emitido / A emitir / Em andamento / Cancelado)</li>
+          <li>Data da coleta (quando o material foi coletado) e data da emissão (quando o laboratório emitiu o resultado). Pode deixar em branco</li>
+          <li>Clica <strong>Registrar exame</strong></li>
+        </ol>
+        <div class="callout tip">
+          <strong>Histórico:</strong> No topo da tela, clica no ícone do relógio pra ver todos os exames já registrados.
+          <br><br>
+          Filtra por data, paciente ou local, e pode editar ou excluir.
+        </div>
+        <a class="quick-link" href="form-laboratorio.html">Abrir Exame Laboratório →</a>
+      </section>
+
+      <section class="manual-section" id="entradas">
+        <div class="secao-sub">Financeiro · Recebimentos</div>
+        <h2>Lançar recebimento (Entradas)</h2>
+        <p>Tela <strong>Entradas</strong> é onde você lança cada dinheiro que entra na clínica.</p>
+        <p>Consulta paga, procedimento, parcela.</p>
+        <ol class="steps">
+          <li>Seleciona a paciente</li>
+          <li>Data do pagamento (default hoje)</li>
+          <li>Valor pago (R$)</li>
+          <li>Forma de pagamento (Pix, Cartão, Dinheiro, Transferência, Boleto)</li>
+          <li>Se for Cartão de crédito: número de parcelas</li>
+          <li>Nota fiscal (Emitida / A emitir / Não se aplica)</li>
+          <li>Clica <strong>Registrar entrada</strong></li>
+        </ol>
+        <a class="quick-link" href="form-entradas.html">Abrir Entradas →</a>
+      </section>
+
+      <section class="manual-section" id="saidas">
+        <div class="secao-sub">Financeiro · Despesas</div>
+        <h2>Lançar despesa (Saídas)</h2>
+        <p>Tela <strong>Saídas</strong> registra TODO dinheiro que sai da clínica.</p>
+        <p>Aluguel, insumos, salários, marketing, etc.</p>
+        <ol class="steps">
+          <li>Descrição clara da despesa (ex: "Aluguel sala 3", "Cosern junho")</li>
+          <li>Data (default hoje)</li>
+          <li>Subcategoria (Aluguel, Utilidades, Insumos, Marketing, etc)</li>
+          <li>Valor</li>
+          <li>Forma de pagamento</li>
+          <li>Clica <strong>Registrar saída</strong></li>
+        </ol>
+        <a class="quick-link" href="form-saidas.html">Abrir Saídas →</a>
+      </section>
+
+      <section class="manual-section" id="historicos">
+        <div class="secao-sub">Manutenção</div>
+        <h2>Históricos: editar ou excluir lançamentos</h2>
+        <p>Errou um lançamento? Sem pânico.</p>
+        <p>Cada tela financeira ou operacional tem um <strong>ícone de relógio</strong> no canto superior direito que abre o histórico:</p>
+        <ul>
+          <li><strong>Histórico de Entradas:</strong> todos os recebimentos</li>
+          <li><strong>Histórico de Saídas:</strong> todas as despesas</li>
+          <li><strong>Histórico Laboratório:</strong> todos os exames</li>
+        </ul>
+        <p>Em cada histórico, cada linha tem 2 botões:</p>
+        <ul>
+          <li><strong>Lápis (✎):</strong> abre modal pra editar qualquer campo</li>
+          <li><strong>Lixeira (🗑):</strong> remove a linha da planilha (pede confirmação)</li>
+        </ul>
+        <div class="callout warn">
+          <strong>Cuidado:</strong> Excluir é definitivo. A linha é apagada da planilha.
+          <br><br>
+          Se for só erro de digitação, prefira EDITAR.
+        </div>
+      </section>
+
+      <section class="manual-section" id="cadastro-paciente">
+        <div class="secao-sub">Cadastros</div>
+        <h2>Cadastrar paciente nova</h2>
+        <p>O cadastro de paciente acontece <strong>direto no fluxo</strong>. Você não precisa abrir uma tela separada.</p>
+        <p>Em qualquer form que pede paciente:</p>
+        <ol class="steps">
+          <li>Digite o nome no campo "Paciente"</li>
+          <li>Se ela já existe, aparece na lista. Clica nela</li>
+          <li>Se não existe, aparece o botão <strong>+ Cadastrar como nova paciente</strong></li>
+          <li>O modal abre com o nome pré-preenchido. Confirma</li>
+          <li>Paciente é adicionada à aba <code>Pacientes</code> da planilha Cadastro com novo ID (ex: P0201)</li>
+          <li>Pronto, continua o fluxo normal</li>
+        </ol>
+        <div class="callout tip">
+          <strong>Detector de duplicatas:</strong> O sistema avisa se o nome digitado parece com algum existente.
+          <br><br>
+          Ex: "Maria Silva" vs "Maria da Silva", pra evitar cadastros duplos.
+        </div>
+      </section>
+
+      <section class="manual-section" id="engrenagem">
+        <div class="secao-sub">Configurações</div>
+        <h2>Engrenagem ⚙️: editar listas suspensas</h2>
+        <p>No menu principal, no canto superior direito, tem um botão de engrenagem.</p>
+        <p>Ele abre o painel de configurações onde você edita os <strong>dropdowns</strong> (listas suspensas) dos formulários.</p>
+        <p>Por exemplo, se chegar um exame novo ("Cultura cervical"), você abre engrenagem → tab "Exames Lab" → digita o nome → Adicionar.</p>
+        <p>Aparece automaticamente no form de Laboratório.</p>
+        <p><strong>Categorias editáveis:</strong></p>
+        <ul>
+          <li>Acompanhamentos · Protocolos · Procedimentos · Cirurgias (tipos pro form de Fechamento e Orçamento)</li>
+          <li>Tipos de consulta · Tipos de atendimento (pro Agendamento)</li>
+          <li>Exames Lab · Locais Lab (pro form de Laboratório)</li>
+          <li>Profissionais · Produtos</li>
+          <li>Formas de pagamento · Subcategorias de saída (pro Financeiro)</li>
+        </ul>
+      </section>
+
+      <section class="manual-section" id="duvidas">
+        <div class="secao-sub">FAQ</div>
+        <h2>Dúvidas frequentes</h2>
+
+        <p><strong>1. Errei o valor de uma entrada já lançada. O que faço?</strong></p>
+        <p>Abre <strong>Entradas</strong> → clica no relógio (canto superior direito) → encontra o lançamento → clica no lápis → corrige o valor → Salvar.</p>
+
+        <p><strong>2. A paciente que era para fechar protocolo desistiu. Como marcar?</strong></p>
+        <p>Abre <strong>Orçamentos em Aberto</strong> → encontra a linha dela → clica <strong>✗ Perdido</strong>. Confirma.</p>
+
+        <p><strong>3. Quero adicionar um novo tipo de procedimento.</strong></p>
+        <p>Abre engrenagem (⚙️ no menu principal) → tab "Procedimentos" → digita o nome → Adicionar.</p>
+
+        <p><strong>4. O painel ficou lento ou apresentou erro. O que fazer?</strong></p>
+        <p>Recarrega a página (Cmd+R no Mac ou F5 no Windows).</p>
+        <p>Se persistir, sai e entra de novo. Se ainda não resolver, manda print pra Bruna.</p>
+
+        <p><strong>5. Posso usar o painel pelo celular?</strong></p>
+        <p>Sim, todas as telas são responsivas. Adiciona como atalho na tela inicial pro acesso rápido.</p>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<script>
+var op = Op.getOperadorAtual();
+if (!op.hash || !op.nome) {
+  document.getElementById('acessoBloqueado').style.display = 'block';
+  document.getElementById('formWrap').style.display = 'none';
+} else {
+  document.getElementById('opNome').textContent = op.nome;
+  Op.gateAcesso('manual');
+}
+
+// TOC: highlight da seção visível usando IntersectionObserver
+(function () {
+  var links = document.querySelectorAll('.manual-toc a');
+  var byId = {};
+  links.forEach(function (a) {
+    var id = a.getAttribute('href').slice(1);
+    byId[id] = a;
+  });
+  var observer = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (e.isIntersecting) {
+        links.forEach(function (l) { l.classList.remove('is-current'); });
+        var a = byId[e.target.id];
+        if (a) a.classList.add('is-current');
+      }
+    });
+  }, { rootMargin: '-30% 0px -55% 0px', threshold: 0 });
+  document.querySelectorAll('.manual-section').forEach(function (s) { observer.observe(s); });
+})();
+</script>
+</body>
+</html>

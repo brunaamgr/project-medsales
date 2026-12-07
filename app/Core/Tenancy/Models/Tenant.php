@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string $name
  * @property string $subdomain
  * @property string $status
+ * @property array<string, mixed>|null $settings
  */
 #[Fillable(['name', 'slug', 'subdomain', 'status', 'settings'])]
 class Tenant extends Model

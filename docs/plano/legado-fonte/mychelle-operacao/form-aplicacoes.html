@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#9b514c">
+<title>Baixa de estoque · Dra. Mychelle</title>
+<link rel="stylesheet" href="shared/fonts.css?v=1">
+<link rel="stylesheet" href="shared/form-style.css?v=9">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="shared/operacao.js?v=126"></script>
+<script src="shared/searchable-select.js?v=7"></script>
+<script src="shared/edit-modal.js?v=3"></script>
+<link rel="stylesheet" href="shared/date-picker.css?v=1">
+<script src="shared/date-picker.js?v=3"></script>
+<style>
+  /* Reloginho de acesso ao Estoque, encaixado na topbar entre o título e o Logada. */
+  .btn-estoque{display:inline-flex;align-items:center;gap:8px;background:var(--card-bg);color:var(--gold);text-decoration:none;padding:8px 14px;border-radius:999px;border:1px solid var(--gold);font-size:12px;font-weight:600;letter-spacing:.04em;position:relative;margin-right:14px}
+  .btn-estoque:hover{background:var(--gold);color:#fff}
+  .btn-estoque .badge{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 6px;background:#c23f3a;color:#fff;font-size:10px;font-weight:700;border-radius:999px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px #fff}
+  .btn-estoque .badge.amarelo{background:#d4a21a}
+  .btn-estoque svg{width:14px;height:14px}
+
+  /* Autocomplete universal de produto (todas as categorias misturadas). */
+  .ac-wrap{position:relative}
+  .ac-list{position:absolute;left:0;right:0;top:100%;background:#fff;border:1px solid var(--card-border);border-top:0;border-radius:0 0 8px 8px;max-height:280px;overflow:auto;z-index:30;display:none;box-shadow:0 10px 20px rgba(0,0,0,.05)}
+  .ac-list.show{display:block}
+  .ac-item{padding:9px 14px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--card-border);display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .ac-item:hover,.ac-item.focused{background:var(--card-bg);color:var(--gold)}
+  .ac-item .nome{font-weight:600}
+  .ac-item .meta{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .ac-empty{padding:16px;text-align:center;color:var(--muted);font-style:italic;font-size:13px}
+  .badge-prod{display:none;align-items:center;gap:8px;background:var(--card-bg);color:var(--gold);padding:8px 12px;border-radius:8px;font-size:12px;margin-top:6px;flex-wrap:wrap}
+  .badge-prod.show{display:inline-flex}
+  .badge-prod .cat{text-transform:uppercase;letter-spacing:.06em;font-size:10px;background:var(--gold);color:#fff;padding:2px 8px;border-radius:999px}
+  .badge-prod .clear{background:transparent;border:0;color:var(--muted);cursor:pointer;font-size:16px;padding:0;line-height:1;margin-left:auto}
+
+  .fifo-info{background:var(--card-bg);border-radius:8px;padding:10px 14px;margin-top:-4px;margin-bottom:16px;font-size:12px;color:var(--text)}
+  .fifo-info strong{color:var(--gold)}
+  .fifo-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0}
+  .fifo-row + .fifo-row{border-top:1px dashed var(--card-border)}
+
+  .row-2{display:grid;grid-template-columns:1fr 160px;gap:12px}
+  @media (max-width: 640px){.row-2{grid-template-columns:1fr}}
+
+  .sucesso-tela{display:none;background:#fff;border-radius:12px;padding:40px;text-align:center;border:1px solid var(--card-border);margin-top:16px}
+  .sucesso-tela.show{display:block}
+  .sucesso-tela h2{font-family:var(--serif);color:var(--gold);font-size:28px;margin:0 0 6px}
+  .sucesso-tela p{color:var(--muted);font-size:14px;margin:0 0 20px;line-height:1.5}
+  .sucesso-tela p strong{color:var(--text)}
+  .sucesso-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a href="index.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title">
+    <strong>Baixa de estoque</strong>
+    <small>Registro de saída (insumo, injetável, produto)</small>
+  </div>
+  <a href="form-estoque.html" class="btn-estoque" id="btnEstoque" title="Controle de lotes e movimentações">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+    Estoque
+    <span class="badge" id="badgeEstoque" hidden></span>
+  </a>
+  <div class="topbar-op">Logada: <strong id="opNome">·</strong></div>
+</header>
+
+<div class="container">
+  <div class="acesso-bloqueado" id="acessoBloqueado" style="display:none">
+    <h2>Acesso restrito</h2>
+    <p>Você precisa entrar pelo <a href="index.html">painel principal</a> primeiro.</p>
+  </div>
+
+  <div id="formWrap">
+    <h2>Registrar baixa</h2>
+    <p class="lead">Digite o produto (busca em todo o estoque: insumo, injetável ou produto). A baixa é feita no lote que vence primeiro (FIFO).</p>
+
+    <div class="card">
+      <form id="formAplicacao" autocomplete="off">
+      <div class="field ac-wrap">
+        <label for="produtoBusca">Produto *</label>
+        <input type="text" id="produtoBusca" placeholder="Digite pra buscar em todo o estoque..." required>
+        <input type="hidden" id="produtoSel">
+        <input type="hidden" id="produtoCat">
+        <div class="ac-list" id="acList"></div>
+        <div class="badge-prod" id="badgeProd">
+          <span class="cat" id="badgeProdCat"></span>
+          <span id="badgeProdNome"></span>
+          <span id="badgeProdSaldo" style="color:var(--muted)"></span>
+          <button type="button" class="clear" id="btnClearProd" title="Trocar produto">×</button>
+        </div>
+      </div>
+
+      <div class="fifo-info" id="fifoInfo" style="display:none"></div>
+
+      <div class="row2">
+        <div class="field">
+          <label for="quantidade">Quantidade *</label>
+          <input type="number" id="quantidade" required min="1" step="1" value="1">
+        </div>
+        <div class="field">
+          <label for="dataAplic">Data</label>
+          <input type="date" id="dataAplic">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="observacao">Observação</label>
+        <input type="text" id="observacao" placeholder="Motivo da baixa, lote específico, nota fiscal, etc. (opcional)">
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-secondary" onclick="location.href='index.html'">Cancelar</button>
+        <button type="submit" class="btn btn-primary" id="btnSalvar">Registrar baixa</button>
+      </div>
+    </form>
+    </div><!-- card -->
+
+    <div class="sucesso-tela" id="sucessoTela">
+      <h2>Baixa registrada</h2>
+      <p id="sucessoTxt"></p>
+      <div class="sucesso-actions">
+        <button class="btn btn-secondary" onclick="resetar()">+ Nova baixa</button>
+        <a class="btn btn-primary" href="index.html">Voltar ao menu</a>
+      </div>
+    </div>
+  </div><!-- formWrap -->
+</div><!-- container -->
+
+<script>
+var op = Op.getOperadorAtual();
+if (!op.hash || !op.nome) {
+  document.getElementById('acessoBloqueado').style.display = 'block';
+  document.getElementById('formWrap').style.display = 'none';
+} else {
+  document.getElementById('opNome').textContent = op.nome;
+}
+document.getElementById('dataAplic').value = Op.hoje();
+
+var SALDO = [];       // todos os itens da view, uma linha por produto+lote
+var CATALOGO = [];    // catálogo ativo
+var PRODUTOS_INDEX = []; // consolidado: 1 linha por produto com soma de saldo, categoria, unidade
+
+async function carregarEstoque() {
+  try {
+    var [saldo, cat] = await Promise.all([
+      Op.callApi('listarSaldoEstoque', {}).then(function (r) { return (r && r.itens) || []; }),
+      Op.callApi('listarCatalogoEstoque', {}).then(function (r) { return (r && r.itens) || []; }),
+    ]);
+    SALDO = saldo;
+    CATALOGO = cat;
+    // Agrupa saldos por produto (nome lowercase) somando todos os lotes.
+    var porProduto = {};
+    saldo.forEach(function (s) {
+      if (s.qtdAtual <= 0) return;
+      var k = String(s.produto || '').toLowerCase().trim();
+      if (!k) return;
+      if (!porProduto[k]) {
+        porProduto[k] = { nome: s.produto, categoria: s.categoria, unidade: s.unidade || 'un', total: 0 };
+      }
+      porProduto[k].total += s.qtdAtual;
+    });
+    PRODUTOS_INDEX = Object.values(porProduto).sort(function (a, b) {
+      return String(a.nome).localeCompare(String(b.nome));
+    });
+    atualizarBadgeEstoque();
+  } catch (e) {
+    Op.toast('Erro ao carregar estoque: ' + e.message, 'erro');
+  }
+}
+
+// ─── Autocomplete universal de produto ────────────────────────────────────
+var inputProd = document.getElementById('produtoBusca');
+var hiddenProd = document.getElementById('produtoSel');
+var hiddenCat = document.getElementById('produtoCat');
+var badgeProd = document.getElementById('badgeProd');
+var badgeProdCat = document.getElementById('badgeProdCat');
+var badgeProdNome = document.getElementById('badgeProdNome');
+var badgeProdSaldo = document.getElementById('badgeProdSaldo');
+var acList = document.getElementById('acList');
+var acFocused = -1;
+
+function _normalizar(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+}
+
+function _labelCategoria(c) {
+  if (c === 'produto') return 'Produto';
+  if (c === 'insumo') return 'Insumo';
+  if (c === 'injetavel') return 'Injetável';
+  return c || '';
+}
+
+function renderAcList(query) {
+  acList.innerHTML = '';
+  var q = _normalizar(query);
+  var lista = q
+    ? PRODUTOS_INDEX.filter(function (p) { return _normalizar(p.nome).indexOf(q) >= 0; })
+    : PRODUTOS_INDEX.slice();
+  if (!lista.length) {
+    var e = document.createElement('div'); e.className = 'ac-empty';
+    e.textContent = PRODUTOS_INDEX.length === 0
+      ? 'Nenhum produto com saldo. Cadastre e lance entrada em Estoque.'
+      : 'Nada encontrado.';
+    acList.appendChild(e);
+  } else {
+    lista.slice(0, 50).forEach(function (p, i) {
+      var item = document.createElement('div');
+      item.className = 'ac-item' + (i === acFocused ? ' focused' : '');
+      var left = document.createElement('span');
+      var nome = document.createElement('span'); nome.className = 'nome'; nome.textContent = p.nome;
+      left.appendChild(nome);
+      var right = document.createElement('span'); right.className = 'meta';
+      right.textContent = _labelCategoria(p.categoria) + ' · saldo ' + p.total + ' ' + (p.unidade || 'un');
+      item.appendChild(left); item.appendChild(right);
+      item.addEventListener('mousedown', function (e) {
+        e.preventDefault(); // evita blur do input antes do click
+        pickProduto(p);
+      });
+      acList.appendChild(item);
+    });
+  }
+  acList.classList.add('show');
+}
+
+function pickProduto(p) {
+  hiddenProd.value = p.nome;
+  hiddenCat.value = p.categoria;
+  inputProd.value = p.nome;
+  badgeProdCat.textContent = _labelCategoria(p.categoria);
+  badgeProdNome.textContent = p.nome;
+  badgeProdSaldo.textContent = 'saldo ' + p.total + ' ' + (p.unidade || 'un');
+  badgeProd.classList.add('show');
+  inputProd.style.display = 'none';
+  acList.classList.remove('show');
+  atualizarFifo();
+}
+
+inputProd.addEventListener('input', function (e) {
+  acFocused = -1;
+  renderAcList(e.target.value);
+});
+inputProd.addEventListener('focus', function (e) { renderAcList(e.target.value); });
+inputProd.addEventListener('blur', function () { setTimeout(function () { acList.classList.remove('show'); }, 150); });
+inputProd.addEventListener('keydown', function (e) {
+  var itens = acList.querySelectorAll('.ac-item');
+  if (e.key === 'ArrowDown') { e.preventDefault(); acFocused = Math.min(itens.length - 1, acFocused + 1); renderAcList(inputProd.value); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); acFocused = Math.max(-1, acFocused - 1); renderAcList(inputProd.value); }
+  else if (e.key === 'Enter' && acFocused >= 0) {
+    e.preventDefault();
+    var q = _normalizar(inputProd.value);
+    var lista = q ? PRODUTOS_INDEX.filter(function (p) { return _normalizar(p.nome).indexOf(q) >= 0; }) : PRODUTOS_INDEX.slice();
+    if (lista[acFocused]) pickProduto(lista[acFocused]);
+  }
+});
+document.getElementById('btnClearProd').addEventListener('click', function () {
+  hiddenProd.value = ''; hiddenCat.value = '';
+  inputProd.value = ''; inputProd.style.display = '';
+  badgeProd.classList.remove('show');
+  atualizarFifo();
+  inputProd.focus();
+});
+
+document.getElementById('quantidade').addEventListener('input', atualizarFifo);
+
+function atualizarFifo() {
+  var produto = hiddenProd.value;
+  var cat = hiddenCat.value;
+  var qtd = Number(document.getElementById('quantidade').value) || 0;
+  var box = document.getElementById('fifoInfo');
+  if (!produto || !qtd) { box.style.display = 'none'; return; }
+  var lotes = SALDO.filter(function (s) {
+    return s.categoria === cat && String(s.produto).toLowerCase() === produto.toLowerCase() && s.qtdAtual > 0;
+  });
+  lotes.sort(function (a, b) {
+    if (!a.validade && !b.validade) return 0;
+    if (!a.validade) return 1;
+    if (!b.validade) return -1;
+    return String(a.validade).localeCompare(String(b.validade));
+  });
+  var falta = qtd;
+  var saiDe = [];
+  for (var i = 0; i < lotes.length && falta > 0; i++) {
+    var consumir = Math.min(lotes[i].qtdAtual, falta);
+    saiDe.push({ lote: lotes[i].lote || '(sem lote)', validade: lotes[i].validade, qtd: consumir });
+    falta -= consumir;
+  }
+  box.innerHTML = '';
+  if (falta > 0) {
+    var w = document.createElement('div');
+    var total = lotes.reduce(function (s, l) { return s + l.qtdAtual; }, 0);
+    w.innerHTML = '<strong style="color:#c23f3a">Estoque insuficiente.</strong> Disponível: ' + total + '. Faltam ' + falta + ' unidade(s).';
+    box.appendChild(w);
+    box.style.display = 'block';
+    return;
+  }
+  var t = document.createElement('div');
+  t.innerHTML = '<strong>Baixa automática FIFO:</strong>';
+  box.appendChild(t);
+  saiDe.forEach(function (s) {
+    var r = document.createElement('div'); r.className = 'fifo-row';
+    var esq = document.createElement('span');
+    esq.textContent = 'Lote ' + s.lote + (s.validade ? ' (vence ' + Op.fmtData(s.validade) + ')' : '');
+    var dir = document.createElement('strong');
+    dir.textContent = '-' + s.qtd + ' un';
+    r.appendChild(esq); r.appendChild(dir);
+    box.appendChild(r);
+  });
+  box.style.display = 'block';
+}
+
+// ─── Badge do botão Estoque ────────────────────────────────────────────────
+function atualizarBadgeEstoque() {
+  var hoje = Op.hoje();
+  var _addDias = function (iso, d) { var x = new Date(iso + 'T00:00:00'); x.setDate(x.getDate() + d); return x.getFullYear() + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + String(x.getDate()).padStart(2,'0'); };
+  var lim60 = _addDias(hoje, 60);
+  var ver = 0, ama = 0;
+  SALDO.forEach(function (s) {
+    var zerado = s.qtdAtual <= 0;
+    var vencido = s.validade && s.validade <= hoje && s.qtdAtual > 0;
+    var vencendo = s.validade && s.validade > hoje && s.validade <= lim60 && s.qtdAtual > 0;
+    var baixo = s.estoqueMinimo > 0 && s.qtdAtual > 0 && s.qtdAtual < s.estoqueMinimo;
+    if (zerado || vencido) ver++;
+    else if (vencendo || baixo) ama++;
+  });
+  var b = document.getElementById('badgeEstoque');
+  var total = ver + ama;
+  if (!total) { b.hidden = true; return; }
+  b.hidden = false; b.textContent = total;
+  b.className = 'badge' + (ver > 0 ? '' : ' amarelo');
+}
+
+// ─── Submit ────────────────────────────────────────────────────────────────
+document.getElementById('formAplicacao').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  var produto = hiddenProd.value;
+  if (!produto) { Op.toast('Escolha o produto', 'erro'); inputProd.focus(); return; }
+  var qtd = Number(document.getElementById('quantidade').value);
+  if (!(qtd > 0)) { Op.toast('Quantidade inválida', 'erro'); return; }
+  var btn = document.getElementById('btnSalvar');
+  btn.disabled = true; btn.textContent = 'Registrando...';
+  try {
+    var res = await Op.callApi('aplicarInjetavel', {
+      produto: produto,
+      categoria: hiddenCat.value,
+      quantidade: qtd,
+      // paciente opcional: baixa é por produto, sem vínculo
+      data: document.getElementById('dataAplic').value,
+      observacao: document.getElementById('observacao').value.trim(),
+    });
+    if (!res || !res.ok) throw new Error((res && res.erro) || 'falha');
+    var resumo = '-' + qtd + ' un de ' + produto;
+    if (res.baixados && res.baixados.length) {
+      resumo += '. Lote(s): ' + res.baixados.map(function (b) { return (b.lote || '[sem lote]') + ' (' + b.quantidade + ')'; }).join(' + ');
+    }
+    var sucessoEl = document.getElementById('sucessoTxt');
+    sucessoEl.textContent = '';
+    var strong = document.createElement('strong');
+    strong.textContent = resumo;
+    sucessoEl.appendChild(strong);
+    document.querySelector('.card').style.display = 'none';
+    document.getElementById('sucessoTela').classList.add('show');
+    carregarEstoque();
+  } catch (err) {
+    Op.toast('Erro: ' + err.message, 'erro');
+    btn.disabled = false; btn.textContent = 'Registrar baixa';
+  }
+});
+
+function resetar() {
+  document.getElementById('formAplicacao').reset();
+  hiddenProd.value = ''; hiddenCat.value = '';
+  inputProd.value = ''; inputProd.style.display = '';
+  badgeProd.classList.remove('show');
+  document.getElementById('dataAplic').value = Op.hoje();
+  document.getElementById('quantidade').value = 1;
+  document.getElementById('fifoInfo').style.display = 'none';
+  document.querySelector('.card').style.display = 'block';
+  document.getElementById('sucessoTela').classList.remove('show');
+  var btn = document.getElementById('btnSalvar');
+  btn.disabled = false; btn.textContent = 'Registrar baixa';
+  inputProd.focus();
+}
+
+if (op.hash && op.nome) carregarEstoque();
+</script>
+</body>
+</html>

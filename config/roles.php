@@ -1,29 +1,31 @@
 <?php
 
+use App\Modules\Operacao\Pinhabel\Legado\Telas;
+
 /*
  * Papéis de sistema: escopo => permissões. É dado, não código: clientes com
  * necessidade própria ganham papel customizado (A02), nunca um if.
  */
 
-$acompanhamento = [
-    'acompanhamento.paciente.view', 'acompanhamento.paciente.create', 'acompanhamento.paciente.update',
-    'acompanhamento.diario.view', 'acompanhamento.diario.create', 'acompanhamento.exame.view',
-    'acompanhamento.exame.upload', 'acompanhamento.mensagem.view', 'acompanhamento.mensagem.send',
-    'acompanhamento.plano.view', 'acompanhamento.plano.edit',
+// Operação copiada do legado (ADR 0012): uma permissão por tela, a engrenagem e as saídas dos sócios.
+$painel = [
+    'operacao.agendamentos.view', 'operacao.orcamentos.view', 'operacao.orcamentos_abertos.view', 'operacao.exames.view',
+    'operacao.entradas.view', 'operacao.saidas.view', 'operacao.painel_central.view', 'operacao.resumo_financeiro.view',
+    'operacao.manual.view', 'operacao.estoque.view', 'operacao.estoque_lotes.view', 'operacao.configuracoes.manage',
+    'operacao.saidas_socios.view',
+    // Acompanhamento copiado (ADR 0013), módulo próprio desde o ADR 0019: uma permissão por área.
+    'acompanhamento.painel.view', 'acompanhamento.pacientes.manage', 'acompanhamento.configuracoes.manage',
+    'acompanhamento.atendimento.manage',
+    // Pré-anamnese copiada (ADR 0014), módulo próprio desde o ADR 0020: ver as respostas e editar as perguntas.
+    'preanamnese.respostas.view', 'preanamnese.editor.manage',
 ];
-
-$operacao = [
-    'operacao.agenda.view', 'operacao.agenda.create', 'operacao.agenda.update', 'operacao.agenda.cancel', 'operacao.cirurgia.view', 'operacao.cirurgia.create',
-    'operacao.cirurgia.approve', 'operacao.paciente.view', 'operacao.paciente.create', 'operacao.paciente.update',
-    'operacao.cadastro.view', 'operacao.cadastro.create', 'operacao.cadastro.update',
-    'operacao.campo.view', 'operacao.campo.create', 'operacao.campo.update', 'operacao.estoque.view', 'operacao.estoque.edit', 'operacao.contrato.view', 'operacao.contrato.manage',
+// Operação copiada da Pinhabel (ADR 0015): uma permissão por card do hub e a engrenagem.
+$painelPinhabel = [
+    ...array_keys(Telas::permissoes()),
+    'operacao.pinhabel_configuracoes.manage',
 ];
-
-$precificacao = [
-    'precificacao.tabela.view', 'precificacao.tabela.edit', 'precificacao.simulador.view',
-    'precificacao.simulador.create', 'precificacao.bonificacao.view', 'precificacao.bonificacao.edit',
-    'precificacao.proposta.view', 'precificacao.proposta.create', 'precificacao.proposta.approve',
-];
+$painelPinhabelAtendimento = ['operacao.pinhabel_agendamento.view', 'operacao.pinhabel_guia.view'];
+$painelAtendimento = ['operacao.agendamentos.view', 'operacao.orcamentos.view', 'operacao.orcamentos_abertos.view', 'operacao.exames.view', 'operacao.manual.view', 'acompanhamento.painel.view', 'acompanhamento.pacientes.manage'];
 
 $usuarios = [
     'core.usuario.view', 'core.usuario.create', 'core.usuario.update', 'core.usuario.suspend', 'core.usuario.reset_password',
@@ -37,43 +39,23 @@ return [
     // Super Adm do cliente: tudo que existir, limitado ao que foi contratado.
     'tenant_owner' => ['name' => 'Super Adm', 'level' => 90, 'grants_all_except' => ['core.tenant.manage', 'core.module.manage'], 'grants' => []],
 
-    'tenant_admin' => ['name' => 'Administração', 'level' => 80, 'grants' => ['tenant' => [
-        ...$usuarios, ...$acompanhamento, ...$operacao, 'operacao.financeiro.view', ...$precificacao,
-        'bi.dashboard.view', 'bi.relatorio.view',
+    'tenant_admin' => ['name' => 'Administração', 'level' => 80, 'grants' => ['tenant' => [...$usuarios, ...$painel, ...$painelPinhabel]]],
+
+    'manager' => ['name' => 'Gestão', 'level' => 60, 'grants' => ['tenant' => [...$painelAtendimento, 'operacao.painel_central.view', 'operacao.estoque.view', 'acompanhamento.configuracoes.manage', 'acompanhamento.atendimento.manage', 'preanamnese.respostas.view']]],
+
+    'doctor' => ['name' => 'Médico(a)', 'level' => 50, 'grants' => ['tenant' => ['operacao.agendamentos.view', 'operacao.exames.view', 'operacao.manual.view', 'acompanhamento.painel.view', 'acompanhamento.pacientes.manage', 'acompanhamento.configuracoes.manage', 'acompanhamento.atendimento.manage', 'preanamnese.respostas.view', 'preanamnese.editor.manage']]],
+
+    'nurse' => ['name' => 'Enfermagem', 'level' => 40, 'grants' => ['tenant' => ['operacao.agendamentos.view', 'operacao.exames.view', 'operacao.estoque.view', 'operacao.manual.view', 'acompanhamento.painel.view', 'preanamnese.respostas.view']]],
+
+    'reception' => ['name' => 'Recepção', 'level' => 30, 'grants' => ['tenant' => [...$painelAtendimento, ...$painelPinhabelAtendimento]]],
+
+    // Telas financeiras do painel copiado (ADR 0012); o resto entra com o módulo Financeiro.
+    'finance' => ['name' => 'Financeiro', 'level' => 30, 'grants' => ['tenant' => [
+        'operacao.entradas.view', 'operacao.saidas.view', 'operacao.painel_central.view', 'operacao.resumo_financeiro.view', 'operacao.manual.view',
     ]]],
 
-    'manager' => ['name' => 'Gestão', 'level' => 60, 'grants' => [
-        'tenant' => [...$precificacao, 'bi.dashboard.view', 'bi.relatorio.view'],
-        'unit' => ['operacao.agenda.view', 'operacao.agenda.create', 'operacao.agenda.update', 'operacao.agenda.cancel', 'operacao.paciente.view', 'operacao.paciente.create', 'acompanhamento.paciente.view'],
-    ]],
-
-    'doctor' => ['name' => 'Médico(a)', 'level' => 50, 'grants' => [
-        'unit' => ['operacao.agenda.view'],
-        'own' => [
-            ...$acompanhamento, 'operacao.agenda.create', 'operacao.agenda.update', 'operacao.agenda.cancel', 'operacao.cirurgia.view', 'operacao.cirurgia.create',
-            'operacao.cirurgia.approve', 'operacao.paciente.view', 'operacao.paciente.create', 'operacao.paciente.update',
-        ],
-    ]],
-
-    'nurse' => ['name' => 'Enfermagem', 'level' => 40, 'grants' => [
-        'unit' => [
-            'operacao.agenda.view', 'operacao.cirurgia.view', 'operacao.paciente.view',
-            'acompanhamento.paciente.view', 'acompanhamento.diario.view', 'acompanhamento.diario.create',
-            'acompanhamento.exame.view', 'acompanhamento.exame.upload',
-        ],
-    ]],
-
-    'reception' => ['name' => 'Recepção', 'level' => 30, 'grants' => [
-        'unit' => ['operacao.agenda.view', 'operacao.agenda.create', 'operacao.agenda.update', 'operacao.agenda.cancel', 'operacao.paciente.view', 'operacao.paciente.create', 'operacao.paciente.update'],
-    ]],
-
-    'finance' => ['name' => 'Financeiro', 'level' => 30, 'grants' => [
-        'tenant' => ['operacao.financeiro.view', 'operacao.financeiro.edit', 'acompanhamento.pagamento.view', 'bi.dashboard.view', 'bi.relatorio.view'],
-    ]],
-
-    'auditor' => ['name' => 'Auditoria', 'level' => 30, 'grants' => [
-        'tenant' => ['core.audit.view', 'operacao.agenda.view', 'acompanhamento.paciente.view', 'bi.dashboard.view', 'bi.relatorio.view'],
-    ]],
+    // Só leitura: o Resumo Financeiro não grava nada.
+    'auditor' => ['name' => 'Auditoria', 'level' => 30, 'grants' => ['tenant' => ['core.audit.view', 'operacao.resumo_financeiro.view']]],
 
     // Permissões do portal entram no AC02.
     'patient' => ['name' => 'Paciente', 'level' => 10, 'grants' => []],

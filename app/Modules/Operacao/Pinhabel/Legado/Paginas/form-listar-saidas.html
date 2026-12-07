@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Histórico de Saídas · Clínica Pinhabel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/form-style.css?v=3">
+<script src="shared/operacao.js?v=31"></script>
+<script src="shared/date-picker.js?v=3"></script>
+<script src="shared/searchable-select.js?v=3"></script>
+<script src="shared/catalogo-despesas.js?v=3"></script>
+<script src="shared/beneficiario-combobox.js?v=3"></script>
+<script src="shared/edit-modal.js?v=1"></script>
+<style>
+  .container{max-width:1120px}
+  .filtros{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:18px}
+  .filtros .filtro{display:flex;flex-direction:column;gap:4px}
+  .filtros .filtro label{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--gold);font-weight:600}
+  .filtros .filtro input,.filtros .filtro select{padding:9px 12px;border-radius:8px;border:1px solid var(--card-border);background:#fff;color:#1e293b;font-family:inherit;font-size:13px;min-width:140px}
+  .acoes-cell{white-space:nowrap;text-align:center}
+  .btn-acao{background:transparent;border:1px solid var(--card-border);border-radius:6px;padding:6px 9px;cursor:pointer;font-size:13px;line-height:1;margin:0 2px;transition:all .12s;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;vertical-align:middle}
+  .btn-acao svg{display:block}
+  .btn-acao:hover svg{stroke:var(--gold)}
+  .btn-acao.danger:hover svg{stroke:var(--danger)}
+  .btn-acao:hover{background:var(--card-bg);border-color:var(--gold)}
+  .btn-acao.danger:hover{border-color:var(--danger);color:var(--danger)}
+  .btn-acao.ok{color:#16a34a;font-weight:700}
+  .btn-acao.ok:hover{border-color:#16a34a;color:#16a34a;background:rgba(46,204,113,.06)}
+  .row-cancelada{opacity:.55;text-decoration:line-through}
+  .badge-cancel{display:inline-block;padding:3px 8px;border-radius:5px;font-size:11px;font-weight:700;background:rgba(231,76,60,.12);color:var(--danger)}
+  .badge-pend{display:inline-block;padding:2px 8px;border-radius:5px;font-size:10.5px;font-weight:700;background:rgba(243,156,18,.15);color:#b7791f;margin-left:6px}
+  .badge-faltam{display:inline-block;padding:2px 8px;border-radius:5px;font-size:10.5px;font-weight:700;background:rgba(243,156,18,.15);color:#b7791f;cursor:pointer;margin-top:5px}
+  .badge-faltam:hover{background:rgba(243,156,18,.25)}
+  .badge-retirada{display:inline-block;padding:2px 8px;border-radius:5px;font-size:10.5px;font-weight:700;background:rgba(139,92,246,.14);color:#7c3aed;margin-left:6px}
+
+  /* ── Cabeçalho do painel + toggle ── */
+  .painel-head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin:6px 0 20px}
+  .painel-head h1{font-family:'Cormorant Garamond','Poppins',serif;font-size:32px;font-weight:600;color:var(--gold-dark);letter-spacing:-.01em}
+  .visao-toggle{display:inline-flex;border:1px solid var(--card-border);border-radius:9px;overflow:hidden;background:#fff}
+  .visao-toggle button{border:0;background:transparent;padding:9px 16px;font-family:inherit;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;transition:all .12s}
+  .visao-toggle button.ativo{background:#1e293b;color:#fff}
+  .visao-toggle button:not(.ativo):hover{color:var(--gold)}
+  .visao-hint{font-size:11.5px;color:var(--muted);margin:-8px 0 16px;line-height:1.4}
+
+  /* ── KPIs ── */
+  .resumo{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+  @media(max-width:820px){.resumo{grid-template-columns:1fr 1fr}}
+  @media(max-width:480px){.resumo{grid-template-columns:1fr}}
+  .resumo-card{background:linear-gradient(135deg,var(--card-bg),rgba(255,255,255,.01));border:1px solid var(--card-border);border-radius:14px;padding:18px 20px;position:relative;overflow:hidden}
+  .resumo-card::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;background:var(--gold)}
+  .resumo-card.red::before{background:var(--danger)} .resumo-card.blue::before{background:var(--gold)} .resumo-card.amber::before{background:#f39c12} .resumo-card.roxo::before{background:#8b5cf6}
+  .resumo-card label{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);font-weight:700;display:block;margin-bottom:8px}
+  .resumo-card .valor{font-size:24px;font-weight:800;color:#1e293b}
+  .resumo-card.red .valor{color:var(--danger)} .resumo-card.amber .valor{color:#d97706} .resumo-card.roxo .valor{color:#7c3aed}
+
+  /* ── Seletor de Período (popover) ── */
+  .filtro-multi{position:relative}
+  .filtro-multi-btn{padding:9px 12px;border-radius:8px;border:1px solid var(--card-border);background:#fff;color:#1e293b;font-family:inherit;font-size:13px;width:100%;cursor:pointer;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:10px;transition:border-color .12s}
+  .filtro-multi-btn:hover,.filtro-multi-btn[aria-expanded="true"]{border-color:var(--gold)}
+  .filtro-multi-btn .seta{color:var(--muted);font-size:9px;flex-shrink:0;transition:transform .15s}
+  .filtro-multi-btn[aria-expanded="true"] .seta{transform:rotate(180deg)}
+  .periodo-pop{display:none;position:absolute;top:calc(100% + 6px);left:0;background:#fff;border:1px solid var(--card-border);border-radius:12px;box-shadow:0 10px 30px rgba(30,41,59,.14);z-index:60}
+  .periodo-pop.open{display:flex}
+  .periodo-presets{display:flex;flex-direction:column;padding:8px;gap:2px;border-right:1px solid var(--card-border);min-width:150px}
+  .periodo-presets button{text-align:left;background:transparent;border:0;padding:10px 14px;border-radius:8px;font-family:inherit;font-size:14px;color:#334155;cursor:pointer;white-space:nowrap;transition:background .1s}
+  .periodo-presets button:hover,.periodo-presets button.ativo{background:rgba(37,99,235,.08);color:var(--gold-dark);font-weight:600}
+  .periodo-range{display:flex;flex-direction:column;gap:10px;padding:16px;min-width:200px}
+  .periodo-range .pr-campo{display:flex;flex-direction:column;gap:4px}
+  .periodo-range .pr-campo label{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--gold);font-weight:600}
+  .periodo-range .pr-campo input{padding:9px 11px;border-radius:8px;border:1px solid var(--card-border);font-family:inherit;font-size:13px;color:#1e293b;background:#fff}
+  .periodo-aplicar{margin-top:2px;background:var(--gold);color:#fff;border:0;border-radius:8px;padding:10px 12px;font-family:inherit;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;cursor:pointer}
+  .btn-recarregar{background:transparent;border:1px solid var(--card-border);color:var(--text);border-radius:8px;padding:0 16px;height:38px;font-family:inherit;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;white-space:nowrap}
+  .btn-recarregar:hover{border-color:var(--gold);color:var(--gold)}
+
+  /* ── Linhas em card ── */
+  table.saidas{border-collapse:separate;border-spacing:0 10px;width:100%}
+  table.saidas thead th{text-transform:uppercase;font-size:11px;letter-spacing:.08em;color:var(--gold);font-weight:700;padding:0 16px 4px;text-align:left}
+  table.saidas thead th.col-valor{text-align:right} table.saidas thead th.acoes-cell{text-align:center}
+  table.saidas tbody tr{background:#fff;box-shadow:0 1px 6px rgba(30,41,59,.05)}
+  table.saidas tbody td{padding:16px;border-top:1px solid var(--card-border);border-bottom:1px solid var(--card-border);vertical-align:middle}
+  table.saidas tbody td:first-child{border-left:1px solid var(--card-border);border-radius:12px 0 0 12px}
+  table.saidas tbody td:last-child{border-right:1px solid var(--card-border);border-radius:0 12px 12px 0}
+  table.saidas tbody tr.falta-campos td:first-child{box-shadow:inset 3px 0 0 #f39c12}
+  table.saidas .col-valor{text-align:right;font-weight:800;color:var(--danger);font-size:15px;white-space:nowrap}
+  table.saidas .desc-forte{font-weight:700;color:#1e293b}
+  table.saidas .desc-sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+</style>
+<style>:root,html,body{color-scheme:light !important}select,select option{background:#fff !important;color:#1e293b !important}</style>
+  <!-- App icons / PWA (logo Clínica Pinhabel) -->
+  <link rel="icon" href="/icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pinhabel">
+</head>
+<body>
+
+<header class="topbar">
+  <a href="index.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title"><strong>Histórico de Saídas</strong><small>Financeiro · Controle de Saída</small></div>
+  <div class="topbar-op">Logado: <strong id="opNome">—</strong></div>
+</header>
+
+<div class="container">
+  <div class="acesso-bloqueado" id="acessoBloqueado" style="display:none">
+    <h2>Acesso restrito</h2><p id="acessoMsg">Você precisa entrar pelo <a href="index.html">painel principal</a> primeiro.</p>
+  </div>
+  <div id="conteudo">
+    <div class="painel-head">
+      <h1>Painel de Saídas</h1>
+      <div class="visao-toggle" role="tablist" aria-label="Visão">
+        <button type="button" id="btnCaixa" class="ativo" aria-pressed="true">Fluxo de caixa</button>
+        <button type="button" id="btnComp" aria-pressed="false">Competência</button>
+      </div>
+    </div>
+    <div class="visao-hint" id="visaoHint">Regime de caixa: mostra o dinheiro saindo por data. Compras parceladas aparecem divididas por mês.</div>
+
+    <div class="resumo" id="resumo">
+      <div class="resumo-card red"><label>Total gasto (operacional)</label><div class="valor" id="totalGasto">R$ 0,00</div></div>
+      <div class="resumo-card blue"><label>Despesas</label><div class="valor" id="kpiCount">0</div></div>
+      <div class="resumo-card amber"><label>Média por lançamento</label><div class="valor" id="kpiMedia">R$ 0,00</div></div>
+      <div class="resumo-card roxo" id="cardRetiradas" style="display:none"><label>Retiradas (sócios)</label><div class="valor" id="kpiRetiradas">R$ 0,00</div></div>
+    </div>
+
+    <div class="filtros">
+      <div class="filtro filtro-multi" style="min-width:220px">
+        <label>Período</label>
+        <button type="button" id="sPeriodoBtn" class="filtro-multi-btn" aria-expanded="false"><span id="sPeriodoLabel">Este mês</span><span class="seta">▼</span></button>
+        <div id="sPeriodoPop" class="periodo-pop">
+          <div class="periodo-presets">
+            <button type="button" data-p="todos">Todos</button>
+            <button type="button" data-p="hoje">Hoje</button>
+            <button type="button" data-p="ontem">Ontem</button>
+            <button type="button" data-p="este-mes">Este mês</button>
+            <button type="button" data-p="mes-passado">Mês passado</button>
+          </div>
+          <div class="periodo-range">
+            <div class="pr-campo"><label for="fDe">De</label><input type="date" id="fDe" data-no-dp></div>
+            <div class="pr-campo"><label for="fAte">Até</label><input type="date" id="fAte" data-no-dp></div>
+            <button type="button" id="sPeriodoAplicar" class="periodo-aplicar">Aplicar</button>
+          </div>
+        </div>
+      </div>
+      <div class="filtro"><label for="fCategoria">Categoria</label><select id="fCategoria"><option value="">Todas</option></select></div>
+      <div class="filtro"><label for="fForma">Forma pagamento</label><select id="fForma"><option value="">Todas</option></select></div>
+      <div class="filtro"><label for="fStatus">Status</label><select id="fStatus"><option value="">Todas</option><option value="pendente">Pendentes</option><option value="confirmada">Confirmadas</option></select></div>
+      <div class="filtro" style="flex:1;min-width:160px"><label for="fBusca">Buscar</label><input type="text" id="fBusca" placeholder="Beneficiário, categoria…"></div>
+    </div>
+
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px" id="contador">0 saídas</div>
+
+    <div class="tabela-wrap">
+        <table class="saidas">
+          <thead>
+            <tr>
+              <th class="col-data">Data</th>
+              <th>Descrição</th>
+              <th>Forma pagamento</th>
+              <th class="col-valor">Valor</th>
+              <th class="acoes-cell">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"><tr><td colspan="5" class="empty-state">Carregando…</td></tr></tbody>
+        </table>
+    </div>
+  </div>
+</div>
+
+<script>
+var op = Op.getOperadorAtual();
+// Acesso pela sub-permissão 'historico-saidas' (gestão legada entra pela regra antiga).
+var podeVer = Op.temPermissao(op, 'historico-saidas');
+if (!op.hash || !op.nome) {
+  document.getElementById('acessoBloqueado').style.display = 'block';
+  document.getElementById('conteudo').style.display = 'none';
+} else if (!podeVer) {
+  document.getElementById('acessoMsg').textContent = 'O Histórico de Saídas é restrito a quem tem essa permissão. Volte ao painel principal.';
+  document.getElementById('acessoBloqueado').style.display = 'block';
+  document.getElementById('conteudo').style.display = 'none';
+} else {
+  document.getElementById('opNome').textContent = op.nome;
+}
+
+var _isoDia = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+
+// Default: mês vigente completo
+(function preencherDataPadrao() {
+  var h = new Date();
+  document.getElementById('fDe').value = _isoDia(new Date(h.getFullYear(), h.getMonth(), 1));
+  document.getElementById('fAte').value = _isoDia(new Date(h.getFullYear(), h.getMonth() + 1, 0));
+})();
+
+// ── Seletor de Período ──
+(function setupPeriodo() {
+  var btn = document.getElementById('sPeriodoBtn'), pop = document.getElementById('sPeriodoPop');
+  var lbl = document.getElementById('sPeriodoLabel'), de = document.getElementById('fDe'), ate = document.getElementById('fAte');
+  var brDia = function (s) { if (!s) return '…'; var p = s.split('-'); return p[2] + '/' + p[1]; };
+  function fechar() { pop.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
+  function atualizarLabel() {
+    var h = new Date(), hj = _isoDia(h);
+    var o = new Date(h); o.setDate(o.getDate() - 1); var oi = _isoDia(o);
+    var pm = _isoDia(new Date(h.getFullYear(), h.getMonth(), 1)), fm = _isoDia(new Date(h.getFullYear(), h.getMonth() + 1, 0));
+    var pmp = _isoDia(new Date(h.getFullYear(), h.getMonth() - 1, 1)), fmp = _isoDia(new Date(h.getFullYear(), h.getMonth(), 0));
+    if (!de.value && !ate.value) lbl.textContent = 'Todos';
+    else if (de.value === hj && ate.value === hj) lbl.textContent = 'Hoje';
+    else if (de.value === oi && ate.value === oi) lbl.textContent = 'Ontem';
+    else if (de.value === pm && ate.value === fm) lbl.textContent = 'Este mês';
+    else if (de.value === pmp && ate.value === fmp) lbl.textContent = 'Mês passado';
+    else lbl.textContent = brDia(de.value) + ' – ' + brDia(ate.value);
+  }
+  function aplicaPreset(p) {
+    var h = new Date();
+    if (p === 'todos') { de.value = ''; ate.value = ''; }
+    else if (p === 'hoje') { de.value = _isoDia(h); ate.value = _isoDia(h); }
+    else if (p === 'ontem') { var o = new Date(h); o.setDate(o.getDate() - 1); de.value = _isoDia(o); ate.value = _isoDia(o); }
+    else if (p === 'este-mes') { de.value = _isoDia(new Date(h.getFullYear(), h.getMonth(), 1)); ate.value = _isoDia(new Date(h.getFullYear(), h.getMonth() + 1, 0)); }
+    else if (p === 'mes-passado') { de.value = _isoDia(new Date(h.getFullYear(), h.getMonth() - 1, 1)); ate.value = _isoDia(new Date(h.getFullYear(), h.getMonth(), 0)); }
+    atualizarLabel(); fechar(); render();
+  }
+  btn.addEventListener('click', function (e) { e.stopPropagation(); if (pop.classList.contains('open')) fechar(); else { pop.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); } });
+  pop.addEventListener('click', function (e) { e.stopPropagation(); });
+  document.addEventListener('click', fechar);
+  Array.prototype.forEach.call(pop.querySelectorAll('.periodo-presets button'), function (b) { b.addEventListener('click', function () { aplicaPreset(b.getAttribute('data-p')); }); });
+  document.getElementById('sPeriodoAplicar').addEventListener('click', function () { atualizarLabel(); fechar(); render(); });
+  atualizarLabel();
+})();
+
+function setMsg(tbody, msg, colspan) {
+  while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+  var tr = document.createElement('tr'); var td = document.createElement('td');
+  td.colSpan = colspan; td.className = 'empty-state'; td.textContent = msg;
+  tr.appendChild(td); tbody.appendChild(tr);
+}
+
+var SAIDAS_RAW = [];
+var VISAO = 'caixa';        // 'caixa' | 'competencia'
+var NAO_OP = [];            // categorias não-operacionais (Retiradas)
+var FORMAS_EDIT = [['', '—'], ['Pix Maquineta', 'Pix Maquineta'], ['Pix PJ', 'Pix PJ'], ['Crédito', 'Crédito'], ['Débito', 'Débito'], ['Dinheiro', 'Dinheiro'], ['Transferência', 'Transferência'], ['Boleto', 'Boleto']];
+
+function ehNaoOp(cat) { return NAO_OP.indexOf(cat) >= 0; }
+function rotuloLinha(it) { return it.beneficiario || it.descricao || '—'; }
+
+async function carregar() {
+  var tbody = document.getElementById('tbody');
+  setMsg(tbody, 'Carregando…', 5);
+  try {
+    var res = await Op.callApi('listarSaidas', {});
+    SAIDAS_RAW = (res && res.itens) || [];
+    popularFormas();
+    render();
+  } catch (e) {
+    Op.toast('Erro: ' + e.message, 'erro');
+    setMsg(tbody, 'Erro ao carregar.', 5);
+  }
+}
+
+// Catálogo: popula filtro de categoria + carrega quais são não-operacionais.
+(async function initCatalogo() {
+  try {
+    var cats = await Op.getCatalogoDespesas();
+    var meta = Op.getCatalogoMeta(); NAO_OP = (meta && meta.nao_operacionais) || [];
+    var sel = document.getElementById('fCategoria');
+    cats.forEach(function (c) { sel.appendChild(new Option(c.nome, c.nome)); });
+    if (SAIDAS_RAW.length) render();
+  } catch (e) { /* segue sem categoria */ }
+})();
+
+function fmtDataBR(iso) { if (!iso) return '—'; var m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? (m[3] + '/' + m[2] + '/' + m[1]) : iso; }
+function fmtCompetencia(v) { var m = String(v || '').match(/^(\d{4})-(\d{2})/); return m ? (m[2] + '/' + m[1]) : fmtDataBR(v); }
+
+function somarMeses(iso, k) {
+  var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return iso;
+  var dia = +m[3];
+  var base = new Date(+m[1], (+m[2] - 1) + k, 1);
+  var ultimoDia = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate();
+  return base.getFullYear() + '-' + String(base.getMonth() + 1).padStart(2, '0') + '-' + String(Math.min(dia, ultimoDia)).padStart(2, '0');
+}
+
+// Explode em parcelas mensais (só no regime de CAIXA).
+function explodirSaidas(saidas) {
+  var out = [];
+  saidas.forEach(function (it) {
+    var n = Math.max(1, Math.round(Number(it.parcelas) || 1));
+    var total = Number(it.valor) || 0;
+    if (n <= 1) { out.push(Object.assign({}, it, { valorTotal: total, parcelaAtual: 1, parcelas: 1, __mae: it })); return; }
+    var vp = total / n;
+    for (var k = 1; k <= n; k++) {
+      out.push(Object.assign({}, it, { data: somarMeses(it.data, k - 1), valor: vp, valorTotal: total, parcelaAtual: k, parcelas: n, __mae: it }));
+    }
+  });
+  return out;
+}
+
+// Data usada pra filtrar/ordenar conforme a visão.
+function dataEfetiva(it) {
+  if (VISAO === 'competencia') return it.mes_competencia ? (it.mes_competencia + '-15') : String(it.data || '').slice(0, 10);
+  return String(it.data || '').slice(0, 10);
+}
+
+function montarLinhas() {
+  var base;
+  if (VISAO === 'caixa') base = explodirSaidas(SAIDAS_RAW);
+  else base = SAIDAS_RAW.map(function (it) { return Object.assign({}, it, { valorTotal: Number(it.valor) || 0, parcelaAtual: 1, parcelas: (Number(it.parcelas) || 1), __mae: it }); });
+  var de = document.getElementById('fDe').value, ate = document.getElementById('fAte').value;
+  var forma = document.getElementById('fForma').value, cat = document.getElementById('fCategoria').value;
+  var status = document.getElementById('fStatus').value, busca = Op.normalizar(document.getElementById('fBusca').value || '');
+  return base.filter(function (it) {
+    var cancelada = String(it.status || '').toLowerCase() === 'cancelada';
+    var d = dataEfetiva(it);
+    if (de && d < de) return false;
+    if (ate && d > ate) return false;
+    if (forma && String(it.forma_pagamento || '') !== forma) return false;
+    if (cat && String(it.categoria || '') !== cat) return false;
+    if (status === 'pendente' && it.pendente_confirmacao !== true) return false;
+    if (status === 'confirmada' && (it.pendente_confirmacao === true || cancelada)) return false;
+    if (busca) {
+      var hay = Op.normalizar((it.beneficiario || '') + ' ' + (it.descricao || '') + ' ' + (it.categoria || '') + ' ' + (it.subcategoria || '') + ' ' + (it.observacao || ''));
+      if (hay.indexOf(busca) < 0) return false;
+    }
+    return true;
+  });
+}
+
+function render() {
+  var tbody = document.getElementById('tbody');
+  var visiveis = montarLinhas();
+  visiveis.sort(function (a, b) { return String(dataEfetiva(b)).localeCompare(String(dataEfetiva(a))); });
+
+  var ativas = visiveis.filter(function (i) { return String(i.status || '').toLowerCase() !== 'cancelada'; });
+  var oper = ativas.filter(function (i) { return !ehNaoOp(i.categoria); });
+  var retir = ativas.filter(function (i) { return ehNaoOp(i.categoria); });
+  var totalOp = oper.reduce(function (s, i) { return s + (Number(i.valor) || 0); }, 0);
+  var totalRet = retir.reduce(function (s, i) { return s + (Number(i.valor) || 0); }, 0);
+  document.getElementById('totalGasto').textContent = Op.fmtMoeda(totalOp);
+  document.getElementById('kpiCount').textContent = oper.length;
+  document.getElementById('kpiMedia').textContent = Op.fmtMoeda(oper.length ? totalOp / oper.length : 0);
+  document.getElementById('cardRetiradas').style.display = totalRet > 0 ? '' : 'none';
+  document.getElementById('kpiRetiradas').textContent = Op.fmtMoeda(totalRet);
+  document.getElementById('contador').textContent = ativas.length + ' ' + (ativas.length === 1 ? 'lançamento' : 'lançamentos') + ' no período';
+
+  while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+  if (!visiveis.length) { setMsg(tbody, 'Nenhuma saída no filtro.', 5); return; }
+
+  visiveis.forEach(function (it) {
+    var cancelada = String(it.status || '').toLowerCase() === 'cancelada';
+    var parcelado = VISAO === 'caixa' && (Number(it.parcelas) || 1) > 1;
+    var pendente = it.pendente_confirmacao === true;
+    var naoOp = ehNaoOp(it.categoria);
+    var faltaCat = !cancelada && !String(it.categoria || '').trim();
+    var tr = document.createElement('tr');
+    if (cancelada) tr.className = 'row-cancelada';
+    else if (faltaCat) tr.className = 'falta-campos';
+
+    // Data
+    var tdD = document.createElement('td'); tdD.className = 'col-data';
+    tdD.textContent = VISAO === 'competencia' ? fmtCompetencia(it.mes_competencia || it.data) : fmtDataBR(it.data);
+    tr.appendChild(tdD);
+
+    // Descrição: beneficiário (forte) + categoria/sub + badges
+    var tdDesc = document.createElement('td');
+    var descF = document.createElement('div'); descF.className = 'desc-forte'; descF.textContent = rotuloLinha(it);
+    if (pendente) { var bp = document.createElement('span'); bp.className = 'badge-pend'; bp.textContent = 'Pendente'; descF.appendChild(bp); }
+    if (naoOp) { var brt = document.createElement('span'); brt.className = 'badge-retirada'; brt.textContent = 'Retirada'; descF.appendChild(brt); }
+    tdDesc.appendChild(descF);
+    if (it.observacao) {
+      var sub = document.createElement('div'); sub.className = 'desc-sub';
+      sub.textContent = it.observacao;
+      tdDesc.appendChild(sub);
+    }
+    if (cancelada) { var sc = document.createElement('span'); sc.className = 'badge-cancel'; sc.style.marginTop = '4px'; sc.textContent = 'Cancelada'; tdDesc.appendChild(sc); }
+    else if (faltaCat) {
+      var bf = document.createElement('span'); bf.className = 'badge-faltam'; bf.textContent = '⚠ Faltam campos';
+      bf.addEventListener('click', function () { abrirEditar(it.__mae); });
+      tdDesc.appendChild(bf);
+    }
+    tr.appendChild(tdDesc);
+
+    // Forma (+ parcela no caixa)
+    var tdF = document.createElement('td'); tdF.textContent = (it.forma_pagamento || '—') + (parcelado ? (' · parcela ' + it.parcelaAtual + '/' + it.parcelas) : ''); tr.appendChild(tdF);
+
+    // Valor
+    var tdV = document.createElement('td'); tdV.className = 'col-valor';
+    var vLinha = document.createElement('div'); vLinha.textContent = '- ' + Op.fmtMoeda(it.valor); tdV.appendChild(vLinha);
+    if (parcelado) { var leg = document.createElement('div'); leg.style.cssText = 'font-size:11px;color:var(--muted);margin-top:2px;font-weight:400'; leg.textContent = 'total ' + Op.fmtMoeda(it.valorTotal) + ' · ' + it.parcelas + 'x'; tdV.appendChild(leg); }
+    tr.appendChild(tdV);
+
+    // Ações
+    var tdA = document.createElement('td'); tdA.className = 'acoes-cell';
+    if (!cancelada) {
+      if (pendente) {
+        var bOk = document.createElement('button'); bOk.type = 'button'; bOk.className = 'btn-acao ok'; bOk.title = 'Confirmar (baixa efetivada)'; bOk.textContent = '✓';
+        bOk.addEventListener('click', function () { confirmarPendente(it.__mae); });
+        tdA.appendChild(bOk);
+      }
+      var bE = document.createElement('button'); bE.type = 'button'; bE.className = 'btn-acao'; bE.title = 'Editar despesa'; bE.appendChild(Op.iconEditar());
+      bE.addEventListener('click', function () { abrirEditar(it.__mae); });
+      tdA.appendChild(bE);
+      var bC = document.createElement('button'); bC.type = 'button'; bC.className = 'btn-acao danger'; bC.title = 'Excluir (todas as parcelas)'; bC.appendChild(Op.iconLixo());
+      bC.addEventListener('click', function () { excluirSaida(it.__mae); });
+      tdA.appendChild(bC);
+    } else { tdA.textContent = '—'; }
+    tr.appendChild(tdA);
+    tbody.appendChild(tr);
+  });
+}
+
+function popularFormas() {
+  var sel = document.getElementById('fForma');
+  var atual = sel.value; var formas = {};
+  SAIDAS_RAW.forEach(function (s) { var f = String(s.forma_pagamento || '').trim(); if (f) formas[f] = 1; });
+  while (sel.options.length > 1) sel.remove(1);
+  Object.keys(formas).sort().forEach(function (f) { sel.appendChild(new Option(f, f)); });
+  if (atual && formas[atual]) sel.value = atual;
+}
+
+// ── Confirmar pendente ──
+async function confirmarPendente(it) {
+  if (!it.chave) { Op.toast('Sem chave — não dá pra confirmar.', 'erro'); return; }
+  try { await Op.callApi('atualizarSaida', { chave: it.chave, pendente_confirmacao: false }); Op.toast('Despesa confirmada', 'sucesso'); carregar(); }
+  catch (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); }
+}
+
+// ── Excluir (cancelar) ──
+async function excluirSaida(it) {
+  if (!it.chave) { Op.toast('Sem chave — não dá pra cancelar pelo painel.', 'erro'); return; }
+  var ok = await Op.confirmar({ titulo: 'Cancelar saída', mensagem: rotuloLinha(it) + ' · ' + Op.fmtMoeda(it.valor) + '. A linha fica como Cancelada (não é apagada).', textoConfirmar: 'Cancelar saída', textoCancelar: 'Voltar', perigo: true });
+  if (!ok) return;
+  try { await Op.callApi('cancelarSaida', { chave: it.chave }); Op.toast('Saída cancelada', 'sucesso'); carregar(); }
+  catch (e) { Op.toast('Erro: ' + (e.message || e), 'erro'); }
+}
+
+// ── Editar (modal completo) ──
+function abrirEditar(it) {
+  if (!it.chave) { Op.toast('Essa saída não tem CHAVE — não dá pra editar pelo painel.', 'erro'); return; }
+  var modalCatSub = null;
+  Op.editModal.open({
+    titulo: 'Editar saída', subtitulo: rotuloLinha(it) + ' · ' + Op.fmtMoeda(it.valor),
+    campos: [
+      { id: 'beneficiario', label: 'Beneficiário', tipo: 'text', value: it.beneficiario || it.descricao || '', full: true },
+      { id: 'valor', label: 'Valor (R$)', tipo: 'number', step: '0.01', value: it.valor },
+      { id: 'forma_pagamento', label: 'Forma de pagamento', tipo: 'select', options: FORMAS_EDIT, value: it.forma_pagamento },
+      { id: 'mes_competencia', label: 'Mês competência', tipo: 'month', value: it.mes_competencia },
+      { id: 'data_vencimento', label: 'Vencimento', tipo: 'date', value: it.data_vencimento },
+      { id: 'data', label: 'Data pagamento', tipo: 'date', value: it.data },
+      { id: 'categoria', label: 'Categoria', tipo: 'select', options: [], value: it.categoria },
+      { id: 'subcategoria', label: 'Subcategoria', tipo: 'select', options: [], value: it.subcategoria },
+      { id: 'parcelas', label: 'Nº de parcelas', tipo: 'number', value: it.parcelas || 1 },
+      { id: 'observacao', label: 'Descrição', tipo: 'textarea', full: true, value: it.observacao || '' },
+    ],
+    onOpen: function (inputs) {
+      // Beneficiário selecionável (autocomplete dos cadastrados + cadastrar novo)
+      if (Op.setupBeneficiarioCombobox) {
+        Op.setupBeneficiarioCombobox(inputs.beneficiario, {
+          onPick: function (b) {
+            if (b && !b.semPadrao && b.categoriaPadrao && modalCatSub && !modalCatSub.getCategoria()) {
+              modalCatSub.setValor(b.categoriaPadrao, b.subcategoriaPadrao);
+            }
+          }
+        });
+      }
+      inputs.categoria.setAttribute('data-no-cs', '1'); inputs.subcategoria.setAttribute('data-no-cs', '1');
+      Op.setupCategoriaSubcategoria(inputs.categoria, inputs.subcategoria, { initialCategoria: it.categoria, initialSubcategoria: it.subcategoria })
+        .then(function (a) { modalCatSub = a; });
+    },
+    onConfirm: async function (vals) {
+      var categoria = modalCatSub ? modalCatSub.getCategoria() : it.categoria;
+      var subcategoria = modalCatSub ? modalCatSub.getSubcategoria() : it.subcategoria;
+      var p = {
+        chave: it.chave, beneficiario: vals.beneficiario, valor: Number(vals.valor) || 0,
+        forma_pagamento: vals.forma_pagamento, mes_competencia: vals.mes_competencia,
+        data_vencimento: vals.data_vencimento, data: vals.data, parcelas: Number(vals.parcelas) || 1,
+        observacao: vals.observacao, categoria: categoria, subcategoria: subcategoria,
+      };
+      var res = await Op.callApi('atualizarSaida', p);
+      if (res && res.ok) {
+        if (vals.beneficiario) { try { await Op.finalizarBeneficiario(vals.beneficiario, categoria, subcategoria); } catch (e) { /* não bloqueia */ } }
+        Op.toast('Alterações salvas', 'sucesso'); carregar();
+      } else throw new Error(res.erro || 'falha');
+    },
+    onDelete: async function () {
+      var ok = await Op.confirmar({ titulo: 'Cancelar saída', mensagem: 'Fica como Cancelada (não é apagada).', textoConfirmar: 'Cancelar saída', textoCancelar: 'Voltar', perigo: true });
+      if (!ok) return false;
+      await Op.callApi('cancelarSaida', { chave: it.chave }); Op.toast('Saída cancelada', 'sucesso'); carregar();
+    },
+  });
+}
+
+// ── Toggle de visão ──
+function setVisao(v) {
+  VISAO = v;
+  var caixa = v === 'caixa';
+  document.getElementById('btnCaixa').classList.toggle('ativo', caixa);
+  document.getElementById('btnCaixa').setAttribute('aria-pressed', String(caixa));
+  document.getElementById('btnComp').classList.toggle('ativo', !caixa);
+  document.getElementById('btnComp').setAttribute('aria-pressed', String(!caixa));
+  document.getElementById('visaoHint').textContent = caixa
+    ? 'Regime de caixa: mostra o dinheiro saindo por data. Compras parceladas aparecem divididas por mês.'
+    : 'Regime de competência: cada despesa conta uma vez no mês em que foi gerada (valor cheio), pelo mês de competência.';
+  render();
+}
+document.getElementById('btnCaixa').addEventListener('click', function () { setVisao('caixa'); });
+document.getElementById('btnComp').addEventListener('click', function () { setVisao('competencia'); });
+
+// Filtros client-side → só re-renderizam
+document.getElementById('fBusca').addEventListener('input', (function () { var t; return function () { clearTimeout(t); t = setTimeout(render, 250); }; })());
+document.getElementById('fForma').addEventListener('change', render);
+document.getElementById('fCategoria').addEventListener('change', render);
+document.getElementById('fStatus').addEventListener('change', render);
+
+// Fail-closed: só busca os dados se passou pela trava de acesso.
+if (op.hash && op.nome && podeVer) carregar();
+</script>
+</body>
+</html>

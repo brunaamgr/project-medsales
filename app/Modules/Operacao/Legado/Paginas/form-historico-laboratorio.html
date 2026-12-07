@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+%%CABECALHO%%
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="%%COR%%">
+<title>Histórico Laboratório · %%MARCA_CURTA%%</title>
+<link rel="stylesheet" href="shared/fonts.css?v=1">
+<link rel="stylesheet" href="shared/form-style.css?v=9">
+<link rel="stylesheet" href="shared/date-picker.css?v=1">
+<script src="shared/date-picker.js?v=3"></script>
+<script src="shared/operacao.js?v=126"></script>
+<script src="shared/searchable-select.js?v=7"></script>
+<script src="shared/edit-modal.js?v=3"></script>
+<script src="shared/month-filter.js?v=1"></script>
+<style>
+  .container-wide{max-width:1180px;margin:0 auto;padding:40px 24px 80px}
+  .hist-toolbar{display:flex;align-items:end;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+  .hist-search{display:flex;flex-direction:column;min-width:200px;max-width:280px;flex:1}
+  .hist-search label{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600;margin-bottom:4px}
+  .hist-search input{width:100%;padding:9px 12px;background:#fff;border:1px solid var(--card-border);border-radius:8px;color:var(--white);font-family:inherit;font-size:13px;outline:none}
+  .hist-search input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(155,81,76,.12)}
+  .btn-recarregar{background:transparent;border:1px solid var(--card-border);color:var(--muted);padding:9px 14px;border-radius:8px;font-family:inherit;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;align-self:center;margin-left:auto}
+  .btn-recarregar:hover{border-color:var(--gold);color:var(--gold)}
+  .hist-summary{font-size:12px;color:var(--muted);margin:6px 0 18px}
+  .hist-summary strong{color:var(--gold);font-size:14px}
+
+  /* Headers + linhas: 6 colunas, todas CENTRALIZADAS */
+  .hist-headers,.hist-row{display:grid;grid-template-columns:1fr 1fr 1.6fr 1.4fr 1fr 1.2fr;gap:14px;align-items:center}
+  .hist-headers{padding:10px 18px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;border-bottom:1px solid var(--card-border);margin-bottom:8px}
+  .hist-headers > div{text-align:center}
+
+  .hist-list{display:flex;flex-direction:column;gap:6px}
+  .hist-row{background:#fff;border:1px solid var(--card-border);border-radius:10px;padding:14px 18px;box-shadow:0 1px 2px rgba(0,0,0,.03);transition:border-color .15s}
+  .hist-row:hover{border-color:var(--gold-light)}
+  .hist-row > div{text-align:center}
+  .hist-data{font-size:13px;color:var(--muted);white-space:nowrap}
+  .hist-local{font-size:13px;color:var(--text)}
+  .hist-paciente{font-weight:600;color:var(--white);font-size:14px}
+  .hist-paciente small{display:block;font-size:11px;color:var(--muted);font-weight:400;margin-top:2px}
+  .hist-exame{font-size:13px;color:var(--text)}
+  .hist-tipo{font-size:12px;color:var(--muted)}
+  .badge-sit{display:inline-block;padding:3px 10px;border-radius:999px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+  .sit-emitido{background:rgba(46,204,113,.15);color:var(--success)}
+  .sit-a-emitir{background:rgba(243,156,18,.15);color:var(--warning)}
+  .sit-cancelado{background:rgba(231,76,60,.15);color:var(--danger)}
+  .sit-outro{background:var(--card-bg);color:var(--muted);border:1px solid var(--card-border)}
+  .hist-acoes{display:flex;gap:6px;justify-content:flex-end}
+  .btn-icon{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;background:transparent;border:1px solid var(--card-border);color:var(--muted);cursor:pointer;transition:all .15s}
+  .btn-icon:hover{border-color:var(--gold);color:var(--gold);background:var(--card-bg)}
+  .btn-icon.btn-danger:hover{border-color:var(--danger);color:var(--danger);background:rgba(231,76,60,.06)}
+  .btn-icon svg{display:block}
+
+  .estado-vazio{background:#fff;border:1px dashed var(--card-border);border-radius:12px;padding:50px 30px;text-align:center;color:var(--muted)}
+  .estado-vazio strong{color:var(--gold);font-size:18px;display:block;margin-bottom:8px;font-family:var(--serif)}
+  .estado-vazio code{background:var(--card-bg);padding:2px 6px;border-radius:4px;color:var(--gold);font-size:12px}
+
+  /* coluna ações tem botão+badge inline — alinha ao centro também */
+  .hist-acoes-cell{display:flex;align-items:center;justify-content:center;gap:8px}
+
+  @media(max-width:880px){
+    .hist-headers,.hist-row{grid-template-columns:1fr;gap:6px;padding:14px}
+    .hist-headers{display:none}
+    .hist-row > div{text-align:left}
+    .hist-acoes-cell{justify-content:flex-start}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a href="form-laboratorio.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title">
+    <strong>Histórico Laboratório</strong>
+    <small>Exames enviados — editar ou remover</small>
+  </div>
+  <div class="topbar-op">Logada: <strong id="opNome">—</strong></div>
+</header>
+
+<div class="container-wide">
+  <div class="acesso-bloqueado" id="acessoBloqueado" style="display:none">
+    <h2>Acesso restrito</h2>
+    <p>Você precisa entrar pelo <a href="index.html">painel principal</a> primeiro.</p>
+  </div>
+
+  <div id="formWrap">
+    <div class="hist-toolbar">
+      <div id="filtroData"></div>
+      <div class="hist-search">
+        <label for="filtroBusca">Buscar</label>
+        <input type="text" id="filtroBusca" placeholder="Paciente, exame ou local…">
+      </div>
+      <button type="button" class="btn-recarregar" id="btnRecarregar">↻ Recarregar</button>
+    </div>
+
+    <div class="hist-summary" id="resumo">Carregando…</div>
+
+    <div class="hist-headers">
+      <div>Data coleta</div>
+      <div>Local</div>
+      <div>Paciente</div>
+      <div>Exame</div>
+      <div>Atendimento</div>
+      <div>Situação</div>
+    </div>
+
+    <div id="conteudoWrap">
+      <div class="estado-vazio">
+        <strong>Buscando exames…</strong>
+        <span>Lendo da aba Laboratório.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+
+var op = Op.getOperadorAtual();
+if (!op.hash || !op.nome) {
+  document.getElementById('acessoBloqueado').style.display = 'block';
+  document.getElementById('formWrap').style.display = 'none';
+} else {
+  document.getElementById('opNome').textContent = op.nome;
+  // Histórico de Laboratório expõe exames — gate na permissão 'exames'
+  Op.gateAcesso('exames');
+}
+
+var todos = [];
+var filtros = { busca: '', mes: null };
+var monthFilter = null;
+
+function limpar(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+function makeEstadoVazio(titulo, sub) {
+  var box = document.createElement('div'); box.className = 'estado-vazio';
+  var t = document.createElement('strong'); t.textContent = titulo; box.appendChild(t);
+  if (typeof sub === 'string') { var s = document.createElement('span'); s.textContent = sub; box.appendChild(s); }
+  else if (sub) box.appendChild(sub);
+  return box;
+}
+
+function situacaoClass(s) {
+  var n = Op.normalizar(s || '');
+  if (n.indexOf('emitido') >= 0) return 'sit-emitido';
+  if (n.indexOf('a emitir') >= 0 || n.indexOf('andamento') >= 0) return 'sit-a-emitir';
+  if (n.indexOf('cancelado') >= 0) return 'sit-cancelado';
+  return 'sit-outro';
+}
+
+async function carregar() {
+  var wrap = document.getElementById('conteudoWrap');
+  limpar(wrap);
+  wrap.appendChild(makeEstadoVazio('Buscando exames…', 'Lendo da aba Laboratório.'));
+  document.getElementById('resumo').textContent = 'Carregando…';
+
+  try {
+    var res = await Op.callApi('listarLaboratorios', { limit: 200 });
+    todos = (res && res.laboratorios) || [];
+    if (monthFilter) monthFilter.setDatas(todos.map(function(r) { return r.dataEntrega; }));
+    if (res && res.simulado) Op.toast('Mostrando dados simulados (backend offline)', 'aviso');
+    renderizar();
+  } catch (err) {
+    todos = [];
+    limpar(wrap);
+    var sub = document.createElement('div');
+    var p1 = document.createElement('p'); p1.textContent = err.message; p1.style.cssText = 'margin-bottom:12px';
+    var p2 = document.createElement('p'); p2.style.cssText = 'font-size:13px';
+    p2.appendChild(document.createTextNode('A ação backend '));
+    var c = document.createElement('code'); c.textContent = 'listarLaboratorios'; p2.appendChild(c);
+    p2.appendChild(document.createTextNode(' ainda não foi implementada no sistema. Quando for, essa tela funciona sozinha.'));
+    sub.appendChild(p1); sub.appendChild(p2);
+    wrap.appendChild(makeEstadoVazio('Histórico ainda não disponível', sub));
+    document.getElementById('resumo').textContent = '—';
+  }
+}
+
+function renderizar() {
+  var wrap = document.getElementById('conteudoWrap');
+  limpar(wrap);
+
+  var visiveis = todos.filter(function (r) {
+    if (filtros.busca) {
+      var f = Op.normalizar(filtros.busca);
+      var nome = Op.normalizar(r.nome || '');
+      var exame = Op.normalizar(r.exame || '');
+      var local = Op.normalizar(r.local || '');
+      if (nome.indexOf(f) < 0 && exame.indexOf(f) < 0 && local.indexOf(f) < 0) return false;
+    }
+    if (!Op.monthFilter.dataNoMes(r.dataEntrega, filtros.mes)) return false;
+    return true;
+  });
+
+  var resumo = document.getElementById('resumo'); limpar(resumo);
+  var sN = document.createElement('strong'); sN.textContent = String(visiveis.length); resumo.appendChild(sN);
+  resumo.appendChild(document.createTextNode(' exame(s) visíveis · '));
+  var sT = document.createElement('strong'); sT.textContent = String(todos.length); resumo.appendChild(sT);
+  resumo.appendChild(document.createTextNode(' total na planilha'));
+
+  if (visiveis.length === 0) {
+    wrap.appendChild(makeEstadoVazio(
+      todos.length === 0 ? 'Sem exames ainda' : 'Nenhum resultado pros filtros',
+      todos.length === 0 ? 'Quando registrar exame, aparece aqui.' : 'Tente outro termo ou ajuste as datas.'
+    ));
+    return;
+  }
+
+  var list = document.createElement('div'); list.className = 'hist-list';
+  visiveis.forEach(function (r) { list.appendChild(renderRow(r)); });
+  wrap.appendChild(list);
+}
+
+function renderRow(r) {
+  var row = document.createElement('div'); row.className = 'hist-row';
+
+  var data = document.createElement('div'); data.className = 'hist-data';
+  data.textContent = Op.fmtData(r.dataEntrega); row.appendChild(data);
+
+  var local = document.createElement('div'); local.className = 'hist-local';
+  local.textContent = r.local || '—'; row.appendChild(local);
+
+  var pac = document.createElement('div'); pac.className = 'hist-paciente';
+  pac.textContent = Op.titleCase(r.nome) || '—';
+  if (r.dataRetirada) {
+    var sub = document.createElement('small');
+    sub.textContent = 'Emitido: ' + Op.fmtData(r.dataRetirada);
+    pac.appendChild(sub);
+  }
+  row.appendChild(pac);
+
+  var exame = document.createElement('div'); exame.className = 'hist-exame';
+  exame.textContent = r.exame || '—'; row.appendChild(exame);
+
+  var tipo = document.createElement('div'); tipo.className = 'hist-tipo';
+  tipo.textContent = r.tipoAtendimento || '—'; row.appendChild(tipo);
+
+  var acoesWrap = document.createElement('div');
+  acoesWrap.className = 'hist-acoes-cell';
+  var sit = document.createElement('span');
+  sit.className = 'badge-sit ' + situacaoClass(r.situacao);
+  sit.textContent = r.situacao || '—';
+  acoesWrap.appendChild(sit);
+
+  var btnEdit = document.createElement('button'); btnEdit.type = 'button'; btnEdit.className = 'btn-icon';
+  btnEdit.title = 'Editar'; btnEdit.setAttribute('aria-label', 'Editar');
+  btnEdit.appendChild(Op.makeIcon('pencil', { size: 16 }));
+  btnEdit.addEventListener('click', function () { editar(r); });
+
+  var btnDel = document.createElement('button'); btnDel.type = 'button'; btnDel.className = 'btn-icon btn-danger';
+  btnDel.title = 'Excluir'; btnDel.setAttribute('aria-label', 'Excluir');
+  btnDel.appendChild(Op.makeIcon('trash', { size: 16 }));
+  btnDel.addEventListener('click', function () { excluir(r); });
+
+  acoesWrap.appendChild(btnEdit); acoesWrap.appendChild(btnDel);
+  row.appendChild(acoesWrap);
+
+  return row;
+}
+
+async function editar(r) {
+  // Carrega listas dos catálogos pra popular dropdowns
+  var locais = await Op.listarDropdown('locais_laboratorio');
+  var exames = await Op.listarDropdown('laboratorios');
+  var tiposAt = await Op.listarDropdown('tipo_atendimento');
+
+  Op.editModal.open({
+    titulo: 'Editar exame',
+    subtitulo: Op.titleCase(r.nome) + ' · ' + (r.exame || '—'),
+    campos: [
+      { id: 'dataEntrega',  label: 'Data da coleta',      tipo: 'date',   value: r.dataEntrega },
+      { id: 'dataRetirada', label: 'Data da emissão',     tipo: 'date',   value: r.dataRetirada },
+      { id: 'local',        label: 'Local',               tipo: 'select', options: locais, value: r.local },
+      { id: 'exame',        label: 'Exame',               tipo: 'select', options: exames, value: r.exame },
+      { id: 'tipoAtendimento', label: 'Tipo de atendimento', tipo: 'select', options: tiposAt, value: r.tipoAtendimento },
+      { id: 'situacao',     label: 'Situação',            tipo: 'select',
+        options: ['Emitido','A emitir','Em andamento','Cancelado'], value: r.situacao },
+    ],
+    onConfirm: async function (vals) {
+      var res = await Op.callApi('atualizarLaboratorio', Object.assign({ linha: r.linha }, vals));
+      if (res && res.ok) {
+        Op.toast('Atualizado', 'sucesso');
+        Object.assign(r, vals);
+        renderizar();
+      } else throw new Error((res && res.erro) || 'falha');
+    },
+  });
+}
+
+function excluir(r) {
+  Op.confirmModal.open({
+    titulo: 'Excluir exame?',
+    subtitulo: Op.titleCase(r.nome) + ' · ' + (r.exame || '—'),
+    mensagem: 'Esta ação remove a linha da planilha e não pode ser desfeita.',
+    confirmLabel: 'Excluir',
+    perigo: true,
+    onConfirm: async function () {
+      var res = await Op.callApi('removerLaboratorio', { linha: r.linha });
+      if (res && res.ok) {
+        Op.toast('Removido', 'sucesso');
+        todos = todos.filter(function (x) { return x.linha !== r.linha; });
+        renderizar();
+      } else throw new Error((res && res.erro) || 'falha');
+    },
+  });
+}
+
+document.getElementById('btnRecarregar').addEventListener('click', carregar);
+document.getElementById('filtroBusca').addEventListener('input', function (e) { filtros.busca = e.target.value.trim(); renderizar(); });
+
+monthFilter = Op.monthFilter.setup({
+  container: document.getElementById('filtroData'),
+  label: 'Mês',
+  onChange: function (f) { filtros.mes = f.mes; renderizar(); },
+});
+
+carregar();
+</script>
+</body>
+</html>

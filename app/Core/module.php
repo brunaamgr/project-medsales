@@ -6,7 +6,9 @@ return [
     'version' => '0.1.0',
     'dependencies' => [],
     'default_enabled' => true,
-    'features' => [],
+    'features' => [
+        'inicio_atalhos' => ['name' => 'Cards de atalho no Início'],
+    ],
     'permissions' => [
         'core.usuario.view' => ['description' => 'Ver funcionários'],
         'core.usuario.create' => ['description' => 'Cadastrar funcionários'],
@@ -21,6 +23,7 @@ return [
         'core.audit.export' => ['description' => 'Exportar auditoria'],
         'core.tenant.manage' => ['description' => 'Gerenciar tenants'],
         'core.module.manage' => ['description' => 'Gerenciar módulos contratados'],
+        'core.branding.manage' => ['description' => 'Alterar logo e cor do sistema'],
         'core.security.manage' => ['description' => 'Gerenciar segurança'],
         'core.billing.manage' => ['description' => 'Gerenciar cobrança'],
     ],

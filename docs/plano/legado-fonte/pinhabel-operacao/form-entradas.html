@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Entradas · Clínica Pinhabel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared/form-style.css?v=3">
+<script src="data/catalogo.js?v=1"></script>
+<script src="shared/operacao.js?v=31"></script>
+<script src="shared/date-picker.js?v=3"></script>
+<script src="shared/custom-select.js?v=1"></script>
+<style>
+:root, html, body { color-scheme: light !important; }
+select, .filter-select { color-scheme: light !important; background-color: #ffffff !important; color: #1e293b !important; }
+select option, select optgroup { background-color: #ffffff !important; color: #1e293b !important; }
+
+/* Ícone de relógio no topbar (Histórico) — só admin enxerga. Posicionado
+   ao lado do "Logado: nome" no canto direito. */
+.topbar-op { display: flex; align-items: center; gap: 14px; }
+.admin-only { display: none; }
+body.is-admin .admin-only { display: inline-flex; }
+.btn-historico-icone {
+  display:inline-flex;align-items:center;justify-content:center;
+  width:34px;height:34px;border-radius:50%;
+  background:rgba(255,255,255,.06);color:var(--gold);
+  border:1px solid var(--card-border);
+  text-decoration:none;cursor:pointer;
+  transition:all .15s;
+}
+.btn-historico-icone:hover {
+  background:var(--gold);color:var(--darker);border-color:var(--gold);
+  transform:scale(1.05);
+}
+.btn-historico-icone svg { width:18px; height:18px; }
+</style>
+  <!-- App icons / PWA (logo Clínica Pinhabel) -->
+  <link rel="icon" href="/icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pinhabel">
+</head>
+<body>
+
+<header class="topbar">
+  <a href="index.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title">
+    <strong>Entradas</strong>
+    <small>Financeiro · Controle de entrada</small>
+  </div>
+  <div class="topbar-op">
+    <span>Logado: <strong id="opNome">—</strong></span>
+    <!-- Histórico de entradas: aparece só com a sub-permissão 'historico-entradas' -->
+    <a id="clockHistoricoEntradas" class="btn-historico-icone" href="form-listar-entradas.html" title="Histórico de entradas" aria-label="Histórico de entradas" style="display:none">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <polyline points="12 6 12 12 16 14"/>
+      </svg>
+    </a>
+  </div>
+</header>
+
+<div class="container">
+  <div class="acesso-bloqueado" id="acessoBloqueado" style="display:none">
+    <h2>Acesso restrito</h2>
+    <p>Você precisa entrar pelo <a href="index.html">painel principal</a> primeiro.</p>
+  </div>
+
+  <div id="formWrap">
+    <div class="card">
+      <form id="formEntrada">
+        <div class="field">
+          <label for="paciente">Paciente *</label>
+          <input type="text" id="paciente" autocomplete="off" required placeholder="Comece a digitar o nome…">
+          <input type="hidden" id="pacienteSel">
+          <div class="paciente-badge" id="badgePaciente">
+            <span class="tick"></span>
+            <span id="badgeText"></span>
+            <button type="button" class="clear" id="clearPaciente" title="Limpar">×</button>
+          </div>
+          <button type="button" class="btn-novo-paciente" id="btnNovoPaciente">
+            <span class="plus"></span>
+            <span>Cadastrar como novo paciente</span>
+          </button>
+        </div>
+
+        <div class="field">
+          <label for="dataEntrada">Data *</label>
+          <input type="date" id="dataEntrada" required>
+        </div>
+
+        <div class="field" id="cirurgiaWrap">
+          <label for="cirurgiaSel">Cirurgia ou consulta associada *</label>
+          <select id="cirurgiaSel" required>
+            <option value="">— selecionar —</option>
+          </select>
+          <div class="hint" id="cirurgiaHint">Selecione a cirurgia ou consulta desse pagamento.</div>
+          <!-- Aviso quando paciente não tem cirurgia/consulta cadastrada -->
+          <div id="avisoSemVinculo" style="display:none;margin-top:8px;padding:10px 12px;background:rgba(231,76,60,.08);border:1px solid rgba(231,76,60,.3);border-radius:8px;color:#a83020;font-size:13px;line-height:1.5">
+            ⚠️ <strong>Esse paciente não tem nenhuma cirurgia ou consulta cadastrada.</strong> Volte ao painel e registre a consulta ou a cirurgia primeiro.
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="tipoLancamento">Tipo de lançamento *</label>
+          <select id="tipoLancamento" required>
+            <option value="">— selecionar —</option>
+          </select>
+          <div class="hint">Identifica no financeiro do que é o pagamento (Reserva consulta, Valor cirurgia, etc.).</div>
+        </div>
+
+        <div class="field">
+          <label for="valor">Valor pago (R$) *</label>
+          <input type="number" id="valor" required min="0" step="0.01">
+        </div>
+        <div class="field">
+          <label>Forma de pagamento *</label>
+          <div id="pgEntrada"></div>
+        </div>
+
+        <div class="field">
+          <label for="origem">Origem (quem transferiu)</label>
+          <input type="text" id="origem" placeholder="Nome de quem enviou o pagamento" autocomplete="off">
+        </div>
+
+        <div id="nfBlocoEntrada"></div>
+
+        <div class="actions">
+          <button type="button" class="btn btn-secondary" onclick="location.href='index.html'">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSalvar">Registrar entrada</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="sucesso-tela" id="sucessoTela">
+    <div class="sucesso-icon"></div>
+    <div class="sucesso-titulo">Entrada registrada</div>
+    <div class="sucesso-sub"><strong id="sucessoTxt" style="color:var(--white)">—</strong></div>
+    <div class="sucesso-actions">
+      <button class="btn btn-secondary" onclick="resetar()" style="max-width:240px">+ Nova entrada</button>
+      <button class="btn btn-primary" onclick="location.href='index.html'" style="max-width:240px">Voltar ao menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: cadastrar paciente inline -->
+<div class="modal-overlay" id="modalCadastro">
+  <div class="modal">
+    <h3>Cadastrar novo paciente</h3>
+    <p class="modal-sub">Esse nome ainda não está na base. Vamos cadastrar?</p>
+    <div class="field">
+      <label>Nome completo</label>
+      <input type="text" id="novoPacienteNome" data-titlecase>
+    </div>
+        <div class="field">
+          <label>Telefone</label>
+          <input type="tel" id="novoPacienteTelefone" placeholder="(00) 00000-0000">
+        </div>
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" id="btnCancelarCadastro">Cancelar</button>
+      <button type="button" class="btn btn-primary" id="btnConfirmarCadastro">Cadastrar e usar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+window.__MOCK_HANDLERS__ = window.__MOCK_HANDLERS__ || {};
+window.__MOCK_HANDLERS__.listarPacientes = async function () {
+  return { pacientes: (window.__CATALOGO__ && window.__CATALOGO__.pacientes) || [] };
+};
+window.__MOCK_HANDLERS__.cadastrarPaciente = async function (dados) {
+  if (!window.__CATALOGO__) window.__CATALOGO__ = { pacientes: [] };
+  window.__CATALOGO__.pacientes.push(dados.nome);
+  return { ok: true, paciente: dados.nome, simulado: true };
+};
+window.__MOCK_HANDLERS__.recebimento = async function (dados) {
+  console.log('[MOCK] Recebimento:', dados);
+  return { ok: true, id: 'MOCK-REC-' + Date.now(), simulado: true };
+};
+window.__MOCK_HANDLERS__.buscarUltimaCirurgia = async function (dados) {
+  return { encontrado: true, id_cirurgia: 'C0001', consultora: 'Luana', valor: 12000, simulado: true };
+};
+window.__MOCK_HANDLERS__.listarCirurgiasPaciente = async function (dados) {
+  // mock: retorna lista vazia (modo offline) — em produção vem da planilha
+  return { cirurgias: [], simulado: true };
+};
+
+var op = Op.getOperadorAtual();
+if (!op.hash || !op.nome) {
+  document.getElementById('acessoBloqueado').style.display = 'block';
+  document.getElementById('formWrap').style.display = 'none';
+} else {
+  document.getElementById('opNome').textContent = op.nome;
+  // Marca body.is-admin se a operadora é gestão (admin === true OU consultora vazia)
+  var ehAdmin = Op.ehAdminSeguro(op);
+  if (ehAdmin) document.body.classList.add('is-admin');
+  // Reloginho de histórico: só com a sub-permissão 'historico-entradas'.
+  var clkH = document.getElementById('clockHistoricoEntradas');
+  if (clkH && Op.temPermissao(op, 'historico-entradas')) clkH.style.display = 'inline-flex';
+}
+
+document.getElementById('dataEntrada').value = Op.hoje();
+
+// Carrega Tipos de lançamento do catálogo "Cadastros → Tipos de lançamentos"
+// (usado pra marcar a entrada como Reserva consulta, Valor cirurgia, etc.)
+Op.popularSelect(document.getElementById('tipoLancamento'), 'tipos_lancamento',
+  { placeholder: '— selecionar —' }).catch(function () {
+    console.warn('Não foi possível carregar tipos de lançamento — confira a aba na planilha Cadastros');
+  });
+
+// ───── Formas de pagamento (1 ou várias, com "+") ─────
+var pgEntrada = Op.setupPagamentos(document.getElementById('pgEntrada'), {
+  getTotal: function () { return Number(document.getElementById('valor').value) || 0; },
+});
+
+// ───── Paciente autocomplete ─────
+var inputPaciente = document.getElementById('paciente');
+var hiddenPaciente = document.getElementById('pacienteSel');
+
+// Bloco NF (Sim/Não → Status → Valor → Data envio) — DOM-safe via shared
+var NF_IDS_ENTRADA = Op.injetarBlocoNF('nfBlocoEntrada', 'nfEntr');
+Op.bindNFCascata(NF_IDS_ENTRADA);
+var badge = document.getElementById('badgePaciente');
+var badgeText = document.getElementById('badgeText');
+var btnNovo = document.getElementById('btnNovoPaciente');
+var cirurgiaWrap = document.getElementById('cirurgiaWrap');
+var cirurgiaSel = document.getElementById('cirurgiaSel');
+var cirurgiaHint = document.getElementById('cirurgiaHint');
+
+// Vinculação esperta: ao escolher paciente, busca CIRURGIAS + CONSULTAS em aberto.
+// Auto-vínculo respeita o tipo_lancamento — se a operadora marcou "Valor cirurgia"
+// e o paciente só tem 1 cirurgia em aberto, vincula nela; idem pra consulta.
+// Mantém estado em VINCULOS_PACIENTE pra reagir quando o tipo_lancamento muda.
+var VINCULOS_PACIENTE = { cirurgias: [], consultas: [] };
+
+function resetCirurgia() {
+  VINCULOS_PACIENTE = { cirurgias: [], consultas: [] };
+  // Mantém só a opção "— selecionar —"; remove as dinâmicas
+  while (cirurgiaSel.options.length > 1) cirurgiaSel.remove(1);
+  cirurgiaSel.value = '';
+  cirurgiaHint.textContent = 'Selecione a cirurgia ou consulta desse pagamento.';
+  cirurgiaHint.style.display = '';
+  document.getElementById('avisoSemVinculo').style.display = 'none';
+}
+
+// Mapeia tipo_lancamento → categoria do vínculo. null = não dá pra inferir.
+function _categoriaDoTipoLancamento(tl) {
+  var s = String(tl || '').toLowerCase();
+  if (!s) return null;
+  if (s.indexOf('consulta')  >= 0) return 'consulta';
+  if (s.indexOf('cirurgia')  >= 0) return 'cirurgia';
+  return null; // protocolo/produto/outro não estão na lista de vínculos
+}
+
+// Aplica auto-vínculo se: (a) categoria do tipo_lancamento for clara
+// E (b) houver exatamente 1 item dessa categoria. Caso contrário, deixa
+// a operadora escolher manualmente no dropdown.
+function tentarAutoVincular() {
+  var cat = _categoriaDoTipoLancamento(document.getElementById('tipoLancamento').value);
+  if (!cat) return;
+  var lista = (cat === 'cirurgia') ? VINCULOS_PACIENTE.cirurgias : VINCULOS_PACIENTE.consultas;
+  if (lista.length !== 1) return;
+  var id = (cat === 'cirurgia') ? lista[0].id_cirurgia : lista[0].id_consulta;
+  cirurgiaSel.value = id;
+  cirurgiaHint.textContent = 'Auto-vinculado a ' + id + ' · Saldo ' +
+    Op.fmtMoeda(lista[0].saldo) + ' de ' + Op.fmtMoeda(lista[0].valor) + '.';
+}
+
+async function carregarVinculosPaciente(nome) {
+  resetCirurgia();
+  try {
+    // Busca cirurgias E consultas em paralelo
+    var [resCir, resCons] = await Promise.all([
+      Op.callApi('cirurgiasEmAbertoPaciente', { paciente: nome }),
+      Op.callApi('consultasEmAbertoPaciente', { paciente: nome }),
+    ]);
+    var cirurgias = (resCir && resCir.cirurgias) || [];
+    var consultas = (resCons && resCons.consultas) || [];
+    VINCULOS_PACIENTE = { cirurgias: cirurgias, consultas: consultas };
+    if (cirurgias.length === 0 && consultas.length === 0) {
+      // Sem vínculo possível — mostra aviso visual e esconde o hint normal
+      cirurgiaHint.style.display = 'none';
+      document.getElementById('avisoSemVinculo').style.display = 'block';
+      return;
+    }
+
+    // Monta dropdown unificado (cirurgias primeiro, depois consultas)
+    cirurgias.forEach(function (c) {
+      var opt = document.createElement('option');
+      opt.value = c.id_cirurgia;
+      var dataStr = c.data ? ' · ' + c.data.split('-').reverse().join('/') : '';
+      opt.textContent = c.id_cirurgia + ' · Cirurgia' + dataStr +
+        ' · saldo ' + Op.fmtMoeda(c.saldo);
+      cirurgiaSel.appendChild(opt);
+    });
+    consultas.forEach(function (c) {
+      var opt = document.createElement('option');
+      opt.value = c.id_consulta;
+      var dataStr = c.data ? ' · ' + c.data.split('-').reverse().join('/') : '';
+      opt.textContent = c.id_consulta + ' · Consulta' + dataStr +
+        ' · saldo ' + Op.fmtMoeda(c.saldo);
+      cirurgiaSel.appendChild(opt);
+    });
+
+    var total = cirurgias.length + consultas.length;
+    if (total === 1) {
+      // Único vínculo possível → auto-vincula independente do tipo_lancamento
+      var item = cirurgias[0] || consultas[0];
+      var id = item.id_cirurgia || item.id_consulta;
+      cirurgiaSel.value = id;
+      cirurgiaHint.textContent = 'Auto-vinculado a ' + id + ' · Saldo ' +
+        Op.fmtMoeda(item.saldo) + ' de ' + Op.fmtMoeda(item.valor) + '.';
+      return;
+    }
+    // 2+ vínculos: tenta auto-vincular pelo tipo_lancamento (se claro e único na categoria);
+    // se não der, operadora escolhe manualmente.
+    cirurgiaHint.textContent = total + ' itens em aberto — escolha qual recebeu o pagamento ' +
+      '(ou marque o tipo de lançamento pra auto-vincular se houver só 1 da categoria).';
+    tentarAutoVincular();
+  } catch (e) {
+    console.warn('Erro ao buscar vínculos do paciente:', e);
+  }
+}
+
+// Re-tenta auto-vínculo quando a operadora muda o tipo_lancamento.
+// Só aplica se o usuário ainda não escolheu nada manualmente (cirurgiaSel.value === '').
+document.getElementById('tipoLancamento').addEventListener('change', function () {
+  if (!cirurgiaSel.value) tentarAutoVincular();
+});
+
+var ac = Op.setupPacienteAutocomplete({
+  input: inputPaciente, hidden: hiddenPaciente,
+  onPick: function (p) {
+    var nome = typeof p === 'string' ? p : p.nome;
+    badgeText.textContent = nome; badge.classList.add('show'); btnNovo.classList.remove('show');
+    carregarVinculosPaciente(nome);
+  },
+  onNotFound: function () { btnNovo.classList.add('show'); },
+});
+inputPaciente.addEventListener('input', function () {
+  if (!inputPaciente.value.trim()) {
+    btnNovo.classList.remove('show'); badge.classList.remove('show');
+    resetCirurgia();
+  }
+});
+document.getElementById('clearPaciente').addEventListener('click', function () {
+  inputPaciente.value = ''; hiddenPaciente.value = '';
+  badge.classList.remove('show'); btnNovo.classList.remove('show');
+  resetCirurgia();
+  inputPaciente.focus();
+});
+btnNovo.addEventListener('click', function () {
+  document.getElementById('novoPacienteNome').value = inputPaciente.value.trim();
+  document.getElementById('modalCadastro').classList.add('show');
+});
+document.getElementById('btnCancelarCadastro').addEventListener('click', function () {
+  document.getElementById('modalCadastro').classList.remove('show');
+});
+document.getElementById('btnConfirmarCadastro').addEventListener('click', async function () {
+  var nome = document.getElementById('novoPacienteNome').value.trim();
+  var telefone = document.getElementById('novoPacienteTelefone').value.trim();
+  if (!nome || nome.length < 3) { Op.toast('Nome muito curto', 'erro'); return; }
+  var sim = await Op.checarDuplicata(nome);
+  if (sim.length > 0 && sim[0].score >= 0.92) {
+    if (!(await Op.confirmar({ titulo: 'Paciente parecido', mensagem: 'Já existe um paciente parecido: "' + sim[0].nome + '" (' + Math.round(sim[0].score * 100) + '%). Cadastrar mesmo assim?', textoConfirmar: 'Cadastrar mesmo assim', textoCancelar: 'Cancelar' }))) return;
+  }
+  var btn = this;
+  btn.disabled = true; btn.textContent = 'Cadastrando…';
+  try {
+    var res = await Op.callApi('cadastrarPaciente', { nome: nome, telefone: telefone });
+    if (res && res.ok) {
+      ac.refresh();
+      inputPaciente.value = nome; hiddenPaciente.value = nome;
+      badgeText.textContent = nome + ' (recém-cadastrado)';
+      badge.classList.add('show'); btnNovo.classList.remove('show');
+      document.getElementById('modalCadastro').classList.remove('show');
+      Op.toast('Paciente "' + nome + '" cadastrado', 'sucesso');
+    } else throw new Error(res.erro || 'falha');
+  } catch (err) { Op.toast('Erro: ' + err.message, 'erro'); }
+  finally { btn.disabled = false; btn.textContent = 'Cadastrar e usar'; }
+});
+
+document.getElementById('formEntrada').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  if (!hiddenPaciente.value) { Op.toast('Selecione um paciente', 'erro'); inputPaciente.focus(); return; }
+  // A entrada SEMPRE cruza para o paciente (independe de quem lança). Se é de
+  // consulta/cirurgia e o paciente tem vínculo em aberto, não deixa salvar solta:
+  // auto-vincula ao único em aberto, ou obriga a escolher se houver mais de um.
+  var _cat = _categoriaDoTipoLancamento(document.getElementById('tipoLancamento').value);
+  var _lista = _cat === 'cirurgia' ? VINCULOS_PACIENTE.cirurgias : (_cat === 'consulta' ? VINCULOS_PACIENTE.consultas : []);
+  if (_cat && !cirurgiaSel.value && _lista.length > 0) {
+    if (_lista.length === 1) {
+      cirurgiaSel.value = _lista[0].id_cirurgia || _lista[0].id_consulta;
+    } else {
+      Op.toast('Escolha a ' + _cat + ' desse pagamento — o paciente tem ' + _lista.length + ' em aberto', 'erro');
+      cirurgiaSel.focus();
+      return;
+    }
+  }
+  // Formas de pagamento (1 ou várias). getPagamentos() valida a soma e devolve
+  // null se algo faltar — o widget já avisou, então aborta.
+  var _pags = pgEntrada.getPagamentos();
+  if (!_pags) return;
+  var dados = {
+    paciente: hiddenPaciente.value,
+    data: document.getElementById('dataEntrada').value,
+    id_cirurgia: cirurgiaSel.value || '',
+    valor: Number(document.getElementById('valor').value) || 0,
+    forma_pagamento: _pags[0].forma,
+    parcelas: _pags[0].parcelas || 1,
+    tipo_lancamento: document.getElementById('tipoLancamento').value,
+    origem: (document.getElementById('origem').value || '').trim(),
+  };
+  // Split em várias formas → manda o array; backend gera 1 entrada por forma.
+  if (_pags.length > 1) dados.pagamentos = _pags;
+  // Bloco NF (cascata)
+  Object.assign(dados, Op.coletarNF(NF_IDS_ENTRADA));
+  var btn = document.getElementById('btnSalvar');
+  btn.disabled = true; btn.textContent = 'Registrando…';
+  try {
+    var res = await Op.callApi('recebimento', dados);
+    if (res && res.ok) {
+      document.getElementById('sucessoTxt').textContent =
+        dados.paciente + ' · ' + Op.fmtMoeda(dados.valor) + ' · ' + dados.forma_pagamento;
+      document.getElementById('formWrap').style.display = 'none';
+      document.getElementById('sucessoTela').classList.add('show');
+      if (res.simulado) Op.toast('Registrado em modo offline', 'aviso');
+    } else throw new Error(res.erro || 'falha');
+  } catch (err) {
+    Op.toast('Erro: ' + err.message, 'erro');
+    btn.disabled = false; btn.textContent = 'Registrar entrada';
+  }
+});
+
+function resetar() {
+  document.getElementById('formEntrada').reset();
+  inputPaciente.value = ''; hiddenPaciente.value = '';
+  badge.classList.remove('show'); btnNovo.classList.remove('show');
+  document.getElementById('dataEntrada').value = Op.hoje();
+  if (pgEntrada && pgEntrada.reset) pgEntrada.reset();
+  document.getElementById('sucessoTela').classList.remove('show');
+  document.getElementById('formWrap').style.display = 'block';
+  var btn = document.getElementById('btnSalvar');
+  btn.disabled = false; btn.textContent = 'Registrar entrada';
+  inputPaciente.focus();
+}
+if (window.Op && Op.aplicarTitleCaseNaPagina) Op.aplicarTitleCaseNaPagina();
+</script>
+</body>
+</html>

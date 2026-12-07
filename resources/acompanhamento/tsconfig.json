@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["dom", "dom.iterable", "ES2023"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "types": [],
+    "paths": {
+      "@/*": ["./src/*"],
+      "next/link": ["./adaptadores/link.tsx"],
+      "next/navigation": ["./adaptadores/navigation.ts"],
+      "next/image": ["./adaptadores/image.tsx"],
+      "@supabase/supabase-js": ["./adaptadores/supabase.ts"]
+    }
+  },
+  "include": ["**/*.ts", "**/*.tsx"]
+}

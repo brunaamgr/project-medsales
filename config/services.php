@@ -18,6 +18,16 @@ return [
         'key' => env('POSTMARK_API_KEY'),
     ],
 
+    // Agenda do Google da Operação copiada (MC11, ADR 0012): domínios aceitos para o script da clínica.
+    'operacao_google' => [
+        'hosts' => array_values(array_filter(explode(',', (string) env('OPERACAO_GOOGLE_HOSTS', 'script.google.com')))),
+    ],
+
+    // Google Agenda da Operação da Pinhabel (PB11, ADR 0016): domínios aceitos para o script da clínica.
+    'operacao_pinhabel_google' => [
+        'hosts' => array_values(array_filter(explode(',', (string) env('OPERACAO_PINHABEL_GOOGLE_HOSTS', 'script.google.com')))),
+    ],
+
     'resend' => [
         'key' => env('RESEND_API_KEY'),
     ],

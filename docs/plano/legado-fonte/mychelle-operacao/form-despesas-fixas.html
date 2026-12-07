@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#9b514c">
+<title>Despesas Fixas · Dra. Mychelle</title>
+<link rel="stylesheet" href="shared/fonts.css?v=1">
+<link rel="stylesheet" href="shared/form-style.css?v=9">
+<link rel="stylesheet" href="shared/date-picker.css?v=1">
+<script src="shared/date-picker.js?v=3"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="shared/operacao.js?v=126"></script>
+<script src="shared/edit-modal.js?v=3"></script>
+<script src="shared/searchable-select.js?v=7"></script>
+<script src="shared/catalogo-despesas.js?v=11"></script>
+<script src="shared/beneficiario-combobox.js?v=7"></script>
+<style>
+  .container-wide{max-width:1180px;margin:0 auto;padding:20px 28px 70px}
+  .painel-header{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:14px;flex-wrap:wrap}
+  .painel-titulo{font-family:var(--serif);font-size:32px;font-weight:700;color:var(--gold);letter-spacing:-.01em;line-height:1}
+  .painel-sub{color:var(--muted);font-size:12px;text-align:right;font-style:italic;max-width:340px}
+
+  .card{background:#fff;border:1px solid var(--card-border);border-radius:12px;padding:20px 24px;margin-bottom:24px;box-shadow:0 1px 3px rgba(0,0,0,.03)}
+  .card-title{font-family:var(--serif);font-size:22px;color:var(--gold);font-weight:600;margin:0 0 4px}
+  .card-sub{color:var(--muted);font-size:12px;margin-bottom:16px}
+
+  .form-grid{display:grid;grid-template-columns:1.5fr 160px 1fr 1fr;gap:12px;align-items:end;margin-bottom:12px}
+  .form-grid-2{display:grid;grid-template-columns:1fr 130px 110px auto;gap:12px;align-items:end}
+  .field{display:flex;flex-direction:column}
+  .field label{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:600;margin-bottom:4px}
+  .field input,.field select{padding:9px 12px;border:1px solid var(--card-border);border-radius:8px;font-family:inherit;font-size:13px;background:#fff;color:var(--text);outline:none}
+  .field input:focus,.field select:focus{border-color:var(--gold)}
+  .field select{appearance:none;padding-right:38px;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' fill='none' stroke='%239b514c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");background-repeat:no-repeat;background-position:right 14px center;background-size:10px 6px}
+
+  .btn{padding:9px 16px;border-radius:8px;font-family:inherit;font-size:12px;font-weight:600;letter-spacing:.04em;cursor:pointer;border:0}
+  .btn-primary{background:var(--gold);color:#fff}
+  .btn-primary:hover{background:var(--gold-dark)}
+  .btn-icon{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:6px;background:transparent;border:1px solid var(--card-border);color:var(--muted);cursor:pointer;font-size:12px;margin:0 2px}
+  .btn-icon:hover{border-color:var(--gold);color:var(--gold);background:var(--card-bg)}
+  .btn-icon.danger:hover{border-color:var(--danger);color:var(--danger)}
+
+  .lista{display:flex;flex-direction:column;gap:6px}
+  .item{background:#fff;border:1px solid var(--card-border);border-radius:8px;padding:12px 16px;display:grid;grid-template-columns:1.6fr 110px 1.2fr 1fr 90px 90px 130px;gap:10px;align-items:center;font-size:13px}
+  .nome{font-weight:600;color:var(--text)}
+  .nome small{display:block;font-size:10px;color:var(--muted);font-weight:400;margin-top:2px}
+  .badge-cat{display:inline-block;font-size:9px;padding:2px 8px;border-radius:6px;background:var(--card-bg);color:var(--gold);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-top:3px}
+  .valor{font-weight:600;color:#e74c3c}
+  .muted{color:var(--muted);font-size:12px}
+  .badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+  .badge.ativo{background:#e0edfb;color:#1e5397}
+  .badge.inativo{background:#eee;color:var(--muted)}
+  .acoes{display:flex;justify-content:flex-end;gap:2px}
+  .empty{padding:40px;text-align:center;color:var(--muted);font-style:italic}
+  .empty strong{display:block;font-family:var(--serif);color:var(--gold);font-size:18px;font-style:normal;margin-bottom:6px}
+
+  @media(max-width:900px){
+    .form-grid,.item{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a href="form-saidas.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title">
+    <strong>Despesas Fixas</strong>
+    <small>Cadastro recorrente · lançamento automático</small>
+  </div>
+  <div class="topbar-op">Logada: <strong id="opNome">—</strong></div>
+</header>
+
+<div class="container-wide">
+  <div class="acesso-bloqueado" id="acessoBloqueado" style="display:none">
+    <h2>Acesso restrito</h2>
+    <p>Você precisa entrar pelo <a href="index.html">painel principal</a> primeiro.</p>
+  </div>
+
+  <div id="formWrap">
+    <div class="painel-header">
+      <div class="painel-titulo">Despesas Fixas</div>
+      <div class="painel-sub">Cadastre uma vez, o sistema gera os lançamentos automaticamente na recorrência que você escolher. As despesas geradas ficam pendentes de confirmação no Painel de Saídas — você confirma ou ajusta o valor.</div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">Nova despesa fixa</h2>
+      <div class="card-sub">Preencha e clique em adicionar.</div>
+      <div class="form-grid">
+        <div class="field"><label>Beneficiário *</label><input type="text" id="fNome" placeholder="Ex.: Unimed, Iclinic, CRM"></div>
+        <div class="field"><label>Valor previsto (R$) *</label><input type="number" id="fValor" step="0.01" min="0" placeholder="0,00"></div>
+        <div class="field"><label>Categoria *</label><select id="fCat"></select></div>
+        <div class="field"><label>Subcategoria *</label><select id="fSub" disabled></select></div>
+      </div>
+      <div class="form-grid-2">
+        <div class="field"><label>Forma pagamento</label><select id="fForma"></select></div>
+        <div class="field"><label>Recorrência</label>
+          <select id="fRec">
+            <option value="semanal">Semanal</option>
+            <option value="mensal" selected>Mensal</option>
+            <option value="semestral">Semestral</option>
+            <option value="anual">Anual</option>
+          </select>
+        </div>
+        <div class="field">
+          <label id="labelDia">Dia do mês</label>
+          <input type="number" id="fDia" min="1" max="31" value="5">
+          <select id="fDiaSemana" style="display:none">
+            <option value="0">Domingo</option>
+            <option value="1">Segunda</option>
+            <option value="2">Terça</option>
+            <option value="3" selected>Quarta</option>
+            <option value="4">Quinta</option>
+            <option value="5">Sexta</option>
+            <option value="6">Sábado</option>
+          </select>
+        </div>
+        <div class="field"></div>
+      </div>
+      <div style="margin-top:12px;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end">
+        <div class="field" style="margin-bottom:0">
+          <label>Descrição</label>
+          <input type="text" id="fObs" placeholder="Ex.: Plano de saúde funcionárias, Aluguel da sala, Conta de luz">
+        </div>
+        <button class="btn btn-primary" id="btnAdd">+ Adicionar</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">Despesas fixas cadastradas</h2>
+      <div class="card-sub" id="cntFixas">Carregando…</div>
+      <div class="lista" id="listaFixas"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+var op = Op.getOperadorAtual();
+if (!op.hash || !op.nome) {
+  document.getElementById('acessoBloqueado').style.display = 'block';
+  document.getElementById('formWrap').style.display = 'none';
+} else {
+  document.getElementById('opNome').textContent = op.nome;
+  Op.gateAcesso('saidas');
+}
+
+var CATALOGO = window.CATALOGO_DESPESAS;
+var FORMAS = ['Pix','Cartão de crédito','Cartão de débito','Boleto','Transferência','Débito automático','Dinheiro'];
+function _mkOpt(v, t) { var o = document.createElement('option'); o.value = v; o.textContent = t; return o; }
+function fillSel(sel, opts, placeholder) {
+  while (sel.firstChild) sel.removeChild(sel.firstChild);
+  if (placeholder) sel.appendChild(_mkOpt('', placeholder));
+  opts.forEach(function (v) { sel.appendChild(_mkOpt(v, v)); });
+}
+
+var fCat = document.getElementById('fCat');
+var fSub = document.getElementById('fSub');
+var fCatSubCtrl;
+(async function () {
+  await Op.getCatalogoDespesas();
+  CATALOGO = window.CATALOGO_DESPESAS;
+  fSub.disabled = false;
+  fCatSubCtrl = Op.setupCategoriaSubcategoria(fCat, fSub);
+})();
+
+// Combobox de Beneficiário no cadastro — lembra categoria/sub da 1ª vez
+Op.setupBeneficiarioCombobox(document.getElementById('fNome'), {
+  getContexto: function () {
+    return { categoria: fCatSubCtrl.getCategoria(), subcategoria: fCatSubCtrl.getSubcategoria() };
+  },
+  onPick: function (info) {
+    if (!info) return;
+    if (info.semPadrao) return; // multi-categoria não pré-preenche
+    if (fCatSubCtrl.getCategoria() || fCatSubCtrl.getSubcategoria()) return;
+    if (info.categoriaPadrao && CATALOGO[info.categoriaPadrao]) {
+      fCat.value = info.categoriaPadrao;
+      fCat.dispatchEvent(new Event('change'));
+      if (info.subcategoriaPadrao && CATALOGO[info.categoriaPadrao].indexOf(info.subcategoriaPadrao) >= 0) {
+        fSub.value = info.categoriaPadrao + '|||' + info.subcategoriaPadrao;
+        fSub.dispatchEvent(new Event('change'));
+      }
+    }
+  },
+});
+
+fillSel(document.getElementById('fForma'), FORMAS, '— selecionar —');
+Op.searchableSelect(document.getElementById('fForma'), { placeholder: '— selecionar —', searchPlaceholder: 'Buscar' });
+
+// Cascade recorrência → label do dia
+document.getElementById('fRec').addEventListener('change', function () {
+  var lab = document.getElementById('labelDia');
+  var inp = document.getElementById('fDia');
+  var sel = document.getElementById('fDiaSemana');
+  if (this.value === 'semanal') {
+    lab.textContent = 'Dia da semana';
+    inp.style.display = 'none';
+    sel.style.display = '';
+  } else {
+    lab.textContent = 'Dia do mês';
+    inp.style.display = '';
+    sel.style.display = 'none';
+    inp.min = 1; inp.max = 31;
+    if (!inp.value || Number(inp.value) < 1) inp.value = 5;
+  }
+});
+
+function fmt(v) { return 'R$ ' + (Number(v) || 0).toFixed(2).replace('.', ','); }
+function labelRec(r) { return {semanal:'Semanal',mensal:'Mensal',semestral:'Semestral',anual:'Anual'}[r] || r; }
+function labelDia(rec, d) {
+  if (rec === 'semanal') return 'toda ' + ['dom','seg','ter','qua','qui','sex','sáb'][d];
+  if (rec === 'mensal') return 'dia ' + d;
+  if (rec === 'semestral') return 'dia ' + d + ' · 6/6 meses';
+  if (rec === 'anual') return 'dia ' + d + ' · 1x ano';
+  return 'dia ' + d;
+}
+function mk(tag, cls, txt) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (txt != null) e.textContent = txt;
+  return e;
+}
+function limpar(el) { while (el.firstChild) el.removeChild(el.firstChild); }
+
+var fixas = [];
+
+async function carregar() {
+  document.getElementById('cntFixas').textContent = 'Carregando…';
+  try {
+    var res = await Op.callApi('listarDespesasFixas', {});
+    fixas = (res && res.despesasFixas) || [];
+    renderizar();
+  } catch (err) {
+    document.getElementById('cntFixas').textContent = 'Erro ao carregar: ' + err.message;
+  }
+}
+
+function renderizar() {
+  var wrap = document.getElementById('listaFixas');
+  limpar(wrap);
+  document.getElementById('cntFixas').textContent = fixas.length + ' cadastrada(s)';
+  if (!fixas.length) {
+    var empty = mk('div', 'empty');
+    empty.appendChild(mk('strong', null, 'Nenhuma despesa fixa cadastrada'));
+    empty.appendChild(mk('span', null, 'Preencha o formulário acima pra começar.'));
+    wrap.appendChild(empty);
+    return;
+  }
+  fixas.forEach(function (f) {
+    var d = mk('div', 'item');
+    var nome = mk('div', 'nome', f.nome);
+    if (f.categoria) nome.appendChild(mk('span', 'badge-cat', f.categoria));
+    nome.appendChild(mk('small', null, f.subcategoria || '—'));
+    if (f.observacao) {
+      var obs = mk('small', null, f.observacao);
+      obs.style.color = 'var(--text)';
+      nome.appendChild(obs);
+    }
+    if (f.criadoEm) {
+      var dt = new Date(f.criadoEm);
+      var dtTxt = String(dt.getDate()).padStart(2,'0') + '/' + String(dt.getMonth()+1).padStart(2,'0') + '/' + dt.getFullYear();
+      var cad = mk('small', null, 'cadastrada em ' + dtTxt);
+      cad.style.fontStyle = 'italic';
+      cad.style.color = 'var(--muted)';
+      nome.appendChild(cad);
+    }
+    d.appendChild(nome);
+    d.appendChild(mk('div', 'valor', fmt(f.valor)));
+    d.appendChild(mk('div', 'muted', f.formaPagamento || '—'));
+    d.appendChild(mk('div', 'muted', labelRec(f.recorrencia)));
+    d.appendChild(mk('div', 'muted', labelDia(f.recorrencia, f.diaVencimento)));
+    var stW = mk('div');
+    stW.appendChild(mk('span', 'badge ' + (f.ativo ? 'ativo' : 'inativo'), f.ativo ? 'Ativa' : 'Inativa'));
+    d.appendChild(stW);
+    var acoes = mk('div', 'acoes');
+    var bEd = mk('button', 'btn-icon', '✎'); bEd.title = 'Editar';
+    bEd.addEventListener('click', function () { editar(f); });
+    var bTog = mk('button', 'btn-icon', f.ativo ? '⏸' : '▶');
+    bTog.title = f.ativo ? 'Desativar (para de gerar)' : 'Reativar';
+    bTog.addEventListener('click', async function () {
+      try {
+        await Op.callApi('atualizarDespesaFixa', { id: f.id, ativo: !f.ativo });
+        Op.toast('Despesa ' + (f.ativo ? 'desativada' : 'reativada'), 'sucesso');
+        await carregar();
+      } catch (err) { Op.toast('Erro: ' + err.message, 'erro'); }
+    });
+    var bDel = mk('button', 'btn-icon danger', '🗑'); bDel.title = 'Excluir';
+    bDel.addEventListener('click', async function () {
+      Op.confirmModal.open({
+        titulo: 'Remover despesa fixa?',
+        mensagem: 'Apaga o cadastro de "' + f.nome + '". Lançamentos já gerados no financeiro ficam intactos (mas soltam o vínculo).',
+        confirmLabel: 'Remover',
+        perigo: true,
+        onConfirm: async function () {
+          await Op.callApi('removerDespesaFixa', { id: f.id });
+          Op.toast('Removida', 'sucesso');
+          await carregar();
+        },
+      });
+    });
+    acoes.appendChild(bEd); acoes.appendChild(bTog); acoes.appendChild(bDel);
+    d.appendChild(acoes);
+    wrap.appendChild(d);
+  });
+}
+
+async function editar(f) {
+  var editCatSubCtrl = null;
+
+  Op.editModal.open({
+    titulo: 'Editar despesa fixa',
+    subtitulo: f.nome,
+    campos: [
+      { id: 'nome',           label: 'Beneficiário',    tipo: 'text',   value: f.nome },
+      { id: 'valor',          label: 'Valor previsto (R$)', tipo: 'number', value: f.valor, step: '0.01', min: 0 },
+      { id: 'categoria',      label: 'Categoria',       tipo: 'select', options: [], value: '' },
+      { id: 'subcategoria',   label: 'Subcategoria',    tipo: 'select', options: [], value: '' },
+      { id: 'formaPagamento', label: 'Forma pagamento', tipo: 'select', options: FORMAS, value: f.formaPagamento },
+      { id: 'recorrencia',    label: 'Recorrência',     tipo: 'select', options: ['semanal','mensal','semestral','anual'], value: f.recorrencia },
+      { id: 'diaVencimento',  label: 'Dia do vencimento', tipo: 'number', value: f.diaVencimento, min: 0, max: 31 },
+      { id: 'observacao',     label: 'Descrição (opcional)', tipo: 'text', value: f.observacao || '' },
+    ],
+    onOpen: function (inputs) {
+      // Categoria+Subcategoria via helper compartilhado: sub mostra TODAS, hint
+      // com nome da categoria, auto-preenche categoria ao escolher sub.
+      editCatSubCtrl = Op.setupCategoriaSubcategoria(inputs.categoria, inputs.subcategoria, {
+        initialCategoria: f.categoria || '',
+        initialSubcategoria: f.subcategoria || '',
+      });
+      Op.searchableSelect(inputs.formaPagamento, { placeholder: '— selecionar —', searchPlaceholder: 'Buscar' });
+      // Beneficiário com autocomplete + cadastrar novo (com defaults)
+      Op.setupBeneficiarioCombobox(inputs.nome, {
+        getContexto: function () {
+          return { categoria: editCatSubCtrl.getCategoria(), subcategoria: editCatSubCtrl.getSubcategoria() };
+        },
+        onPick: function (info) {
+          if (!info) return;
+          if (info.semPadrao) return;
+          if (editCatSubCtrl.getCategoria() || editCatSubCtrl.getSubcategoria()) return;
+          if (info.categoriaPadrao && CATALOGO[info.categoriaPadrao]) {
+            inputs.categoria.value = info.categoriaPadrao;
+            inputs.categoria.dispatchEvent(new Event('change'));
+            if (info.subcategoriaPadrao && CATALOGO[info.categoriaPadrao].indexOf(info.subcategoriaPadrao) >= 0) {
+              inputs.subcategoria.value = info.categoriaPadrao + '|||' + info.subcategoriaPadrao;
+              inputs.subcategoria.dispatchEvent(new Event('change'));
+            }
+          }
+        },
+      });
+
+      // Se recorrência = semanal, mostra select com nomes dos dias em vez do
+      // input numérico (0-6). O select escreve o valor no input escondido pra
+      // preservar a API `vals.diaVencimento` no onConfirm.
+      var diaInput = inputs.diaVencimento;
+      var wrap = diaInput.parentNode;
+      var diasSemana = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+      function ajustarDia(rec) {
+        var oldSel = wrap.querySelector('.dia-semana-sel');
+        if (oldSel) oldSel.parentNode.removeChild(oldSel);
+        if (rec === 'semanal') {
+          diaInput.style.display = 'none';
+          var sel = document.createElement('select');
+          sel.className = 'dia-semana-sel';
+          diasSemana.forEach(function (nome, idx) {
+            var o = document.createElement('option');
+            o.value = String(idx);
+            o.textContent = nome;
+            sel.appendChild(o);
+          });
+          var atual = String(diaInput.value || 3);
+          if (Number(atual) < 0 || Number(atual) > 6) atual = '3';
+          sel.value = atual;
+          diaInput.value = atual;
+          sel.addEventListener('change', function () { diaInput.value = sel.value; });
+          wrap.appendChild(sel);
+        } else {
+          diaInput.style.display = '';
+          diaInput.min = '1'; diaInput.max = '31';
+          if (!diaInput.value || Number(diaInput.value) < 1) diaInput.value = '5';
+        }
+      }
+      ajustarDia(inputs.recorrencia.value);
+      inputs.recorrencia.addEventListener('change', function () { ajustarDia(inputs.recorrencia.value); });
+    },
+    onConfirm: async function (vals) {
+      var _cat = editCatSubCtrl ? editCatSubCtrl.getCategoria() : vals.categoria;
+      var _sub = editCatSubCtrl ? editCatSubCtrl.getSubcategoria() : vals.subcategoria;
+      Op.finalizarBeneficiario(vals.nome, _cat, _sub);
+      await Op.callApi('atualizarDespesaFixa', {
+        id: f.id, nome: vals.nome, valor: vals.valor,
+        observacao: vals.observacao,
+        categoria: _cat,
+        subcategoria: _sub,
+        formaPagamento: vals.formaPagamento,
+        recorrencia: vals.recorrencia, diaVencimento: vals.diaVencimento,
+      });
+      Op.toast('Atualizada', 'sucesso');
+      await carregar();
+    },
+  });
+}
+
+document.getElementById('btnAdd').addEventListener('click', async function () {
+  var nome = document.getElementById('fNome').value.trim();
+  var valor = Number(document.getElementById('fValor').value);
+  var categoria = fCatSubCtrl.getCategoria();
+  var subcategoria = fCatSubCtrl.getSubcategoria();
+  if (!nome) { Op.toast('Preencha o beneficiário', 'erro'); return; }
+  if (!valor || valor <= 0) { Op.toast('Valor obrigatório', 'erro'); return; }
+  if (!categoria) { Op.toast('Escolha uma categoria', 'erro'); return; }
+  if (!subcategoria) { Op.toast('Escolha uma subcategoria', 'erro'); return; }
+  var btn = this;
+  btn.disabled = true;
+  try {
+    await Op.callApi('cadastrarDespesaFixa', {
+      nome: nome,
+      valor: valor,
+      observacao: document.getElementById('fObs').value.trim(),
+      categoria: categoria,
+      subcategoria: subcategoria,
+      formaPagamento: document.getElementById('fForma').value,
+      recorrencia: document.getElementById('fRec').value,
+      diaVencimento: document.getElementById('fRec').value === 'semanal'
+        ? Number(document.getElementById('fDiaSemana').value)
+        : (Number(document.getElementById('fDia').value) || 1),
+    });
+    // Se o beneficiário era antigo (sem padrão), guarda como padrão
+    Op.finalizarBeneficiario(nome, categoria, subcategoria);
+    document.getElementById('fNome').value = '';
+    document.getElementById('fValor').value = '';
+    document.getElementById('fObs').value = '';
+    fSub.value = ''; fSub.dispatchEvent(new Event('change'));
+    fCat.value = ''; fCat.dispatchEvent(new Event('change'));
+    Op.toast('Despesa fixa cadastrada', 'sucesso');
+    await carregar();
+  } catch (err) {
+    Op.toast('Erro: ' + err.message, 'erro');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+carregar();
+</script>
+</body>
+</html>

@@ -38,7 +38,8 @@ final readonly class AuditLogger
             'actor_id' => $actor === null ? null : (int) $actor,
             'action' => $action,
             'resource_type' => $resource === null ? null : class_basename($resource),
-            'resource_id' => $resource === null ? null : (string) ($resource->getAttribute('public_id') ?? $resource->getKey()),
+            // Model sem public_id (ex.: ULID como chave, ADR 0013) registra a própria chave.
+            'resource_id' => $resource === null ? null : (string) ($resource->getAttributes()['public_id'] ?? $resource->getKey()),
             'before' => $before === null ? null : self::mask($before),
             'after' => $after === null ? null : self::mask($after),
             'ip' => $request?->ip(),

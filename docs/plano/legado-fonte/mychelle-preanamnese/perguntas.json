@@ -1,0 +1,392 @@
+{
+  "versao": 1,
+  "titulo_form": "Pré-anamnese",
+  "sucesso": {
+    "titulo": "Recebemos as suas respostas",
+    "texto": "Obrigada pelo preenchimento. Será um prazer te receber!\nQualquer outro ponto que precisar, ficamos à disposição.",
+    "assinatura": "Até breve."
+  },
+  "etapas": [
+    {
+      "id": "dados",
+      "tipo": "dados_pessoais",
+      "titulo": "Seus dados",
+      "acao": "Continuar",
+      "campos": [
+        {
+          "id": "nome",
+          "tipo": "text",
+          "label": "Nome completo",
+          "placeholder": "Nome e sobrenome",
+          "autocomplete": "name",
+          "required": true
+        },
+        {
+          "id": "cpf",
+          "tipo": "cpf",
+          "label": "CPF",
+          "placeholder": "000.000.000-00",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "p01",
+      "tipo": "pergunta",
+      "num": "Pergunta 01",
+      "label": "Cite até 3 motivos da sua vinda aqui",
+      "help": "Pode escrever com suas palavras — não precisa de termo técnico.",
+      "acao": "Continuar",
+      "campos": [
+        {
+          "id": "motivo1",
+          "tipo": "text_numerado",
+          "n": 1,
+          "placeholder": "Principal motivo da consulta",
+          "required": true,
+          "erro_faltando": "Conte pelo menos um motivo da sua consulta."
+        },
+        {
+          "id": "motivo2",
+          "tipo": "text_numerado",
+          "n": 2,
+          "placeholder": "Segundo motivo (opcional)"
+        },
+        {
+          "id": "motivo3",
+          "tipo": "text_numerado",
+          "n": 3,
+          "placeholder": "Terceiro motivo (opcional)"
+        }
+      ]
+    },
+    {
+      "id": "p02",
+      "tipo": "pergunta",
+      "num": "Pergunta 02",
+      "label": "Você já fez algum tipo de tratamento íntimo ginecológico? Quais?",
+      "help": "Marque tudo o que já realizou.",
+      "acao": "Continuar",
+      "campos": [
+        {
+          "id": "tratamento_anterior",
+          "tipo": "checkbox",
+          "opcoes": [
+            {
+              "valor": "Preenchimento vulvar"
+            },
+            {
+              "valor": "Clareamento vulvar"
+            },
+            {
+              "valor": "Laser genital"
+            },
+            {
+              "valor": "Radiofrequência"
+            },
+            {
+              "valor": "Cirurgia pequenos lábios"
+            },
+            {
+              "valor": "Nunca realizei",
+              "exclusivo": true
+            }
+          ]
+        },
+        {
+          "id": "tratamento_outros",
+          "tipo": "text",
+          "label": "Outros tratamentos",
+          "placeholder": "Descreva outros tratamentos realizados"
+        }
+      ]
+    },
+    {
+      "id": "p03",
+      "tipo": "pergunta",
+      "num": "Pergunta 03",
+      "label": "O que mais incomoda você na genitália ou abdômen inferior?",
+      "help": "Marque tudo o que se aplica — nada aqui é bobagem.",
+      "acao": "Continuar",
+      "campos": [
+        {
+          "id": "incomodo",
+          "tipo": "checkbox",
+          "colunas": 2,
+          "opcoes": [
+            {
+              "valor": "Dor na relação sexual"
+            },
+            {
+              "valor": "Ressecamento vaginal"
+            },
+            {
+              "valor": "Coceira vulvar crônica"
+            },
+            {
+              "valor": "Pelos encravados"
+            },
+            {
+              "valor": "Fissura vulvar"
+            },
+            {
+              "valor": "Fissura mamilos"
+            },
+            {
+              "valor": "Perda de urina ao esforço"
+            },
+            {
+              "valor": "Escurecimento genitália externa"
+            },
+            {
+              "valor": "Vagina folgada"
+            },
+            {
+              "valor": "Cicatriz cesariana hipertrófica"
+            },
+            {
+              "valor": "Estrias"
+            },
+            {
+              "valor": "Queloides"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p04",
+      "tipo": "pergunta",
+      "num": "Pergunta 04",
+      "label": "Faz uso de terapia hormonal?",
+      "acao": "Continuar",
+      "campos": [
+        {
+          "id": "terapia_hormonal",
+          "tipo": "radio",
+          "opcoes": [
+            {
+              "valor": "Não"
+            },
+            {
+              "valor": "Sim",
+              "condicional": "hormonal_sim"
+            }
+          ]
+        }
+      ],
+      "condicionais": {
+        "hormonal_sim": {
+          "id": "hormonal_tipo",
+          "tipo": "checkbox",
+          "label": "Qual tipo de terapia hormonal?",
+          "opcoes": [
+            {
+              "valor": "Vaginal"
+            },
+            {
+              "valor": "Oral"
+            },
+            {
+              "valor": "Pele"
+            },
+            {
+              "valor": "Injetável"
+            },
+            {
+              "valor": "Implantes hormonais"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "p05",
+      "tipo": "pergunta",
+      "num": "Pergunta 05",
+      "label": "Tem ou teve alguma doença? Usa alguma medicação?",
+      "help": "Se nenhuma se aplica, pode seguir adiante.",
+      "acao": "Continuar",
+      "campos": [
+        {
+          "id": "doenca",
+          "tipo": "checkbox",
+          "colunas": 2,
+          "opcoes": [
+            {
+              "valor": "Verruga vulvar"
+            },
+            {
+              "valor": "Herpes genital"
+            },
+            {
+              "valor": "Candidíase de repetição"
+            },
+            {
+              "valor": "Diabetes mellitus"
+            },
+            {
+              "valor": "Síndrome dos ovários policísticos"
+            },
+            {
+              "valor": "Doença autoimune",
+              "condicional": "autoimune"
+            },
+            {
+              "valor": "Alergias",
+              "condicional": "alergias"
+            },
+            {
+              "valor": "Vitiligo"
+            },
+            {
+              "valor": "Uso de Isotretinoína (Roacutan)"
+            },
+            {
+              "valor": "Doença de colágeno",
+              "condicional": "colageno"
+            },
+            {
+              "valor": "Câncer de mama"
+            },
+            {
+              "valor": "Câncer de colo uterino"
+            },
+            {
+              "valor": "Uso Tamoxifeno/Anastrazol"
+            },
+            {
+              "valor": "Radioterapia/quimioterapia"
+            },
+            {
+              "valor": "Usa prótese metálica",
+              "condicional": "protese"
+            }
+          ]
+        }
+      ],
+      "condicionais": {
+        "autoimune": {
+          "id": "doenca_autoimune_qual",
+          "tipo": "text",
+          "label": "Qual doença autoimune?",
+          "placeholder": "Ex.: tireoidite de Hashimoto, lúpus..."
+        },
+        "alergias": {
+          "id": "alergias_qual",
+          "tipo": "text",
+          "label": "Quais alergias?",
+          "placeholder": "Medicamentos, alimentos, látex..."
+        },
+        "colageno": {
+          "id": "doenca_colageno_qual",
+          "tipo": "text",
+          "label": "Qual doença de colágeno?",
+          "placeholder": "Ex.: síndrome de Ehlers-Danlos..."
+        },
+        "protese": {
+          "id": "protese_metalica_qual",
+          "tipo": "text",
+          "label": "Qual prótese metálica?",
+          "placeholder": "Local e tipo da prótese"
+        }
+      }
+    },
+    {
+      "id": "p06",
+      "tipo": "pergunta",
+      "num": "Pergunta 06",
+      "label": "Enumere a área do seu interesse para tratamento íntimo",
+      "help": "Use o diagrama como referência — toque nele para ampliar.",
+      "acao": "Continuar",
+      "diagrama": "vulva",
+      "campos": [
+        {
+          "id": "area_interesse",
+          "tipo": "checkbox",
+          "opcoes": [
+            {
+              "valor": "Monte de vênus"
+            },
+            {
+              "valor": "Clitóris"
+            },
+            {
+              "valor": "Capuz do clitóris"
+            },
+            {
+              "valor": "Grandes lábios"
+            },
+            {
+              "valor": "Pequenos lábios"
+            },
+            {
+              "valor": "Vagina"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p07",
+      "tipo": "pergunta",
+      "num": "Pergunta 07",
+      "label": "Enumere o que incomoda você",
+      "help": "Use o diagrama como referência — toque nele para ampliar.",
+      "acao": "Revisar respostas",
+      "diagrama": "vulva",
+      "campos": [
+        {
+          "id": "incomodo_detalhado",
+          "tipo": "checkbox",
+          "colunas": 2,
+          "opcoes": [
+            {
+              "valor": "Hipertrofia cicatriz Cesariana"
+            },
+            {
+              "valor": "Aumento monte vênus"
+            },
+            {
+              "valor": "Flacidez vulvar"
+            },
+            {
+              "valor": "Aumento/Assimetria dos pequenos lábios"
+            },
+            {
+              "valor": "Vulva escura"
+            },
+            {
+              "valor": "Ressecamento vaginal"
+            },
+            {
+              "valor": "Perda de urina"
+            },
+            {
+              "valor": "Dor na penetração sexual"
+            },
+            {
+              "valor": "Aumento de clitóris"
+            },
+            {
+              "valor": "Baixa libido"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "revisao",
+      "tipo": "revisao",
+      "titulo": "Confira suas respostas",
+      "subtitulo": "Dê uma última olhada antes de enviar. Pode editar qualquer etapa — nada se perde.",
+      "acao": "Enviar formulário",
+      "sigilo": "Suas informações são confidenciais e protegidas por sigilo médico. Somente a Dra. Mychelle Amaral terá acesso às respostas."
+    }
+  ],
+  "pagina": {
+    "intro": "Preencha com o máximo de detalhes possível.\nSomente a Dra. Mychelle terá acesso às respostas.",
+    "rodape": "CRM/RN 6548 · RQE 3745",
+    "site": "https://mychelleamaral.com.br"
+  }
+}

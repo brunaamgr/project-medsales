@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#9b514c">
+<title>Orçamentos · Dra. Mychelle</title>
+<link rel="stylesheet" href="shared/fonts.css?v=1">
+<link rel="stylesheet" href="shared/form-style.css?v=9">
+<style>
+  /* Data e Valor cabem em pouco espaço; Status precisa caber "Proposta em aberto" sem cortar */
+  .row-3.row-orc-status{grid-template-columns:150px 150px 1fr}
+  .row-3.row-orc-status select{min-width:0}
+  /* Trava o label pra o "*" ficar sempre na mesma linha do texto */
+  .row-3.row-orc-status label{white-space:nowrap}
+  @media(max-width:640px){.row-3.row-orc-status{grid-template-columns:1fr}}
+
+  .pagto-bloco{margin-top:22px;padding:20px;background:var(--card-bg);border:1px solid var(--card-border);border-radius:12px;animation:fade-in .2s ease-out}
+  @keyframes fade-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+  .pagto-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:14px;flex-wrap:wrap}
+  .pagto-titulo{font-family:var(--serif);font-size:18px;color:var(--gold);font-weight:600;line-height:1.1}
+  .pagto-sub{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.4}
+  .btn-add-pagto{background:transparent;border:1px dashed var(--gold);color:var(--gold);padding:8px 16px;border-radius:8px;font-family:inherit;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;transition:all .15s;white-space:nowrap}
+  .btn-add-pagto:hover{background:rgba(155,81,76,.06);border-style:solid}
+  .pagto-linha{display:grid;grid-template-columns:1.4fr 90px 1fr auto;gap:10px;margin-bottom:10px;align-items:end;padding:12px;background:#fff;border:1px solid var(--card-border);border-radius:10px}
+  .pagto-linha .field{margin:0}
+  .pagto-linha label{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600;margin-bottom:4px;display:block}
+  .pagto-linha select,.pagto-linha input{padding:9px 12px;border:1px solid var(--card-border);border-radius:8px;font-family:inherit;font-size:13px;color:var(--white);background:#fff;outline:none;width:100%;box-sizing:border-box;transition:border-color .15s}
+  .pagto-linha select:focus,.pagto-linha input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(155,81,76,.12)}
+  .pagto-remove{background:transparent;border:1px solid var(--card-border);color:var(--muted);width:36px;height:36px;border-radius:8px;cursor:pointer;font-size:16px;line-height:1;transition:all .15s}
+  .pagto-remove:hover{border-color:var(--danger);color:var(--danger)}
+  .pagto-resumo{margin-top:10px;padding-top:14px;border-top:1px solid var(--card-border);display:flex;justify-content:space-between;font-size:13px;color:var(--text);flex-wrap:wrap;gap:8px}
+  .pagto-resumo strong{color:var(--white);font-family:'Poppins',sans-serif;font-weight:700}
+  .pagto-diff.ok{color:#2ecc71;font-weight:600}
+  .pagto-diff.err{color:#e74c3c;font-weight:600}
+  @media(max-width:640px){.pagto-linha{grid-template-columns:1fr 1fr;gap:8px}.pagto-linha .field:nth-child(4){grid-column:span 2}.pagto-remove{grid-column:span 2;width:100%;height:32px}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="shared/operacao.js?v=126"></script>
+<script src="shared/searchable-select.js?v=7"></script>
+<script src="shared/edit-modal.js?v=3"></script>
+<link rel="stylesheet" href="shared/date-picker.css?v=1">
+<script src="shared/date-picker.js?v=3"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <a href="index.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title">
+    <strong>Orçamentos</strong>
+    <small>Proposta em aberto, Fechado ou Perdido</small>
+  </div>
+  <a href="https://termos.mychelleamaral.com.br/" target="_blank" rel="noopener" style="margin-left:auto;color:var(--muted);font-size:12px;text-decoration:none;border-bottom:1px dotted var(--muted);padding-bottom:1px" title="Abrir os termos da clínica">Termos</a>
+  <div class="topbar-op" style="margin-left:14px">Logada: <strong id="opNome">·</strong></div>
+  <a href="form-orcamentos-abertos.html" class="topbar-historico" title="Histórico de orçamentos, ver em aberto, fechados e perdidos" aria-label="Histórico de orçamentos">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+      <polyline points="3 3 3 8 8 8"/>
+      <polyline points="12 7 12 12 15 14"/>
+    </svg>
+  </a>
+</header>
+
+<style>
+  .topbar-historico{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid var(--card-border);border-radius:50%;text-decoration:none;color:var(--muted);transition:all .15s;margin-left:8px}
+  .topbar-historico:hover{border-color:var(--gold);color:var(--gold);background:var(--card-bg)}
+  .topbar-historico svg{display:block}
+</style>
+
+<div class="container">
+  <div class="acesso-bloqueado" id="acessoBloqueado" style="display:none">
+    <h2>Acesso restrito</h2>
+    <p>Você precisa entrar pelo <a href="index.html">painel principal</a> primeiro.</p>
+  </div>
+
+  <div id="formWrap">
+    <h2>Orçamentos</h2>
+    <p class="lead">Registre a proposta feita. Se a paciente saiu pensando, deixe <strong>Proposta em aberto</strong> (depois você atualiza em <a href="form-orcamentos-abertos.html" style="color:var(--gold)">Orçamentos em Aberto</a>). Se ela já fechou na hora, escolha <strong>Fechado</strong> e informe como o pagamento foi feito.</p>
+
+    <div class="card">
+      <form id="formOrc">
+        <div class="field">
+          <label for="paciente">Paciente *</label>
+          <input type="text" id="paciente" autocomplete="off" required placeholder="Comece a digitar o nome...">
+          <input type="hidden" id="pacienteSel">
+          <div class="paciente-badge" id="badgePaciente">
+            <span class="tick"></span><span id="badgeText"></span>
+            <button type="button" class="clear" id="clearPaciente" title="Limpar">×</button>
+          </div>
+          <button type="button" class="btn-novo-paciente" id="btnNovoPaciente">
+            <span class="plus"></span><span>Cadastrar como nova paciente</span>
+          </button>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="categoria">Tipo de orçamento *</label>
+            <select id="categoria" required>
+              <option value="">· selecionar ·</option>
+              <option value="Acompanhamento">Acompanhamento</option>
+              <option value="Protocolo">Protocolo</option>
+              <option value="Cirurgia">Cirurgia</option>
+              <option value="Procedimento">Procedimento avulso</option>
+            </select>
+            <div class="hint">O que está sendo orçado.</div>
+          </div>
+          <div class="field">
+            <label for="tipo">Tipo de atendimento *</label>
+            <select id="tipo" required disabled></select>
+            <div class="hint" id="hintTipo">Escolha o tipo de agendamento primeiro.</div>
+          </div>
+        </div>
+
+        <div class="row-2" id="linhaSessoesTempo">
+          <div class="field" id="fieldTempo" style="display:none">
+            <label for="tempo">Tempo previsto (meses)</label>
+            <input type="number" id="tempo" min="0" step="1" placeholder="Ex: 3, 6, 12">
+            <div class="hint" id="hintDataFim" style="display:none;color:var(--gold);font-weight:600"></div>
+          </div>
+          <div class="field" id="fieldSessoes" style="display:none">
+            <label for="sessoes">Quantas sessões</label>
+            <input type="number" id="sessoes" min="1" step="1" placeholder="Ex: 1, 3, 6">
+            <div class="hint">Só informativo, não muda o valor.</div>
+          </div>
+        </div>
+
+        <div class="row-3 row-orc-status">
+          <div class="field">
+            <label for="dataOrc">Data *</label>
+            <input type="date" id="dataOrc" required>
+          </div>
+          <div class="field">
+            <label for="valor">Valor (R$) *</label>
+            <input type="number" id="valor" required min="0" step="0.01">
+          </div>
+          <div class="field">
+            <label for="status">Status</label>
+            <select id="status">
+              <option value="Negociação em aberto">Proposta em aberto</option>
+              <option value="Fechado">Fechado</option>
+              <option value="Perdido">Perdido</option>
+            </select>
+            <div class="hint">Fechado abre as formas de pagamento abaixo.</div>
+          </div>
+        </div>
+
+        <!-- Aviso quando marcar Fechado, pagamentos vão pela tela Entradas -->
+        <div id="fechadoAviso" style="display:none;margin-top:14px;padding:14px 18px;background:var(--card-bg);border:1px solid var(--gold-light);border-radius:10px;font-size:13px;color:var(--text);line-height:1.5">
+          <strong style="color:var(--gold)">Fechado</strong>, quando salvar, esse valor entra como <strong>saldo em aberto</strong> vinculado à paciente. Depois vá em <strong>Entradas</strong> pra lançar cada pagamento que ela for fazendo (parcial ou total).
+        </div>
+
+        <div class="field" style="margin-top:16px">
+          <label for="observacao">Observações <span style="color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0">(opcional)</span></label>
+          <textarea id="observacao" rows="1" placeholder="Observações internas" style="min-height:44px"></textarea>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn btn-secondary" onclick="location.href='index.html'">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSalvar">Registrar orçamento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="sucesso-tela" id="sucessoTela">
+    <div class="sucesso-icon"></div>
+    <div class="sucesso-titulo">Orçamento registrado</div>
+    <div class="sucesso-sub"><strong id="sucessoTxt" style="color:var(--white)">·</strong></div>
+    <div class="sucesso-actions">
+      <button class="btn btn-secondary" onclick="resetar()" style="max-width:240px">+ Novo orçamento</button>
+      <button class="btn btn-primary" onclick="location.href='index.html'" style="max-width:240px">Voltar ao menu</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalCadastro">
+  <div class="modal">
+    <h3>Cadastrar nova paciente</h3>
+    <p class="modal-sub">Esse nome ainda não está na base.</p>
+    <div class="field">
+      <label>Nome completo</label>
+      <input type="text" id="novoPacienteNome">
+    </div>
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" id="btnCancelarCadastro">Cancelar</button>
+      <button type="button" class="btn btn-primary" id="btnConfirmarCadastro">Cadastrar e usar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════════════
+// MAPA CATEGORIAS, só usa "catalogo" e "temTempo" aqui (não roteia ação,
+// porque a ação é sempre `orcamento` independente da categoria).
+// ═══════════════════════════════════════════════════════════════════════════
+var CATEGORIAS = {
+  'Acompanhamento': { catalogo: 'tipos_acompanhamento', temTempo: true,  temSessoes: false },
+  'Protocolo':      { catalogo: 'tipos_protocolos',     temTempo: true,  temSessoes: false },
+  'Cirurgia':       { catalogo: 'tipos_cirurgias',      temTempo: false, temSessoes: false },
+  // Procedimento avulso, usa a mesma lista de procedimentos do form Nova
+  // Consulta (Radiofrequência, Laser CO2, Colposcopia, etc). Sessões é só
+  // informativo, não afeta o valor (que é sempre digitado pela operadora).
+  'Procedimento':   { catalogo: 'procedimentos',        temTempo: false, temSessoes: true  },
+};
+
+function setPlaceholder(selectEl, texto) {
+  while (selectEl.firstChild) selectEl.removeChild(selectEl.firstChild);
+  var opt = document.createElement('option');
+  opt.value = '';
+  opt.textContent = texto;
+  selectEl.appendChild(opt);
+}
+
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SESSÃO
+// ═══════════════════════════════════════════════════════════════════════════
+var op = Op.getOperadorAtual();
+if (!op.hash || !op.nome) {
+  document.getElementById('acessoBloqueado').style.display = 'block';
+  document.getElementById('formWrap').style.display = 'none';
+} else {
+  document.getElementById('opNome').textContent = op.nome;
+  Op.gateAcesso('orcamentos');
+}
+
+document.getElementById('dataOrc').value = Op.hoje();
+
+// ═══════════════════════════════════════════════════════════════════════════
+// CASCADING DROPDOWN
+// ═══════════════════════════════════════════════════════════════════════════
+var selCategoria = document.getElementById('categoria');
+var selTipo = document.getElementById('tipo');
+var hintTipo = document.getElementById('hintTipo');
+var fieldTempo = document.getElementById('fieldTempo');
+var fieldSessoes = document.getElementById('fieldSessoes');
+
+setPlaceholder(selTipo, 'Escolha a Categoria primeiro');
+
+selCategoria.addEventListener('change', async function () {
+  var cat = selCategoria.value;
+  selTipo.disabled = true;
+  setPlaceholder(selTipo, 'Carregando...');
+  fieldTempo.style.display = 'none';
+  fieldSessoes.style.display = 'none';
+
+  if (!cat) { setPlaceholder(selTipo, 'Escolha a Categoria primeiro'); return; }
+  var meta = CATEGORIAS[cat];
+  if (!meta) return;
+
+  fieldTempo.style.display = meta.temTempo ? '' : 'none';
+  fieldSessoes.style.display = meta.temSessoes ? '' : 'none';
+  if (typeof _atualizarDataFim === 'function') _atualizarDataFim();
+
+  try {
+    await Op.popularSelect(selTipo, meta.catalogo, { placeholder: ', selecionar tipo ,' });
+    selTipo.disabled = false;
+    hintTipo.textContent = 'Carregado de "' + meta.catalogo + '".';
+  } catch (e) {
+    setPlaceholder(selTipo, 'Erro ao carregar, recarregue');
+    hintTipo.textContent = 'Falha: ' + e.message;
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// AUTOCOMPLETE DE PACIENTE
+// ═══════════════════════════════════════════════════════════════════════════
+var inputPaciente = document.getElementById('paciente');
+var hiddenPaciente = document.getElementById('pacienteSel');
+var badge = document.getElementById('badgePaciente');
+var badgeText = document.getElementById('badgeText');
+var btnNovo = document.getElementById('btnNovoPaciente');
+
+var ac = Op.setupPacienteAutocomplete({
+  input: inputPaciente, hidden: hiddenPaciente,
+  onPick: function (p) {
+    var nome = typeof p === 'string' ? p : p.nome;
+    badgeText.textContent = nome; badge.classList.add('show'); btnNovo.classList.remove('show');
+  },
+  onNotFound: function () { btnNovo.classList.add('show'); },
+});
+inputPaciente.addEventListener('input', function () {
+  if (!inputPaciente.value.trim()) { btnNovo.classList.remove('show'); badge.classList.remove('show'); }
+});
+document.getElementById('clearPaciente').addEventListener('click', function () {
+  inputPaciente.value = ''; hiddenPaciente.value = '';
+  badge.classList.remove('show'); btnNovo.classList.remove('show'); inputPaciente.focus();
+});
+btnNovo.addEventListener('click', function () {
+  document.getElementById('novoPacienteNome').value = inputPaciente.value.trim();
+  document.getElementById('modalCadastro').classList.add('show');
+});
+document.getElementById('btnCancelarCadastro').addEventListener('click', function () {
+  document.getElementById('modalCadastro').classList.remove('show');
+});
+document.getElementById('btnConfirmarCadastro').addEventListener('click', async function () {
+  var nome = document.getElementById('novoPacienteNome').value.trim();
+  if (!nome || nome.length < 3) { Op.toast('Nome muito curto', 'erro'); return; }
+  var btn = this; btn.disabled = true; btn.textContent = 'Cadastrando...';
+  try {
+    var res = await Op.callApi('cadastrarPaciente', { nome: nome });
+    if (res && res.ok) {
+      ac.refresh();
+      inputPaciente.value = nome; hiddenPaciente.value = nome;
+      // Grava P#### recém-gerado pro orçamento sair com paciente_codigo (fix #2)
+      hiddenPaciente.dataset.id = res.id || '';
+      badgeText.textContent = nome + (res.ja_existia ? ' (já cadastrada)' : ' (recém-cadastrada)');
+      badge.classList.add('show'); btnNovo.classList.remove('show');
+      document.getElementById('modalCadastro').classList.remove('show');
+      Op.toast('Paciente cadastrada', 'sucesso');
+    } else throw new Error(res.erro || 'falha');
+  } catch (err) { Op.toast('Erro: ' + err.message, 'erro'); }
+  finally { btn.disabled = false; btn.textContent = 'Cadastrar e usar'; }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// STATUS FECHADO, só mostra o aviso; pagamento é registrado em Entradas
+// ═══════════════════════════════════════════════════════════════════════════
+var selStatus = document.getElementById('status');
+var elFechadoAviso = document.getElementById('fechadoAviso');
+var elValor = document.getElementById('valor');
+
+selStatus.addEventListener('change', function () {
+  elFechadoAviso.style.display = (selStatus.value === 'Fechado') ? '' : 'none';
+  _atualizarDataFim();
+});
+
+// Data de finalização automática: (Data do orçamento) + (Tempo previsto em meses)
+// Só aparece quando status é Fechado e a categoria tem tempo (Acomp/Prot).
+var inpTempo   = document.getElementById('tempo');
+var inpDataOrc = document.getElementById('dataOrc');
+var hintDataFim = document.getElementById('hintDataFim');
+function _addMesesISO(iso, meses) {
+  if (!iso || !meses) return '';
+  var p = String(iso).substring(0, 10).split('-');
+  var y = Number(p[0]), m = Number(p[1]) - 1 + meses, d = Number(p[2]);
+  var novoMes = new Date(y, m, 1);
+  var ultimoDia = new Date(novoMes.getFullYear(), novoMes.getMonth() + 1, 0).getDate();
+  var yy = novoMes.getFullYear(), mm = novoMes.getMonth() + 1;
+  return yy + '-' + String(mm).padStart(2, '0') + '-' + String(Math.min(d, ultimoDia)).padStart(2, '0');
+}
+function _atualizarDataFim() {
+  var meses = Number(inpTempo.value) || 0;
+  var data = inpDataOrc.value;
+  var isFech = selStatus.value === 'Fechado';
+  var meta = CATEGORIAS[selCategoria.value];
+  var mostrar = isFech && meta && meta.temTempo && meses > 0 && data;
+  if (!mostrar) { hintDataFim.style.display = 'none'; return; }
+  var fim = _addMesesISO(data, meses);
+  hintDataFim.textContent = 'Termina em ' + Op.fmtData(fim);
+  hintDataFim.style.display = 'block';
+}
+inpTempo.addEventListener('input', _atualizarDataFim);
+inpDataOrc.addEventListener('change', _atualizarDataFim);
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SUBMIT, encadeia orçamento → (se Fechado) atualizar status → recebimentos
+// ═══════════════════════════════════════════════════════════════════════════
+document.getElementById('formOrc').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  if (!hiddenPaciente.value) { Op.toast('Selecione uma paciente', 'erro'); inputPaciente.focus(); return; }
+  var cat = selCategoria.value;
+  var meta = CATEGORIAS[cat];
+  if (!meta) { Op.toast('Escolha a Categoria', 'erro'); selCategoria.focus(); return; }
+  if (!selTipo.value) { Op.toast('Escolha o Tipo de Serviço', 'erro'); selTipo.focus(); return; }
+
+  var statusEscolhido = selStatus.value || 'Negociação em aberto';
+  var valorTotal = Number(elValor.value) || 0;
+  if (statusEscolhido === 'Fechado' && valorTotal <= 0) {
+    Op.toast('Informe o valor do orçamento', 'erro'); elValor.focus(); return;
+  }
+
+  var dados = {
+    categoria: cat,
+    tipo: selTipo.value,
+    nome: hiddenPaciente.value,
+    // Passa o P#### da paciente pra o orçamento (e por consequência o fechamento
+    // subsequente) ficar com paciente_codigo preenchido. Sem isso, o serviço nasce
+    // órfão de código e o filtro em Entradas pode misturar com paciente homônima.
+    idPaciente: hiddenPaciente.dataset.id || '',
+    data: document.getElementById('dataOrc').value,
+    valor: valorTotal,
+    status: 'Negociação em aberto', // sempre cria como aberto; se Fechado/Perdido, o passo 2 transiciona
+    observacao: (document.getElementById('observacao').value || '').trim(),
+  };
+  if (meta.temTempo) dados.tempo = Number(document.getElementById('tempo').value) || 0;
+  if (meta.temSessoes) {
+    var sess = Number(document.getElementById('sessoes').value) || 0;
+    if (sess > 0) dados.sessoes = sess;
+  }
+
+  var btn = document.getElementById('btnSalvar');
+  btn.disabled = true; btn.textContent = 'Salvando...';
+  var codigoCriado = null;
+  try {
+    // Passo 1: cria orçamento base (código gerado no backend)
+    var res = await Op.callApi('orcamento', dados);
+    if (!res || !res.ok) throw new Error((res && res.erro) || 'falha ao criar orçamento');
+    codigoCriado = res.id;
+
+    // Passo 2: se Fechado ou Perdido, atualiza status (Fechado dispara criação
+    // do fechamento com saldo em aberto. Pagamento vai por Entradas depois,
+    // RCs vinculam ao codigoServico). Se este passo falhar, faz rollback do
+    // orçamento criado pra ele não ficar "em aberto" quando a operadora pediu
+    // Fechado/Perdido (orçamento fantasma).
+    if (statusEscolhido !== 'Negociação em aberto') {
+      btn.textContent = 'Marcando...';
+      var upd = await Op.callApi('atualizarStatusOrcamento', { idServico: codigoCriado, status: statusEscolhido });
+      if (!upd || !upd.ok) throw new Error((upd && upd.erro) || 'falha ao atualizar status');
+    }
+
+    document.getElementById('sucessoTxt').textContent =
+      codigoCriado + ' · ' + dados.nome + ' · ' + cat + ': ' + dados.tipo + ' · ' + Op.fmtMoeda(dados.valor) + ' · ' + statusEscolhido;
+    document.getElementById('formWrap').style.display = 'none';
+    document.getElementById('sucessoTela').classList.add('show');
+    if (res.simulado) Op.toast('Registrado em modo offline', 'aviso');
+  } catch (err) {
+    // Rollback: só tenta deletar se foi criado NESTE submit e o status pedido
+    // não é "Negociação em aberto" (se era, nada a desfazer).
+    if (codigoCriado && statusEscolhido !== 'Negociação em aberto') {
+      btn.textContent = 'Desfazendo...';
+      try {
+        await Op.callApi('removerOrcamento', { idServico: codigoCriado });
+        Op.toast('Erro: ' + err.message + ' (orçamento desfeito, tente de novo)', 'erro');
+      } catch (rbErr) {
+        Op.toast('Erro: ' + err.message + '. O orçamento ' + codigoCriado + ' ficou em aberto e NÃO foi possível desfazer (' + rbErr.message + '). Ajuste manualmente em Orçamentos em aberto.', 'erro');
+      }
+    } else {
+      Op.toast('Erro: ' + err.message, 'erro');
+    }
+    btn.disabled = false; btn.textContent = 'Registrar orçamento';
+  }
+});
+
+function resetar() {
+  document.getElementById('formOrc').reset();
+  inputPaciente.value = ''; hiddenPaciente.value = '';
+  badge.classList.remove('show'); btnNovo.classList.remove('show');
+  selTipo.disabled = true;
+  setPlaceholder(selTipo, 'Escolha a Categoria primeiro');
+  fieldTempo.style.display = 'none';
+  fieldSessoes.style.display = 'none';
+  document.getElementById('dataOrc').value = Op.hoje();
+  document.getElementById('status').value = 'Negociação em aberto';
+  elFechadoAviso.style.display = 'none';
+  document.getElementById('sucessoTela').classList.remove('show');
+  document.getElementById('formWrap').style.display = 'block';
+  var btn = document.getElementById('btnSalvar');
+  btn.disabled = false; btn.textContent = 'Registrar orçamento';
+  inputPaciente.focus();
+}
+</script>
+</body>
+</html>

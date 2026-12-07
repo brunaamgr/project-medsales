@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Agenda Cirúrgica · Clínica Pinhabel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="data/catalogo.js?v=1"></script>
+<script src="shared/operacao.js?v=31"></script>
+<script src="shared/date-picker.js?v=3"></script>
+<script src="shared/custom-select.js?v=1"></script>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --gold:#2563eb;--gold-light:#60a5fa;--gold-dark:#1e3a8a;
+    --dark:#ffffff;--darker:#f8fafc;--dark-2:#ffffff;--dark-3:#f1f5f9;
+    --white:#1e3a8a;--text:#475569;--muted:#94a3b8;
+    --card-bg:rgba(37,99,235,.05);--card-border:rgba(37,99,235,.18);
+    --success:#2ecc71;--danger:#e74c3c;--warning:#f39c12;--info:#3498db;
+    --serif:'Poppins',Arial,sans-serif;
+  }
+  html,body{background:var(--darker);color:var(--text);font-family:'Poppins',sans-serif;font-size:14px;line-height:1.5;min-height:100vh}
+  .topbar{background:linear-gradient(180deg,var(--dark-2),var(--darker));border-bottom:1px solid var(--card-border);padding:18px 32px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px}
+  .topbar-back{color:var(--muted);text-decoration:none;font-size:13px;padding:6px 10px;border-radius:6px;transition:all .15s;justify-self:start}
+  .topbar-back:hover{color:var(--gold);background:var(--card-bg)}
+  .topbar-title{text-align:center}
+  .topbar-title strong{font-family:var(--serif);font-size:22px;color:#1e293b;display:block;font-weight:600}
+  .topbar-title small{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em}
+  .topbar-op{font-size:12px;color:var(--muted);justify-self:end;display:flex;align-items:center;gap:14px}
+  /* Ícone de relógio (Agenda Cirúrgica externa), só admin enxerga */
+  .admin-only { display: none; }
+  body.is-admin .admin-only { display: inline-flex; }
+  .btn-historico-icone {
+    display:inline-flex;align-items:center;justify-content:center;
+    width:34px;height:34px;border-radius:50%;
+    background:rgba(255,255,255,.06);color:var(--gold);
+    border:1px solid var(--card-border);
+    text-decoration:none;cursor:pointer;
+    transition:all .15s;
+  }
+  .btn-historico-icone:hover {
+    background:var(--gold);color:var(--darker);border-color:var(--gold);
+    transform:scale(1.05);
+  }
+  .btn-historico-icone svg { width:18px; height:18px; }
+  h2{text-align:center} .lead{text-align:center}
+  .topbar-op strong{color:var(--white);font-weight:600}
+
+  .container{max-width:680px;margin:0 auto;padding:40px 24px 80px}
+  h2{font-family:'Poppins',Arial,sans-serif;font-size:28px;font-weight:600;color:var(--white);margin-bottom:6px;letter-spacing:-.015em}
+  .lead{font-size:14px;color:var(--muted);margin-bottom:32px}
+
+  .card{background:var(--dark-2);border:1px solid var(--card-border);border-radius:14px;padding:28px}
+  .field{margin-bottom:20px}
+  .field label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--gold);font-weight:600;margin-bottom:8px}
+  .field .hint{font-size:11px;color:var(--muted);margin-top:6px}
+  .field input,.field select,.field textarea{width:100%;background:var(--dark);border:1px solid var(--card-border);border-radius:10px;padding:14px 16px;color:var(--white);font-family:inherit;font-size:15px;outline:none;transition:border-color .15s,box-shadow .15s}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(37,99,235,.18)}
+  .field textarea{min-height:80px;resize:vertical}
+  .row-2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+  @media(max-width:600px){.row-2,.row-3{grid-template-columns:1fr}}
+
+  /* Indicador de paciente selecionado */
+  .paciente-badge{display:none;margin-top:8px;padding:8px 12px;background:rgba(46,204,113,.1);border:1px solid rgba(46,204,113,.3);border-radius:8px;font-size:12px;color:var(--success);align-items:center;gap:10px}
+  .paciente-badge.show{display:inline-flex}
+  .paciente-badge .tick{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--success);position:relative;flex-shrink:0}
+  .paciente-badge .tick::after{content:'';position:absolute;left:3px;top:5px;width:3px;height:6px;border-right:1.5px solid var(--success);border-bottom:1.5px solid var(--success);transform:rotate(45deg)}
+  .paciente-badge .clear{margin-left:auto;background:transparent;border:0;color:var(--success);cursor:pointer;font-size:16px;line-height:1;padding:0 4px}
+
+  /* Botão "Cadastrar novo paciente", ÍCONE FIXO embaixo do campo */
+  .btn-novo-paciente{display:none;margin-top:10px;width:100%;background:rgba(37,99,235,.07);border:1px dashed var(--gold-dark);color:var(--gold);padding:12px 16px;border-radius:10px;font-family:inherit;font-size:13px;font-weight:600;letter-spacing:.04em;cursor:pointer;transition:all .15s;align-items:center;justify-content:center;gap:10px}
+  .btn-novo-paciente.show{display:inline-flex}
+  .btn-novo-paciente:hover{background:rgba(37,99,235,.18);border-color:var(--gold);border-style:solid}
+  .btn-novo-paciente .plus{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--gold);position:relative;flex-shrink:0}
+  .btn-novo-paciente .plus::before,.btn-novo-paciente .plus::after{content:'';position:absolute;background:var(--gold);left:50%;top:50%;transform:translate(-50%,-50%)}
+  .btn-novo-paciente .plus::before{width:8px;height:1.5px}
+  .btn-novo-paciente .plus::after{width:1.5px;height:8px}
+
+  .actions{display:flex;gap:12px;margin-top:28px}
+  .btn{flex:1;padding:14px;border-radius:10px;font-family:inherit;font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:all .15s;border:0}
+  .btn-primary{background:#1e293b;color:var(--darker)}
+  .btn-primary:hover{opacity:.92}
+  .btn-primary:disabled{opacity:.5;cursor:not-allowed}
+  .btn-secondary{background:transparent;color:var(--text);border:1px solid var(--card-border)}
+  .btn-secondary:hover{border-color:var(--gold);color:var(--gold)}
+
+  .modal-overlay{position:fixed;inset:0;background:rgba(30,58,138,.5);display:none;align-items:center;justify-content:center;z-index:200;padding:20px}
+  .modal-overlay.show{display:flex}
+  .modal{background:var(--dark-2);border:1px solid var(--gold-dark);border-radius:14px;padding:28px;max-width:480px;width:100%}
+  .modal h3{font-family:'Poppins',Arial,sans-serif;font-size:20px;color:var(--white);font-weight:600;margin-bottom:6px;letter-spacing:-.01em}
+  .modal-sub{font-size:13px;color:var(--muted);margin-bottom:18px}
+
+  .sucesso-tela{display:none;text-align:center;padding:50px 20px}
+  .sucesso-tela.show{display:block}
+  .sucesso-icon{width:64px;height:64px;margin:0 auto 22px;border-radius:50%;border:2px solid var(--success);position:relative}
+  .sucesso-icon::after{content:'';position:absolute;left:18px;top:30px;width:12px;height:22px;border-right:3px solid var(--success);border-bottom:3px solid var(--success);transform:rotate(45deg)}
+  .sucesso-titulo{font-family:'Poppins',Arial,sans-serif;font-size:26px;font-weight:600;color:var(--white);margin-bottom:8px}
+  .sucesso-sub{color:var(--muted);font-size:14px;margin-bottom:30px}
+  .sucesso-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .acesso-bloqueado{text-align:center;padding:60px 20px;color:var(--muted)}
+  .acesso-bloqueado a{color:var(--gold);text-decoration:none}
+
+  @media(max-width:640px){
+    .topbar{padding:12px 16px}
+    .topbar-title strong{font-size:18px}
+    .container{padding:24px 16px 60px}
+    h2{font-size:22px}
+    .card{padding:20px}
+    .actions{flex-direction:column}
+  }
+
+  /* === LIGHT THEME OVERRIDES === */
+  select, .filter-select, .field select { background-color:#ffffff !important; color:#1e293b !important; border:1px solid rgba(37,99,235,.20); padding:10px 36px 10px 14px; border-radius:8px; font-family:inherit; font-size:14px; cursor:pointer; -webkit-appearance:none; -moz-appearance:none; appearance:none; background-image:url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%231e293b' d='M0 0l6 8 6-8z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; background-size:10px; transition:border-color .15s,box-shadow .15s; }
+  select:focus, .filter-select:focus, .field select:focus { outline:none; border-color:#1e293b !important; box-shadow:0 0 0 3px rgba(30,41,59,.12); }
+  select option { background:#ffffff; color:#1e293b; }
+  .field input[type="text"], .field input[type="number"], .field input[type="date"], .field input[type="time"], .field input[type="tel"], .field input[type="password"], .field input[type="email"], .field textarea { background-color:#ffffff !important; color:#1e293b !important; border:1px solid rgba(37,99,235,.20); }
+  .field input:focus, .field textarea:focus { border-color:#1e293b !important; box-shadow:0 0 0 3px rgba(30,41,59,.12) !important; }
+
+  /* Linhas balanceadas, evita palavra orfa sozinha na ultima linha · text-wrap balance (pref. Bruna) */
+  h1,h2,h3,h4,h5,h6{text-wrap:balance}
+  p,li{text-wrap:pretty}
+</style>
+<style>
+:root, html, body { color-scheme: light !important; }
+select, .filter-select { color-scheme: light !important; background-color: #ffffff !important; color: #1e293b !important; }
+select option, select optgroup { background-color: #ffffff !important; color: #1e293b !important; }
+/* Modo quiosque, acesso só-agendamento por código: esconde saídas pro resto.
+   O relógio (agenda cirúrgica) FICA visível, abre em nova aba, não sai daqui. */
+/* No modo quiosque o "Voltar" fica visível, mas re-apontado pro menu da
+   consultora (feito no JS entrarKiosk). Nada é escondido aqui. */
+/* Telinha de código de acesso */
+.code-gate{max-width:390px;margin:64px auto;text-align:center;background:var(--card-bg);border:1px solid var(--card-border);border-radius:14px;padding:36px 28px}
+.code-gate h2{font-family:'Poppins',Arial,sans-serif;font-size:20px;color:var(--white);margin-bottom:6px}
+.code-gate p{color:var(--muted);font-size:13px;margin-bottom:22px}
+.code-gate input{width:100%;padding:14px 16px;background:rgba(37,99,235,.07);border:1px solid var(--card-border);border-radius:10px;color:var(--white);font-family:inherit;font-size:15px;text-align:center;letter-spacing:.06em;outline:none;margin-bottom:12px}
+.code-gate input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(37,99,235,.22)}
+.code-gate .err{color:var(--danger);font-size:12px;margin-bottom:10px;display:none}
+.code-gate button{width:100%;padding:13px;background:var(--gold);color:#fff;border:0;border-radius:10px;font-family:inherit;font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.code-gate button:hover{background:var(--gold-dark)}
+/* Status da cirurgia vinculada (consultora que fechou) */
+.status-cir{margin-top:10px;padding:11px 14px;border-radius:10px;font-size:13px;line-height:1.5}
+.status-cir.verificando{background:rgba(148,163,184,.14);color:var(--muted)}
+.status-cir.ok{background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.3);color:#166534}
+.status-cir.ok strong{color:#15803d}
+.status-cir.alerta{background:rgba(231,76,60,.10);border:1px solid rgba(231,76,60,.32);color:#b91c1c}
+.status-cir.alerta strong{color:#991b1b}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+</style>
+  <!-- App icons / PWA (logo Clínica Pinhabel) -->
+  <link rel="icon" href="/icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pinhabel">
+</head>
+<body>
+
+<header class="topbar">
+  <a href="index.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title">
+    <strong>Agenda Cirúrgica</strong>
+    <small>Agendamentos · Calendário Cirúrgico</small>
+  </div>
+  <div class="topbar-op">
+    <span>Logado: <strong id="opNome">,</strong></span>
+    <!-- Agenda Cirúrgica externa: visível pra TODAS as operadoras (sem admin-only).
+         Abre em nova aba pra não perder o form em andamento. -->
+    <a class="btn-historico-icone"
+       href="https://agendacirurgica.clinicapinhabel.com.br/"
+       target="_blank" rel="noopener"
+       title="Ver agenda cirúrgica completa" aria-label="Ver agenda cirúrgica completa">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <polyline points="12 6 12 12 16 14"/>
+      </svg>
+    </a>
+  </div>
+</header>
+
+<div class="container">
+  <div class="acesso-bloqueado" id="acessoBloqueado" style="display:none">
+    <h2>Acesso restrito</h2>
+    <p>Você precisa entrar pelo <a href="index.html">painel principal</a> primeiro.</p>
+  </div>
+
+  <!-- Telinha de código (aparece quando não há operador logado e o link veio sem código) -->
+  <div class="code-gate" id="codeGate" style="display:none">
+    <h2>Agenda Cirúrgica</h2>
+    <p>Digite o código de acesso para agendar.</p>
+    <input type="password" id="gateCode" placeholder="Código de acesso" autocomplete="off">
+    <div class="err" id="gateErr">Código não reconhecido.</div>
+    <button type="button" id="gateBtn">Entrar</button>
+  </div>
+
+  <div id="formWrap">
+    <div class="card">
+      <form id="formCirurgia">
+        <div class="field">
+          <label for="paciente">Paciente *</label>
+          <input type="text" id="paciente" name="paciente_input" autocomplete="off" required
+                 placeholder="Comece a digitar o nome…">
+          <input type="hidden" id="pacienteSel" name="paciente">
+          <div class="paciente-badge" id="badgePaciente">
+            <span class="tick"></span>
+            <span id="badgeText"></span>
+            <button type="button" class="clear" id="clearPaciente" title="Limpar">×</button>
+          </div>
+          <button type="button" class="btn-novo-paciente" id="btnNovoPaciente">
+            <span class="plus"></span>
+            <span>Cadastrar como novo paciente</span>
+          </button>
+          <div class="hint">Busca em <span class="qtd-pacientes">…</span> pacientes cadastrados. Tolerante a erros de digitação.</div>
+          <div class="status-cir" id="statusCirurgia" style="display:none"></div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="dataCirurgia">Data da cirurgia *</label>
+            <input type="date" id="dataCirurgia" required>
+          </div>
+          <div class="field">
+            <label for="horario">Horário</label>
+            <input type="time" id="horario">
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="hospital">Hospital *</label>
+            <select id="hospital" required></select>
+          </div>
+          <div class="field">
+            <label for="convenio">Tipo de atendimento</label>
+            <select id="convenio"></select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="procedimento">Procedimento *</label>
+          <select id="procedimento" required>
+            <option value="">, selecionar,</option>
+          </select>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="telefone">Telefone do paciente</label>
+            <input type="tel" id="telefone" placeholder="Ex: 17 99132-7850">
+          </div>
+          <div class="field">
+            <label for="medico">Médico *</label>
+            <select id="medico" required></select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="descricao">Descrição</label>
+          <textarea id="descricao" placeholder="Detalhes técnicos do procedimento (opcional)"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="observacoes">Observações</label>
+          <textarea id="observacoes" placeholder="Anotações livres pra equipe (opcional)"></textarea>
+        </div>
+
+        <!-- ───── Colocar na agenda (Google Calendar) ───── -->
+        <div class="field" id="blocoAgenda" style="border:1px dashed rgba(37,99,235,.25);border-radius:10px;padding:14px;background:rgba(37,99,235,.03)">
+          <label style="display:flex;align-items:center;gap:10px;cursor:pointer;color:#1e293b;font-size:13px;letter-spacing:.06em">
+            <input type="checkbox" id="chkColocarAgenda" checked style="width:18px;height:18px;cursor:pointer;accent-color:#2563eb">
+            <span>Colocar na agenda do Google Calendar</span>
+          </label>
+          <div class="hint" style="margin-top:8px">Todos vêm marcados, desmarque quem não deve receber. Os marcados recebem o convite direto no Google Calendar pessoal.</div>
+          <div id="listaEmailsAgenda" style="display:none;margin-top:14px;max-height:180px;overflow-y:auto;background:#fff;border:1px solid rgba(37,99,235,.18);border-radius:8px;padding:8px">
+            <div class="hint" style="padding:6px 8px;color:#94a3b8">Carregando e-mails…</div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn btn-secondary" id="btnCancelar" onclick="location.href='index.html'">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnSalvar">Agendar cirurgia</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="sucesso-tela" id="sucessoTela">
+    <div class="sucesso-icon"></div>
+    <div class="sucesso-titulo">Cirurgia agendada!</div>
+    <div class="sucesso-sub"><strong id="sucessoTxt" style="color:var(--white)">,</strong></div>
+    <div class="sucesso-actions">
+      <button class="btn btn-secondary" onclick="resetar()" style="max-width:240px">+ Agendar outra</button>
+      <button class="btn btn-primary" id="btnVoltarMenu" onclick="location.href='index.html'" style="max-width:240px">Voltar ao menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: cadastrar paciente inline -->
+<div class="modal-overlay" id="modalCadastro">
+  <div class="modal">
+    <h3>Cadastrar novo paciente</h3>
+    <p class="modal-sub">Esse nome ainda não está na base. Vamos cadastrar?</p>
+    <div class="field">
+      <label>Nome completo</label>
+      <input type="text" id="novoPacienteNome" data-titlecase>
+    </div>
+        <div class="field">
+          <label>Telefone *</label>
+          <input type="tel" id="novoPacienteTelefone" placeholder="(00) 00000-0000" required>
+        </div>
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" id="btnCancelarCadastro">Cancelar</button>
+      <button type="button" class="btn btn-primary" id="btnConfirmarCadastro">Cadastrar e usar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: cadastrar procedimento inline -->
+<div class="modal-overlay" id="modalProcedimento">
+  <div class="modal">
+    <h3>Cadastrar novo procedimento</h3>
+    <p class="modal-sub">Esse procedimento ainda não está no catálogo. Vamos cadastrar?</p>
+    <div class="field">
+      <label>Nome do procedimento</label>
+      <input type="text" id="novoProcedimentoNome" placeholder="Ex: Artrodese lombar L4-L5">
+    </div>
+    <div class="actions">
+      <button type="button" class="btn btn-secondary" id="btnCancelarProcedimento">Cancelar</button>
+      <button type="button" class="btn btn-primary" id="btnConfirmarProcedimento">Cadastrar e usar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+window.__MOCK_HANDLERS__ = window.__MOCK_HANDLERS__ || {};
+window.__MOCK_HANDLERS__.listarPacientes = async function () {
+  return { pacientes: (window.__CATALOGO__ && window.__CATALOGO__.pacientes) || [] };
+};
+window.__MOCK_HANDLERS__.cadastrarPaciente = async function (dados) {
+  if (!window.__CATALOGO__) window.__CATALOGO__ = { pacientes: [] };
+  window.__CATALOGO__.pacientes.push(dados.nome);
+  return { ok: true, paciente: dados.nome, simulado: true };
+};
+window.__MOCK_HANDLERS__.agendarCirurgia = async function (dados) {
+  console.log('[MOCK] Agendar cirurgia:', dados);
+  return { ok: true, id: 'MOCK-CIR-' + Date.now(), simulado: true };
+};
+window.__MOCK_HANDLERS__.buscarCirurgiaDoPaciente = async function (dados) {
+  console.log('[MOCK] buscarCirurgiaDoPaciente:', dados);
+  return { ok: true, encontrada: true, consultora: 'Consultora Teste', simulado: true };
+};
+
+// ── Acesso ──────────────────────────────────────────────────────────────────
+// Dois caminhos: (1) operador normal (entrou pelo menu) → tela completa;
+// (2) modo quiosque → acesso SÓ-agendamento via código (link ?acesso=CODIGO ou
+// telinha). O quiosque grava só um "nome" pra atribuição, SEM hash, então
+// nenhuma outra tela do painel abre pra essa pessoa.
+var KIOSK_HASH = '<removido>';
+var KIOSK_KEY = 'pinhabel_kiosk_agcir';
+var KIOSK_VER = '2';                      // troque (ex: '2') pra revogar TODOS os aparelhos já liberados
+var KIOSK_TTL = 30 * 24 * 60 * 60 * 1000; // 30 dias
+
+async function sha256hex(t) {
+  var b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(t)));
+  return Array.from(new Uint8Array(b)).map(function (x) { return x.toString(16).padStart(2, '0'); }).join('');
+}
+function kioskAtivo() {
+  var e = parseInt(localStorage.getItem(KIOSK_KEY) || '0', 10);
+  return !!e && Date.now() < e && localStorage.getItem(KIOSK_KEY + '_v') === KIOSK_VER;
+}
+function ativarKiosk() {
+  var exp = String(Date.now() + KIOSK_TTL);
+  localStorage.setItem(KIOSK_KEY, exp);
+  localStorage.setItem(KIOSK_KEY + '_v', KIOSK_VER);
+  localStorage.setItem('pinhabel_op_nome', 'Agendamento'); // só atribuição; sem hash
+  localStorage.setItem('pinhabel_op_exp', exp);
+}
+async function codigoOk(code) {
+  code = String(code || '').trim();
+  return code ? (await sha256hex(code)) === KIOSK_HASH : false;
+}
+function entrarKiosk() {
+  document.getElementById('opNome').textContent = 'Agendamento';
+  document.body.classList.add('modo-kiosk');
+  document.getElementById('acessoBloqueado').style.display = 'none';
+  document.getElementById('codeGate').style.display = 'none';
+  document.getElementById('formWrap').style.display = 'block';
+  var c = document.getElementById('btnCancelar');
+  if (c) { c.textContent = 'Limpar'; c.onclick = function () { resetar(); }; }
+  // No mini-painel da consultora, "Voltar" leva ao menu dela (não ao painel de operação).
+  var back = document.querySelector('.topbar-back'); if (back) back.setAttribute('href', 'painel-consultora.html');
+  var vm = document.getElementById('btnVoltarMenu'); if (vm) { vm.textContent = 'Voltar ao painel'; vm.setAttribute('onclick', "location.href='painel-consultora.html'"); }
+}
+function pedirCodigo() {
+  document.getElementById('formWrap').style.display = 'none';
+  document.getElementById('acessoBloqueado').style.display = 'none';
+  document.getElementById('codeGate').style.display = 'block';
+  var inp = document.getElementById('gateCode'); if (inp) inp.focus();
+}
+async function gateSubmit() {
+  if (await codigoOk(document.getElementById('gateCode').value)) { ativarKiosk(); entrarKiosk(); }
+  else {
+    document.getElementById('gateErr').style.display = 'block';
+    document.getElementById('gateCode').value = '';
+    document.getElementById('gateCode').focus();
+  }
+}
+document.getElementById('gateBtn').addEventListener('click', gateSubmit);
+document.getElementById('gateCode').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') { e.preventDefault(); gateSubmit(); }
+});
+
+var op = Op.getOperadorAtual();
+if (op.hash && op.nome) {
+  // Operador normal, tela completa, como sempre.
+  document.getElementById('opNome').textContent = op.nome;
+  var ehAdmin = Op.ehAdminSeguro(op);
+  if (ehAdmin) document.body.classList.add('is-admin');
+} else {
+  // Sem sessão de operador → caminho do código (link mágico ou telinha).
+  (async function () {
+    var params = new URLSearchParams(location.search);
+    var codeUrl = params.get('acesso') || params.get('k') || '';
+    if (codeUrl && await codigoOk(codeUrl)) ativarKiosk();
+    if (kioskAtivo()) entrarKiosk();
+    else pedirCodigo();
+  })();
+}
+
+// Defaults
+document.getElementById('dataCirurgia').value = Op.hoje();
+
+// Popular dropdowns dinâmicos, em paralelo (4×5s seriais → ~5s; ~0 com cache quente).
+(async function popularDropdowns() {
+  await Promise.all([
+    Op.popularSelect(document.getElementById('hospital'), 'hospitais',
+      { placeholder: ', selecionar,' }),
+    Op.popularSelect(document.getElementById('medico'), 'medicos',
+      { preSelected: 'Dr. Rodrigo Pinhabel' }),
+    Op.popularSelect(document.getElementById('convenio'), 'tipos_atendimento',
+      { placeholder: ', selecionar,' }),
+    Op.popularSelect(document.getElementById('procedimento'), 'procedimentos',
+      { placeholder: ', selecionar,' }),
+  ]);
+  // Depois que popularSelect carregar, adiciona a opção EXTRA de cadastro
+  // como último item do dropdown. Valor especial "__cadastrar__" não vai
+  // pro submit, é interceptado pelo change listener.
+  adicionarOpcaoCadastrarProcedimento();
+})();
+
+function adicionarOpcaoCadastrarProcedimento() {
+  var sel = document.getElementById('procedimento');
+  if (!sel) return;
+  // Evita duplicata se a função for chamada de novo (depois de cadastrar)
+  if (sel.querySelector('option[value="__cadastrar__"]')) return;
+  var optCad = document.createElement('option');
+  optCad.value = '__cadastrar__';
+  optCad.textContent = '＋ Cadastrar novo procedimento';
+  optCad.style.fontStyle = 'italic';
+  optCad.style.color = '#2563eb';
+  sel.appendChild(optCad);
+}
+
+// Quando a operadora escolhe "Cadastrar novo procedimento" no menu,
+// reseta o select pro valor anterior e abre o modal de cadastro.
+document.getElementById('procedimento').addEventListener('change', function (e) {
+  if (e.target.value === '__cadastrar__') {
+    e.target.value = ''; // limpa o valor especial, não deve ir pro submit
+    document.getElementById('novoProcedimentoNome').value = '';
+    document.getElementById('modalProcedimento').classList.add('show');
+    setTimeout(function () { document.getElementById('novoProcedimentoNome').focus(); }, 50);
+  }
+});
+
+// Autocomplete + cadastro inline
+var inputPaciente = document.getElementById('paciente');
+var hiddenPaciente = document.getElementById('pacienteSel');
+var badge = document.getElementById('badgePaciente');
+var badgeText = document.getElementById('badgeText');
+var btnNovo = document.getElementById('btnNovoPaciente');
+
+// Estado do telefone do cadastro do paciente selecionado.
+// Se o cadastro estava vazio e a operadora digitar um telefone, marcamos
+// pra atualizar o cadastro no submit.
+var _telefoneCadastroVazio = false;
+var _telefoneCadastroOriginal = '';
+
+async function preencherTelefoneDoPaciente(nome) {
+  var inpTel = document.getElementById('telefone');
+  // Reset enquanto carrega
+  _telefoneCadastroVazio = false;
+  _telefoneCadastroOriginal = '';
+  try {
+    var res = await Op.callApi('buscarTelefonePaciente', { paciente: nome });
+    var tel = (res && res.telefone) ? String(res.telefone).trim() : '';
+    if (tel) {
+      inpTel.value = tel;
+      _telefoneCadastroOriginal = tel;
+      _telefoneCadastroVazio = false;
+    } else {
+      inpTel.value = '';
+      _telefoneCadastroVazio = true;
+      inpTel.placeholder = 'Sem telefone no cadastro, preencha pra atualizar';
+    }
+  } catch (err) {
+    // Falha silenciosa, operadora pode digitar manualmente
+    _telefoneCadastroVazio = true;
+  }
+}
+
+// ── Cirurgia vinculada (trava de processo pra quem só agenda) ────────────────
+// Só dá pra agendar se a cirurgia já foi FECHADA por uma consultora. Senão,
+// avisa e bloqueia o botão, a pessoa volta às consultoras pro fechamento.
+var CIRURGIA_VINCULADA = false;
+var statusCir = document.getElementById('statusCirurgia');
+function limpaStatusCir() { while (statusCir.firstChild) statusCir.removeChild(statusCir.firstChild); }
+function avisoSemCirurgia() {
+  CIRURGIA_VINCULADA = false;
+  limpaStatusCir();
+  statusCir.className = 'status-cir alerta';
+  statusCir.appendChild(document.createTextNode('⚠ Este paciente não tem cirurgia vinculada. Volte às consultoras para fazerem o fechamento primeiro.'));
+  statusCir.style.display = 'block';
+  document.getElementById('btnSalvar').disabled = true;
+}
+function resetStatusCirurgia() {
+  CIRURGIA_VINCULADA = false;
+  limpaStatusCir();
+  statusCir.className = 'status-cir';
+  statusCir.style.display = 'none';
+  document.getElementById('btnSalvar').disabled = false;
+}
+async function checarCirurgiaPaciente(nome) {
+  nome = String(nome || '').trim();
+  if (!nome) { resetStatusCirurgia(); return; }
+  CIRURGIA_VINCULADA = false;
+  document.getElementById('btnSalvar').disabled = true;
+  limpaStatusCir();
+  statusCir.className = 'status-cir verificando';
+  statusCir.textContent = 'Verificando cirurgia vinculada…';
+  statusCir.style.display = 'block';
+  try {
+    var r = await Op.callApi('buscarCirurgiaDoPaciente', { paciente: nome });
+    if (r && r.encontrada) {
+      CIRURGIA_VINCULADA = true;
+      limpaStatusCir();
+      statusCir.className = 'status-cir ok';
+      statusCir.appendChild(document.createTextNode('✓ Cirurgia fechada pela consultora '));
+      var st = document.createElement('strong'); st.textContent = r.consultora || ',';
+      statusCir.appendChild(st);
+      document.getElementById('btnSalvar').disabled = false;
+    } else {
+      avisoSemCirurgia();
+    }
+  } catch (e) {
+    CIRURGIA_VINCULADA = false;
+    limpaStatusCir();
+    statusCir.className = 'status-cir alerta';
+    statusCir.textContent = 'Não foi possível verificar a cirurgia agora. Tente de novo ou confirme com as consultoras.';
+    document.getElementById('btnSalvar').disabled = true;
+  }
+}
+
+var ac = Op.setupPacienteAutocomplete({
+  input: inputPaciente,
+  hidden: hiddenPaciente,
+  onPick: function (paciente) {
+    var nome = typeof paciente === 'string' ? paciente : paciente.nome;
+    badgeText.textContent = nome;
+    badge.classList.add('show');
+    btnNovo.classList.remove('show');
+    preencherTelefoneDoPaciente(nome);
+    checarCirurgiaPaciente(nome);
+  },
+  onNotFound: function (query) {
+    // Paciente novo → não existe cirurgia fechada → bloqueia com aviso.
+    btnNovo.classList.add('show');
+    avisoSemCirurgia();
+  },
+});
+
+// Quando operador limpa o input ou apaga, esconde tudo
+inputPaciente.addEventListener('input', function () {
+  if (!inputPaciente.value.trim()) {
+    btnNovo.classList.remove('show');
+    badge.classList.remove('show');
+    resetStatusCirurgia();
+  }
+});
+
+document.getElementById('clearPaciente').addEventListener('click', function () {
+  inputPaciente.value = '';
+  hiddenPaciente.value = '';
+  badge.classList.remove('show');
+  btnNovo.classList.remove('show');
+  document.getElementById('telefone').value = '';
+  document.getElementById('telefone').placeholder = 'Ex: 17 99132-7850';
+  _telefoneCadastroVazio = false;
+  _telefoneCadastroOriginal = '';
+  resetStatusCirurgia();
+  inputPaciente.focus();
+});
+
+// Clique no botão "+ Cadastrar como novo paciente" abre modal
+btnNovo.addEventListener('click', function () {
+  var nome = inputPaciente.value.trim();
+  document.getElementById('novoPacienteNome').value = nome;
+  document.getElementById('modalCadastro').classList.add('show');
+});
+
+// Modal de cadastro
+document.getElementById('btnCancelarCadastro').addEventListener('click', function () {
+  document.getElementById('modalCadastro').classList.remove('show');
+});
+
+document.getElementById('btnConfirmarCadastro').addEventListener('click', async function () {
+  var nome = document.getElementById('novoPacienteNome').value.trim();
+  var telefone = document.getElementById('novoPacienteTelefone').value.trim();
+  if (!nome || nome.length < 3) { Op.toast('Nome muito curto', 'erro'); return; }
+  if (telefone.replace(/\D/g, '').length < 10) { Op.toast('Telefone é obrigatório (com DDD)', 'erro'); document.getElementById('novoPacienteTelefone').focus(); return; }
+  var sim = await Op.checarDuplicata(nome);
+  if (sim.length > 0 && sim[0].score >= 0.92) {
+    if (!(await Op.confirmar({ titulo: 'Paciente parecido', mensagem: 'Já existe um paciente parecido: "' + sim[0].nome + '" (' + Math.round(sim[0].score * 100) + '%). Cadastrar mesmo assim?', textoConfirmar: 'Cadastrar mesmo assim', textoCancelar: 'Cancelar' }))) {
+      return;
+    }
+  }
+  var btn = this;
+  btn.disabled = true; btn.textContent = 'Cadastrando…';
+  try {
+    var res = await Op.callApi('cadastrarPaciente', { nome: nome, telefone: telefone });
+    if (res && res.ok) {
+      ac.refresh();
+      inputPaciente.value = nome;
+      hiddenPaciente.value = nome;
+      badgeText.textContent = nome + ' (recém-cadastrado)';
+      badge.classList.add('show');
+      btnNovo.classList.remove('show');
+      document.getElementById('modalCadastro').classList.remove('show');
+      Op.toast('Paciente "' + nome + '" cadastrado e selecionado', 'sucesso');
+    } else throw new Error(res.erro || 'falha');
+  } catch (err) {
+    Op.toast('Erro ao cadastrar: ' + err.message, 'erro');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Cadastrar e usar';
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// COLOCAR NA AGENDA, carrega e-mails ativos e renderiza lista de checkboxes
+// ═══════════════════════════════════════════════════════════════════════════
+var emailsAgendaCarregados = null;
+
+async function carregarEmailsAgenda() {
+  if (emailsAgendaCarregados !== null) return emailsAgendaCarregados;
+  try {
+    var res = await Op.callApi('listarEmailsAgenda', {});
+    emailsAgendaCarregados = (res && res.emails) ? res.emails.filter(function (e) { return e.ativo; }) : [];
+  } catch (err) {
+    emailsAgendaCarregados = [];
+  }
+  return emailsAgendaCarregados;
+}
+
+function renderListaEmails(emails) {
+  var box = document.getElementById('listaEmailsAgenda');
+  while (box.firstChild) box.removeChild(box.firstChild);
+  if (!emails || emails.length === 0) {
+    var p = document.createElement('div');
+    p.className = 'hint';
+    p.style.cssText = 'padding:10px;color:#94a3b8';
+    p.textContent = 'Nenhum e-mail cadastrado. Peça ao gestor para cadastrar em Configurações → E-mails de Agenda.';
+    box.appendChild(p);
+    return;
+  }
+  emails.forEach(function (e) {
+    var lbl = document.createElement('label');
+    lbl.style.cssText = 'display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:6px;cursor:pointer;transition:background .12s;color:#1e293b;font-size:13px';
+    lbl.onmouseover = function () { lbl.style.background = 'rgba(37,99,235,.06)'; };
+    lbl.onmouseout = function () { lbl.style.background = ''; };
+    var chk = document.createElement('input');
+    chk.type = 'checkbox';
+    chk.value = e.email;
+    chk.dataset.email = e.email;
+    chk.checked = true; // todos marcados por padrão, operadora desmarca quem não deve receber
+    chk.style.cssText = 'width:16px;height:16px;cursor:pointer;accent-color:#2563eb';
+    chk.className = 'chkEmailAgenda';
+    var sp = document.createElement('span');
+    sp.style.cssText = 'flex:1';
+    sp.textContent = (e.nome ? e.nome + ' · ' : '') + e.email;
+    lbl.appendChild(chk);
+    lbl.appendChild(sp);
+    box.appendChild(lbl);
+  });
+}
+
+document.getElementById('chkColocarAgenda').addEventListener('change', async function () {
+  var lista = document.getElementById('listaEmailsAgenda');
+  if (this.checked) {
+    lista.style.display = 'block';
+    var emails = await carregarEmailsAgenda();
+    renderListaEmails(emails);
+  } else {
+    lista.style.display = 'none';
+    // Desmarca todos
+    document.querySelectorAll('.chkEmailAgenda').forEach(function (c) { c.checked = false; });
+  }
+});
+// Como o checkbox já vem marcado por padrão, dispara o change pra carregar a lista de e-mails.
+document.getElementById('chkColocarAgenda').dispatchEvent(new Event('change'));
+
+function getEmailsSelecionados() {
+  if (!document.getElementById('chkColocarAgenda').checked) return [];
+  var arr = [];
+  document.querySelectorAll('.chkEmailAgenda:checked').forEach(function (c) { arr.push(c.value); });
+  return arr;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// CADASTRO INLINE DE PROCEDIMENTO
+// ═══════════════════════════════════════════════════════════════════════════
+// O botão "btnNovoProcedimento" foi removido, agora a opção fica no menu suspenso.
+// O modal é disparado pelo change listener do <select> quando o valor é "__cadastrar__".
+document.getElementById('btnCancelarProcedimento').addEventListener('click', function () {
+  document.getElementById('modalProcedimento').classList.remove('show');
+});
+document.getElementById('btnConfirmarProcedimento').addEventListener('click', async function () {
+  var nome = document.getElementById('novoProcedimentoNome').value.trim();
+  if (!nome || nome.length < 3) { Op.toast('Nome do procedimento muito curto', 'erro'); return; }
+  var btn = this;
+  btn.disabled = true; btn.textContent = 'Cadastrando…';
+  try {
+    var res = await Op.callApi('catalogoAdicionarItem', { tipo: 'procedimentos', item: nome });
+    if (res && res.ok) {
+      // Invalida cache + repopula o select + adiciona a opção "Cadastrar" como
+      // último item de novo + seleciona o procedimento recém-criado.
+      Op.invalidarCacheDropdown('procedimentos');
+      var sel = document.getElementById('procedimento');
+      while (sel.firstChild) sel.removeChild(sel.firstChild);
+      var optEmpty = document.createElement('option');
+      optEmpty.value = ''; optEmpty.textContent = ', selecionar,';
+      sel.appendChild(optEmpty);
+      await Op.popularSelect(sel, 'procedimentos', { placeholder: ', selecionar,' });
+      adicionarOpcaoCadastrarProcedimento();
+      sel.value = nome;
+      document.getElementById('modalProcedimento').classList.remove('show');
+      Op.toast('Procedimento "' + nome + '" cadastrado e selecionado', 'sucesso');
+    } else throw new Error(res.erro || 'falha');
+  } catch (err) {
+    Op.toast('Erro ao cadastrar: ' + err.message, 'erro');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Cadastrar e usar';
+  }
+});
+
+// Submit
+document.getElementById('formCirurgia').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  if (!hiddenPaciente.value) {
+    Op.toast('Selecione um paciente válido', 'erro');
+    inputPaciente.focus();
+    return;
+  }
+  if (!CIRURGIA_VINCULADA) {
+    Op.toast('Paciente sem cirurgia vinculada, volte às consultoras pro fechamento primeiro', 'erro');
+    inputPaciente.focus();
+    return;
+  }
+  // Aviso: agendar sem ninguém na agenda do Google Calendar (pra ter certeza).
+  var emailsSel = getEmailsSelecionados();
+  if (emailsSel.length === 0) {
+    var okSemAgenda = confirm(
+      'Atenção: você vai agendar SEM colocar ninguém na agenda do Google Calendar.\n\n' +
+      'Assim a cirurgia NÃO vai aparecer no Google Calendar de ninguém.\n\n' +
+      'Tem certeza que quer continuar assim?'
+    );
+    if (!okSemAgenda) return;
+  }
+  var telefoneAtual = (document.getElementById('telefone').value || '').trim();
+  // Atualiza o cadastro só se o paciente NÃO tinha telefone e a operadora preencheu.
+  // Edições manuais sobre telefone existente ficam só nessa cirurgia (não sobrescrevem cadastro).
+  var atualizarCadastro = !!(telefoneAtual && _telefoneCadastroVazio);
+
+  var dados = {
+    paciente: hiddenPaciente.value,
+    data: document.getElementById('dataCirurgia').value,
+    horario: document.getElementById('horario').value || '',
+    hospital: document.getElementById('hospital').value,
+    convenio: document.getElementById('convenio').value || 'PARTICULAR',
+    procedimento: document.getElementById('procedimento').value,
+    telefone: telefoneAtual,
+    medico: document.getElementById('medico').value || 'Pinhabel',
+    descricao: document.getElementById('descricao').value || '',
+    observacoes: document.getElementById('observacoes').value || '',
+    status: '', // default vazio, cancelamento é marcado depois via "Atualizar cirurgia"
+    atualizar_telefone_cadastro: atualizarCadastro,
+    emails_calendario: emailsSel,
+  };
+  var btn = document.getElementById('btnSalvar');
+  btn.disabled = true; btn.textContent = 'Agendando…';
+  try {
+    var res = await Op.callApi('agendarCirurgia', dados);
+    if (res && res.ok) {
+      document.getElementById('sucessoTxt').textContent =
+        dados.paciente + ', ' + Op.fmtData(dados.data) + (dados.horario ? ' ' + dados.horario : '') + ' em ' + dados.hospital;
+      document.getElementById('formWrap').style.display = 'none';
+      document.getElementById('sucessoTela').classList.add('show');
+      if (res.simulado) Op.toast('Agendamento simulado (modo offline)', 'aviso');
+      // Feedback sobre Google Calendar (se foi tentado)
+      if (res.calendar) {
+        if (res.calendar.ok) Op.toast('Convite Google Calendar enviado ✓', 'sucesso');
+        else Op.toast('Cirurgia salva, mas convite Calendar falhou: ' + (res.calendar.motivo || 'erro'), 'aviso');
+      }
+    } else throw new Error(res.erro || 'falha');
+  } catch (err) {
+    Op.toast('Erro: ' + err.message, 'erro');
+    btn.disabled = false; btn.textContent = 'Agendar cirurgia';
+  }
+});
+
+function resetar() {
+  document.getElementById('formCirurgia').reset();
+  inputPaciente.value = ''; hiddenPaciente.value = '';
+  badge.classList.remove('show');
+  btnNovo.classList.remove('show');
+  document.getElementById('dataCirurgia').value = Op.hoje();
+  document.getElementById('medico').value = 'Pinhabel';
+  document.getElementById('telefone').placeholder = 'Ex: 17 99132-7850';
+  _telefoneCadastroVazio = false;
+  _telefoneCadastroOriginal = '';
+  document.getElementById('sucessoTela').classList.remove('show');
+  document.getElementById('formWrap').style.display = 'block';
+  var btn = document.getElementById('btnSalvar');
+  btn.disabled = false; btn.textContent = 'Agendar cirurgia';
+  resetStatusCirurgia();
+  inputPaciente.focus();
+}
+if (window.Op && Op.aplicarTitleCaseNaPagina) Op.aplicarTitleCaseNaPagina();
+</script>
+</body>
+</html>

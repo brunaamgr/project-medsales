@@ -1,0 +1,2915 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Guia da Operação · Clínica Pinhabel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --gold:#2563eb;--gold-light:#60a5fa;--gold-dark:#1e3a8a;
+    --bg:#f8fafc;--white:#1e3a8a;--text:#475569;--muted:#94a3b8;
+    --card:#ffffff;--card-border:rgba(37,99,235,.18);
+    --success:#2ecc71;--info:#3498db;--warning:#f39c12;--danger:#e74c3c;
+  }
+  html,body{background:var(--bg);color:var(--text);font-family:'Poppins',sans-serif;font-size:15px;line-height:1.6;min-height:100vh}
+
+  /* ─── Topbar ─── */
+  .topbar{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--card-border);padding:14px 28px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;z-index:50;box-shadow:0 2px 8px rgba(30,41,59,.04)}
+  .topbar-back{color:var(--muted);text-decoration:none;font-size:13px;padding:6px 10px;border-radius:6px;transition:all .15s;justify-self:start}
+  .topbar-back:hover{color:var(--gold);background:rgba(37,99,235,.06)}
+  .topbar h1{font-size:18px;font-weight:600;color:var(--white);letter-spacing:-.01em;text-align:center}
+  .topbar h1 small{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;font-weight:500;margin-top:2px}
+
+  /* ─── Layout: sidebar + main ─── */
+  .layout{display:grid;grid-template-columns:280px 1fr;max-width:1400px;margin:0 auto;gap:0}
+  @media(max-width:860px){.layout{grid-template-columns:1fr}}
+
+  /* ─── Sidebar ─── */
+  .sidebar{position:sticky;top:62px;height:calc(100vh - 62px);overflow-y:auto;background:#fff;border-right:1px solid var(--card-border);padding:24px 18px}
+  @media(max-width:860px){.sidebar{position:relative;top:0;height:auto;border-right:0;border-bottom:1px solid var(--card-border)}}
+  .sidebar h3{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--gold);font-weight:700;margin:20px 8px 8px;padding-top:10px;border-top:1px solid rgba(37,99,235,.10)}
+  .sidebar h3:first-child{margin-top:0;padding-top:0;border-top:0}
+  .sidebar hr.sep{border:0;border-top:1px solid rgba(37,99,235,.10);margin:14px 8px}
+  .sidebar a{display:block;padding:8px 12px;color:var(--text);text-decoration:none;border-radius:7px;font-size:13.5px;font-weight:500;margin-bottom:2px;transition:all .12s}
+  .sidebar a:hover{background:rgba(37,99,235,.08);color:var(--gold-dark)}
+  .sidebar a.ativo{background:var(--gold-dark);color:#fff;font-weight:600}
+
+  /* ─── Main ─── */
+  main{padding:36px 40px 80px;max-width:880px}
+  @media(max-width:640px){main{padding:24px 18px 60px}}
+
+  .secao-header{display:flex;align-items:center;gap:14px;margin:8px 0 32px;padding-bottom:14px;border-bottom:2px solid var(--gold-dark)}
+  .secao-header h1{font-size:30px;font-weight:700;color:var(--gold-dark);letter-spacing:-.02em}
+  .secao-header .tag{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.14em;font-weight:600}
+  hr.secao-divisor{border:0;border-top:2px solid var(--gold-dark);margin:32px 0 36px}
+
+  .login-bloco{background:linear-gradient(135deg,rgba(37,99,235,.05),rgba(37,99,235,.01));border:1px solid var(--card-border);border-radius:12px;padding:22px 26px;margin-bottom:40px}
+  .login-bloco h2{font-size:16px;font-weight:600;color:var(--gold-dark);margin-bottom:6px}
+  .login-bloco p{font-size:13.5px;color:var(--text);line-height:1.6}
+  .login-bloco strong{color:var(--gold-dark)}
+
+  section{margin-bottom:44px;scroll-margin-top:74px}
+  section h2{font-size:22px;font-weight:600;color:var(--white);margin-bottom:6px;letter-spacing:-.01em}
+  section .sub{color:var(--muted);font-size:14px;margin-bottom:18px}
+
+  .bloco{background:var(--card);border:1px solid var(--card-border);border-radius:12px;padding:22px 24px;margin-bottom:14px}
+  .print{display:block;width:100%;max-width:720px;margin:14px auto 4px;border:1px solid var(--card-border);border-radius:10px;box-shadow:0 6px 20px -10px rgba(0,0,0,.3)}
+  .print-cap{display:block;text-align:center;font-size:12px;color:var(--muted);margin:0 auto 18px;max-width:720px}
+  .funil-grid{display:grid;grid-template-columns:1fr;gap:12px;margin:6px 0}
+  .funil-col{background:var(--card);border:1px solid var(--card-border);border-radius:12px;padding:14px 16px}
+  .funil-col h4{font-size:14px;color:var(--gold-dark);font-weight:700;margin-bottom:2px}
+  .funil-col .fdesc{font-size:11.5px;color:var(--muted);margin-bottom:10px}
+  .funil-col ol{margin:0;padding-left:18px}
+  .funil-col ol li{font-size:12.5px;margin-bottom:8px;line-height:1.4}
+  .tag-ma{display:inline-block;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;padding:1px 6px;border-radius:4px;margin-left:2px;vertical-align:middle}
+  .tag-ma.a{background:rgba(37,99,235,.12);color:#2563eb}
+  .tag-ma.m{background:rgba(46,204,113,.16);color:#16a34a}
+  .bloco h3{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:var(--gold);font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  .bloco h3 .badge{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;background:var(--gold-dark);color:#fff;border-radius:6px;font-size:12px;font-weight:700;font-style:normal}
+  .bloco.auto{background:linear-gradient(135deg,rgba(46,204,113,.06),rgba(46,204,113,.02));border-color:rgba(46,204,113,.25)}
+  .bloco.auto h3{color:var(--success)}
+  .bloco.auto h3 .badge{background:var(--success)}
+  .bloco.dica{background:linear-gradient(135deg,rgba(243,156,18,.06),rgba(243,156,18,.02));border-color:rgba(243,156,18,.30)}
+  .bloco.dica h3{color:var(--warning)}
+  .bloco.dica h3 .badge{background:var(--warning)}
+
+  ol.passos{padding-left:0;list-style:none;counter-reset:step}
+  ol.passos > li{counter-increment:step;position:relative;padding:10px 12px 10px 44px;border-radius:8px;margin-bottom:6px;transition:background .12s}
+  ol.passos > li:hover{background:rgba(37,99,235,.04)}
+  ol.passos > li::before{content:counter(step);position:absolute;left:8px;top:10px;width:26px;height:26px;background:var(--gold);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px}
+  ol.passos li strong{color:var(--white);font-weight:600}
+
+  ul.lista{padding-left:18px;margin:0}
+  ul.lista li{margin-bottom:8px;position:relative;list-style:none;padding-left:22px}
+  ul.lista li::before{content:'✓';position:absolute;left:0;top:1px;color:var(--success);font-weight:700}
+  /* Lista aninhada dentro de um passo numerado: zera o padding-left herdado e */
+  /* aproxima o ✓ do texto, para ficar alinhado com o pai e não "voar" para direita */
+  ol.passos li > ul.lista{padding-left:0;margin-top:8px;margin-bottom:4px}
+  ol.passos li > ul.lista li{padding-left:18px;margin-bottom:6px;color:var(--text);font-size:14px;line-height:1.55}
+  ol.passos li > ul.lista li::before{top:2px}
+
+  /* ─── Storyboard (passo a passo visual) ─── */
+  .storyboard{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0 10px;align-items:stretch}
+  @media(max-width:860px){.storyboard{grid-template-columns:repeat(2,1fr);gap:22px;margin-top:28px}}
+  @media(max-width:480px){.storyboard{grid-template-columns:1fr}}
+  .frame{background:#fff;border:1px solid var(--card-border);border-radius:12px;display:flex;flex-direction:column;box-shadow:0 2px 8px rgba(30,41,59,.05);position:relative;height:100%}
+  .frame .num-frame{position:absolute;top:-12px;left:14px;background:var(--gold-dark);color:#fff;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;box-shadow:0 4px 10px rgba(30,58,138,.25);z-index:3}
+  .frame .tela{background:#f8fafc;padding:18px 12px 14px;flex:1;border-bottom:1px solid #e2e8f0;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:0;border-radius:11px 11px 0 0}
+  .frame .legenda{border-radius:0 0 11px 11px}
+  .frame .tela.centralizada{justify-content:center}
+  .frame .legenda{padding:11px 13px 13px;font-size:12px;color:var(--text);line-height:1.45}
+  .frame .legenda strong{color:var(--gold-dark)}
+  .mini-card{background:#fff;border:1.5px solid #e2e8f0;border-radius:7px;padding:7px 9px;font-size:11px;color:#475569;display:flex;align-items:center;gap:7px;margin-bottom:5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mini-card .ico{width:20px;height:20px;background:rgba(37,99,235,.10);color:var(--gold);border-radius:5px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;flex-shrink:0}
+  .mini-card .txt{flex:1;overflow:hidden;text-overflow:ellipsis}
+  .mini-card.destaque{border-color:var(--danger);box-shadow:0 0 0 3px rgba(231,76,60,.15);position:relative}
+  .mini-card.destaque::after{content:'👆';position:absolute;right:-6px;bottom:-10px;font-size:16px}
+  .mini-label{font-size:9.5px;color:var(--gold);text-transform:uppercase;letter-spacing:.06em;font-weight:700;margin-bottom:3px;margin-top:6px}
+  .mini-label:first-child{margin-top:0}
+  .mini-input{background:#fff;border:1.5px solid #e2e8f0;border-radius:6px;padding:6px 8px;font-size:11px;color:#334155;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mini-input.cheio{border-color:var(--gold);background:#eff6ff;color:var(--gold-dark);font-weight:600}
+  .mini-botao{background:var(--gold-dark);color:#fff;padding:9px 12px;border-radius:6px;font-size:11.5px;font-weight:600;text-align:center;margin-top:0;margin-bottom:10px}
+  .mini-toast{background:rgba(46,204,113,.10);border:1.5px solid var(--success);color:#1e7a3e;padding:9px 11px;border-radius:8px;font-size:11px;font-weight:600;display:flex;align-items:center;gap:7px;justify-content:center;line-height:1.25}
+  .mini-toast::before{content:'✓';display:inline-flex;width:18px;height:18px;background:var(--success);color:#fff;border-radius:50%;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+  .mini-pill{display:inline-block;padding:3px 8px;background:var(--gold);color:#fff;border-radius:4px;font-size:10px;font-weight:600;margin-right:3px;white-space:nowrap}
+  .mini-pill.verde{background:var(--success)}
+  .mini-pill.cinza{background:#cbd5e1;color:#64748b}
+  .mini-row{display:flex;gap:5px;margin-bottom:4px;flex-wrap:wrap}
+  .mini-tab{flex:1;text-align:center;padding:6px 4px;font-size:10.5px;font-weight:600;color:#94a3b8;border-bottom:2px solid #e2e8f0;white-space:nowrap}
+  .mini-tab.ativa{color:var(--gold-dark);border-bottom-color:var(--gold-dark)}
+  .mini-search{background:#eff6ff;border:1.5px solid var(--gold);color:var(--gold-dark);font-weight:600;border-radius:6px;padding:6px 9px;font-size:11px;margin-bottom:6px;display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden}
+  .mini-search::before{content:'🔍';font-size:10px;opacity:.6}
+  .mini-search::after{content:'';width:1px;height:11px;background:var(--gold-dark);animation:cursor-blink 1s infinite;margin-left:1px}
+  @keyframes cursor-blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+  .mini-opcao{padding:5px 8px;background:#fff;border:1px solid #e2e8f0;border-radius:5px;font-size:10.5px;color:#475569;margin-bottom:3px;cursor:default;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mini-opcao.match{background:rgba(37,99,235,.08);border-color:var(--gold);color:var(--gold-dark);font-weight:600}
+  .mini-tabela{display:flex;flex-direction:column;gap:4px;font-size:10.5px}
+  .mini-linha{display:flex;justify-content:space-between;align-items:center;background:#fff;border:1px solid #e2e8f0;border-radius:6px;padding:6px 8px;white-space:nowrap}
+  .mini-linha .acoes{display:flex;gap:4px}
+  .mini-linha .acoes span{width:18px;height:18px;background:#f1f5f9;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:10px}
+  .mini-topbar{background:#fff;border:1.5px solid #e2e8f0;border-radius:7px;padding:6px 8px;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:10.5px;color:#94a3b8;font-weight:600}
+  .mini-topbar .logo{color:var(--gold-dark);font-weight:700;font-size:11px}
+  .mini-topbar .engr{width:26px;height:26px;background:var(--danger);color:#fff;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 0 0 3px rgba(231,76,60,.15);position:relative}
+  .mini-topbar .engr::after{content:'👆';position:absolute;right:-4px;bottom:-12px;font-size:14px}
+
+  /* ─── Storyboard, Painel Comercial (gestão): branco + navy, igual ao painel real ─── */
+  .g-titulo{font-size:10.5px;color:var(--gold);font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin-bottom:9px}
+  .g-chip{display:inline-block;padding:3px 7px;border-radius:5px;font-size:9.5px;font-weight:600;margin:0 3px 4px 0;border:1.5px solid #e2e8f0;color:#64748b;white-space:nowrap}
+  .g-chip.on{background:var(--gold);color:#fff;border-color:var(--gold)}
+  .g-valor{font-size:21px;color:var(--gold-dark);font-weight:700;text-align:center;margin:6px 0 2px;letter-spacing:-.01em}
+  .g-sub{font-size:9px;color:var(--muted);text-align:center;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+  .g-linha{display:flex;justify-content:space-between;gap:8px;font-size:10px;color:#475569;padding:4px 0;border-bottom:1px solid #eef2f7}
+  .g-linha .v{font-family:Menlo,monospace;color:var(--gold-dark);font-weight:600;white-space:nowrap}
+  .g-linha.destaque .v{color:var(--gold);font-weight:700}
+  .g-donut{width:62px;height:62px;border-radius:50%;margin:8px auto 4px;background:conic-gradient(var(--gold) 72%, #e2e8f0 0);display:flex;align-items:center;justify-content:center}
+  .g-donut span{width:44px;height:44px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--gold-dark);font-weight:600}
+  .g-cat{display:flex;align-items:center;gap:7px;font-size:10px;color:#475569;padding:5px 0;border-bottom:1px solid #eef2f7}
+  .g-cat:last-child{border-bottom:0}
+  .g-cat .gi{width:18px;height:18px;border-radius:5px;background:rgba(37,99,235,.10);color:var(--gold);display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0}
+  .g-cat .gc{flex:1}
+  .g-cat .gv{font-family:Menlo,monospace;color:#64748b;white-space:nowrap}
+  .g-input{background:#fff;border:1.5px solid #e2e8f0;border-radius:6px;padding:5px 8px;font-size:10px;color:#334155;margin-bottom:5px;display:flex;justify-content:space-between;gap:6px}
+  .g-input .gl{color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-size:8.5px}
+  .g-input .gn{color:var(--gold-dark);font-family:Menlo,monospace;font-weight:600}
+  .g-resultado{background:linear-gradient(135deg,rgba(37,99,235,.08),transparent);border:1px solid var(--card-border);border-radius:8px;padding:8px;margin-top:4px}
+
+  .pill{display:inline-block;padding:3px 10px;border-radius:5px;font-size:11px;font-weight:600;background:rgba(37,99,235,.08);color:var(--gold-dark);margin:0 2px}
+  .key{display:inline-block;padding:2px 8px;background:#1e293b;color:#fff;border-radius:5px;font-family:Menlo,Monaco,Consolas,monospace;font-size:12px;font-weight:600}
+
+  .nota{background:rgba(52,152,219,.06);border-left:3px solid var(--info);padding:14px 18px;margin:14px 0;border-radius:6px;font-size:14px;color:var(--text)}
+  .nota strong{color:var(--info)}
+
+  .aviso{background:rgba(231,76,60,.06);border-left:3px solid #e74c3c;padding:14px 18px;margin:14px 0;border-radius:6px;font-size:14px;color:var(--text)}
+  .aviso strong{color:#e74c3c}
+
+  .img-print{display:block;width:100%;max-width:780px;border:1px solid var(--card-border);border-radius:10px;box-shadow:0 4px 20px rgba(30,41,59,.08);margin:14px 0}
+  .img-legenda{font-size:12.5px;color:var(--muted);text-align:center;margin-top:-8px;margin-bottom:14px;font-style:italic}
+  /* Linhas balanceadas, evita palavra orfa sozinha na ultima linha · text-wrap balance (pref. Bruna) */
+  h1,h2,h3,h4,h5,h6{text-wrap:balance}
+  p,li{text-wrap:pretty}
+</style>
+  <!-- App icons / PWA (logo Clínica Pinhabel) -->
+  <link rel="icon" href="/icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pinhabel">
+</head>
+<body>
+
+<div class="topbar">
+  <a href="index.html" class="topbar-back">← Voltar ao painel</a>
+  <h1>Guia da Operação<small>Manual passo a passo</small></h1>
+</div>
+
+<div class="layout">
+  <aside class="sidebar">
+    <a href="#login">Como Acessar</a>
+
+    <hr class="sep">
+    <a href="#agendamento">Agendamento</a>
+    <a href="#fechar-cirurgia">Fechamento Cirurgia</a>
+    <a href="#agenda-cirurgica">Agenda Cirúrgica</a>
+    <a href="#contratos">Contratos / Assinatura</a>
+
+    <hr class="sep">
+    <a href="#venda-produto">Venda de Produto</a>
+    <a href="#venda-protocolo">Venda de Protocolo</a>
+    <a href="#mounjaro">Registro de Aplicações</a>
+    <a href="#estoque-injetaveis">Estoque Injetáveis</a>
+
+    <hr class="sep">
+    <a href="#entradas">Entradas</a>
+    <a href="#saidas">Saídas</a>
+    <a href="#despesas-fixas">Despesas Fixas</a>
+    <a href="#painel-central">Painel Central</a>
+    <a href="#historico-entradas">Histórico de Entradas</a>
+
+    <h3>Admin (só gestão)</h3>
+    <a href="#resumo-financeiro">Resumo Financeiro</a>
+    <a href="#historico-saidas">Histórico de Saídas</a>
+    <a href="#auditoria">Auditoria (histórico)</a>
+
+    <h3>Ajuda</h3>
+    <a href="#engrenagem">Configurações</a>
+    <a href="#dicas">Boas Práticas</a>
+    <a href="#app">Instalar como aplicativo</a>
+
+    <h3>Painéis</h3>
+    <a href="#painel-cirurgico">Painel Cirúrgico | Consultora</a>
+    <a href="#painel-comercial">Painel Comercial | Gestão</a>
+    <a href="#painel-consultora">Painel Comercial | Consultora</a>
+    <a href="#precificacao">Precificação</a>
+    <a href="#simulador">Simulador de Bonificação</a>
+
+    <h3>CRM (Kommo)</h3>
+    <a href="#crm">Como funciona</a>
+    <a href="#crm-cartao">Cartão do lead</a>
+    <a href="#crm-chat">Chat: Bate-papo, Nota, Tarefa</a>
+    <a href="#crm-modelos">Modelos e Salesbot</a>
+    <a href="#crm-calendario">Calendário e tarefas</a>
+    <a href="#crm-contato">Adicionar novo contato</a>
+    <a href="#crm-bot">Parar um bot</a>
+    <a href="#crm-mover">Mover o lead de etapa</a>
+    <a href="#crm-funis">Funis e etapas</a>
+
+    <hr class="sep">
+    <a href="#poperotinas">POPs e Rotinas</a>
+  </aside>
+
+  <main>
+
+    <!-- ═══════════════════════════════════════ -->
+    <div class="login-bloco" id="login">
+      <h2>Entrar no painel</h2>
+      <p>Abra <strong>operacaopinhabel.medsalesbr.com</strong>, digite seu <strong>nome</strong> e <strong>senha</strong> e clique em <strong>Entrar</strong>.<br>O painel guarda o login por <strong>15 dias</strong> nesse navegador, então não precisa repetir todo dia.</p>
+    </div>
+
+    <hr class="secao-divisor">
+
+    <!-- ─── Agendamento ─── -->
+    <section id="agendamento">
+      <h2>Agendamento</h2>
+      <p class="sub">Registra uma consulta, seja presencial, retorno, online, por plano.</p>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Passo a passo</h3>
+        <ol class="passos">
+          <li>No painel, clique em <strong>Agendamento</strong>;</li>
+          <li>Digite o nome do <strong>paciente</strong> e selecione na lista. Se ainda não está cadastrado, vai aparecer um botão <span class="pill">+ Cadastrar como novo paciente</span>, clique, preencha nome e telefone, salve e o paciente vai vir auto-selecionado;</li>
+          <li><strong>Data do agendamento</strong> já vem com a data de hoje (quando você marcou a consulta).<br><strong>Data da consulta</strong> é quando ela vai acontecer;</li>
+          <li>Caso tenha feito login como <strong>consultora</strong>, o campo já irá vir preenchido. Se não, aparecerá para selecionar;</li>
+          <li>Escolha o <strong>tipo de atendimento</strong> (Presencial, Online, Retorno, <strong>Cortesia</strong>…);</li>
+          <li>Escolha o <strong>tipo de consulta</strong>, o <strong>Valor da consulta</strong> já vem preenchido a partir das categorias (pode editar se for cobrar diferente);</li>
+          <li>Escolha o <strong>local</strong> da consulta;</li>
+          <li>Em <strong>Reserva</strong>:
+            <ul class="lista" style="margin-top:6px">
+              <li><span class="pill">Reserva paga</span>: paciente pagou a reserva agora. O campo <strong>Valor da reserva</strong> vem com <strong>R$ 200,00 fixo</strong> (você ainda pode editar). Aparece a <strong>forma de pagamento</strong>, o Pix vem separado em <span class="pill">Pix Maquineta</span> e <span class="pill">Pix PJ</span>, e dá pra usar <span class="pill">+ Adicionar forma de pagamento</span> se recebeu em mais de uma (Crédito parcelado pede as parcelas). Tem também o campo <strong>Origem (quem transferiu)</strong>, nome de quem enviou</li>
+              <li><span class="pill">Aguardando</span>: vai pagar depois. Só sinaliza o status</li>
+              <li>Deixe em branco se não há cobrança de reserva</li>
+            </ul>
+          </li>
+          <li>Clique em <strong>Registrar consulta</strong>;</li>
+        </ol>
+      </div>
+
+      <div class="storyboard">
+        <div class="frame">
+          <span class="num-frame">1</span>
+          <div class="tela">
+            <div class="mini-label">Painel inicial</div>
+            <div class="mini-card"><span class="ico">📋</span>Agenda Cirúrgica</div>
+            <div class="mini-card destaque"><span class="ico">📝</span>Agendamento</div>
+            <div class="mini-card"><span class="ico">💉</span>Registro Aplic.</div>
+          </div>
+          <div class="legenda">No painel, clique em <strong>Agendamento</strong>.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">2</span>
+          <div class="tela">
+            <div class="mini-label">Paciente *</div>
+            <div class="mini-input cheio">Maria Silva</div>
+            <div class="mini-label">Consultora *</div>
+            <div class="mini-input cheio">Lais</div>
+            <div class="mini-label">Tipo de consulta *</div>
+            <div class="mini-input cheio">Avaliação</div>
+          </div>
+          <div class="legenda">Preencha <strong>paciente</strong>, <strong>consultora</strong> e <strong>tipo de consulta</strong>.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">3</span>
+          <div class="tela">
+            <div class="mini-label">Valor da consulta</div>
+            <div class="mini-input cheio">R$ 500,00</div>
+            <div class="mini-label">Reserva</div>
+            <div class="mini-row"><span class="mini-pill">Paga</span><span class="mini-pill cinza">Aguardando</span></div>
+            <div class="mini-label">Valor da reserva (fixo)</div>
+            <div class="mini-input cheio">R$ 200,00</div>
+            <div class="mini-label">Forma</div>
+            <div class="mini-input cheio">Pix Maquineta</div>
+          </div>
+          <div class="legenda">São <strong>2 campos separados</strong>: <strong>Valor da consulta</strong> (das categorias) e <strong>Valor da reserva</strong> (R$ 200 fixo).</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">4</span>
+          <div class="tela centralizada">
+            <div class="mini-botao">Registrar consulta</div>
+            <div class="mini-toast">Consulta CS0042 registrada</div>
+          </div>
+          <div class="legenda">Clique em <strong>Registrar consulta</strong>. A reserva paga vai automático pro Controle de Entrada.</div>
+        </div>
+      </div>
+
+      <div class="bloco dica">
+        <h3><i class="badge">!</i>Aviso de consulta parecida</h3>
+        <p>Ao selecionar o paciente, se ele já tem uma <strong>consulta recente</strong> registrada, aparece um <strong>aviso</strong> mostrando qual é. Não trava o registro, é só pra você conferir se não é duplicado antes de salvar (foi o que causou pagamentos indo pra consulta errada no passado).</p>
+      </div>
+
+      <div class="bloco auto">
+        <h3><i class="badge">i</i>O que o sistema faz sozinho</h3>
+        <ul class="lista">
+          <li>Gera o <span class="key">ID da consulta</span> (CS0001, CS0002…);</li>
+          <li>Pré-preenche o <strong>Valor da consulta</strong> a partir do tipo de consulta escolhido (você pode editar);</li>
+          <li>Mantém a <strong>Reserva em R$ 200 fixo</strong> (separada do valor da consulta), pra não embaralhar mais o valor da reserva com o da consulta;</li>
+          <li>Se marcar <strong>Reserva paga</strong>, <strong>lança automático no Controle de Entrada</strong> com tipo "Consulta · Reserva consulta" (não precisa lançar entrada à parte);</li>
+          <li>Se for Crédito parcelado, <strong>gera as parcelas futuras</strong> na aba Parcelas Cartão.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ─── Fechamento Cirurgia ─── -->
+    <section id="fechar-cirurgia">
+      <h2>Fechamento Cirurgia</h2>
+      <p class="sub">Quando a cirurgia é fechada. Lançamento cadastral e financeiro.</p>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Passo a passo</h3>
+        <ol class="passos">
+          <li>No painel, clique em <strong>Fechamento Cirurgia</strong>;</li>
+          <li>Selecione o <strong>paciente</strong>. A <strong>consultora</strong> vem preenchida automaticamente se o paciente já estiver cadastrado; caso contrário, selecione manualmente;</li>
+          <li>Preencha o <strong>valor total da cirurgia</strong>;</li>
+          <li>Preencha o <strong>valor da reserva</strong> (parte já paga). Se for zero, pode deixar em branco;</li>
+          <li>Se tem reserva, vai aparecer o bloco <strong>"Forma de pagamento da reserva"</strong>:
+            <ul class="lista" style="margin-top:6px">
+              <li>Escolha a forma. O <strong>Pix agora é separado</strong> em <span class="pill">Pix Maquineta</span> e <span class="pill">Pix PJ</span> (pra identificar pra onde o dinheiro foi), além de Dinheiro, Débito, Crédito…</li>
+              <li>Se for <strong>Crédito parcelado</strong>, preencha o número de parcelas</li>
+              <li>Para <strong>dividir em várias formas</strong> (ex: metade Pix Maquineta, metade Crédito): clique em <span class="pill">+ Adicionar forma de pagamento</span> quantas vezes precisar. Aparece o valor por forma e um resumo <strong>Soma / Total</strong> que fica verde quando bate. O <strong>×</strong> remove uma forma</li>
+              <li><strong>Origem (quem transferiu)</strong>, o nome de quem enviou o pagamento da reserva. Vai junto na entrada e aparece no financeiro do paciente no Painel Central</li>
+            </ul>
+          </li>
+          <li>Confira a <strong>data de fechamento</strong> (vem por padrão a data do cadastro) e preencha a <strong>data prevista da cirurgia</strong> (caso ainda não tenha, deixar em branco);</li>
+          <li>Em <strong>Status</strong>, deixe selecionado <strong>Fechada</strong> (caso seja) ou marque <strong>Aguardando reserva</strong> se ainda não recebeu o valor;</li>
+          <li>Tem 2 botões pra finalizar:
+            <ul class="lista" style="margin-top:6px">
+              <li><strong>Registrar fechamento</strong>, só salva no sistema, fica tudo aqui dentro;</li>
+              <li><strong>Emitir Contrato</strong>, salva no sistema E abre a tela de contratos com os dados já preenchidos (paciente, valor, reserva, data, forma de pagamento) <strong>sem pedir senha</strong> (você já está logada no painel). Só precisa completar tipo de contrato/procedimento/hospital lá. Detalhes na seção <strong>Contratos / Assinatura</strong>.</li>
+            </ul>
+          </li>
+        </ol>
+        <p style="margin-top:10px;font-size:13.5px;color:var(--muted)">No topo dessa tela também tem um <strong>reloginho</strong> (canto direito) que abre direto a <strong>tela de novo contrato</strong>, também sem pedir senha, atalho pra emitir um contrato avulso.</p>
+      </div>
+
+      <div class="storyboard">
+        <div class="frame">
+          <span class="num-frame">1</span>
+          <div class="tela">
+            <div class="mini-label">Painel inicial</div>
+            <div class="mini-card destaque"><span class="ico">🩺</span>Fechamento Cirurgia</div>
+            <div class="mini-card"><span class="ico">🛒</span>Venda de Produto</div>
+            <div class="mini-card"><span class="ico">📦</span>Venda de Protocolo</div>
+          </div>
+          <div class="legenda">No painel, clique em <strong>Fechamento Cirurgia</strong>.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">2</span>
+          <div class="tela">
+            <div class="mini-label">Paciente *</div>
+            <div class="mini-input cheio">João Almeida</div>
+            <div class="mini-label">Valor total *</div>
+            <div class="mini-input cheio">R$ 12.000</div>
+            <div class="mini-label">Valor da reserva</div>
+            <div class="mini-input cheio">R$ 3.000</div>
+          </div>
+          <div class="legenda">Preencha <strong>paciente</strong>, <strong>valor total</strong> e <strong>valor da reserva</strong>.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">3</span>
+          <div class="tela">
+            <div class="mini-label">Forma da reserva</div>
+            <div class="mini-input cheio">Crédito 3×</div>
+            <div class="mini-label">Data prevista cirurgia</div>
+            <div class="mini-input cheio">15/06/2026</div>
+            <div class="mini-label">Status</div>
+            <div class="mini-row"><span class="mini-pill verde">Fechada</span><span class="mini-pill cinza">Aguardando</span></div>
+          </div>
+          <div class="legenda">Escolha a <strong>forma da reserva</strong>, a <strong>data prevista</strong> e o <strong>status</strong>.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">4</span>
+          <div class="tela centralizada">
+            <div class="mini-botao">Registrar fechamento</div>
+            <div class="mini-toast">C0028 fechada</div>
+          </div>
+          <div class="legenda">Clique em <strong>Registrar fechamento</strong>. A reserva entra automático no Controle de Entrada.</div>
+        </div>
+      </div>
+
+      <div class="bloco dica">
+        <h3><i class="badge">!</i>Aviso de cirurgia parecida</h3>
+        <p>Ao selecionar o paciente, se ele já tem uma <strong>cirurgia recente</strong> registrada, aparece um <strong>aviso</strong> mostrando qual é. Não bloqueia, serve pra evitar fechar a mesma cirurgia duas vezes.</p>
+      </div>
+
+      <div class="bloco auto">
+        <h3><i class="badge">i</i>O que o sistema faz sozinho</h3>
+        <ul class="lista">
+          <li>Gera o <span class="key">ID da cirurgia</span> (C0001, C0002…);</li>
+          <li>Liga ao ID do paciente;</li>
+          <li>Se tem reserva → <strong>lança automático no Controle de Entrada</strong> com tipo "Cirurgia";</li>
+          <li>Se reserva foi Crédito parcelado → <strong>gera as parcelas futuras</strong> no cartão;</li>
+          <li>Recalcula o <strong>Painel Central</strong> com o saldo em aberto.</li>
+        </ul>
+      </div>
+
+      <div class="aviso">
+        Para editar valor, data ou cancelar, use o ícone <strong>✏️</strong> ou <strong>🗑️</strong> dentro do <strong>Painel Central</strong>.<br>Não edite direto na planilha, o sistema sincroniza Agenda + Calendar.
+      </div>
+    </section>
+
+    <!-- ─── Agenda Cirúrgica ─── -->
+    <section id="agenda-cirurgica">
+      <h2>Agenda Cirúrgica</h2>
+      <p class="sub">Marca a data e horário da cirurgia no Google Calendar e sincroniza<br>o calendário cirúrgico para disponibilizar a equipe.</p>
+
+      <div class="bloco" style="background:rgba(37,99,235,.04);border:1px solid rgba(37,99,235,.18)">
+        <h3><i class="badge">i</i>Ícone 🕐 no topbar (visível pra todas)</h3>
+        <p>No topbar dessa tela tem um <strong>ícone de relógio</strong> ao lado de "Logado:". Ele abre a <strong>Agenda Cirúrgica completa</strong> em nova aba (link externo), útil pra consultar o calendário sem perder o que está digitando no formulário.</p>
+      </div>
+
+      <div class="bloco" style="background:rgba(46,204,113,.05);border:1px solid rgba(46,204,113,.20)">
+        <h3><i class="badge" style="background:#2ecc71">✓</i>Confere a cirurgia antes de agendar</h3>
+        <p>Ao selecionar o <strong>paciente</strong>, o sistema checa se já existe uma <strong>cirurgia fechada</strong> por uma consultora:</p>
+        <ul class="lista">
+          <li><strong>Tem cirurgia fechada</strong> → aparece em verde o nome da <strong>consultora que fechou</strong>, e libera o agendamento;</li>
+          <li><strong>Não tem</strong> → aparece um aviso em vermelho ("não tem cirurgia vinculada") e o botão fica <strong>bloqueado</strong>. Nesse caso, volte às <strong>consultoras</strong> pra fazerem o fechamento primeiro.</li>
+        </ul>
+      </div>
+
+      <div class="bloco dica">
+        <h3><i class="badge">i</i>Link de acesso só pra agendar</h3>
+        <p>Existe um <strong>link exclusivo</strong> pra quem só faz agendamento cirúrgico (não é consultora nem gestão). Ela abre esse link (com um código de acesso) e cai <strong>direto</strong> na tela de agendar, sem "Voltar" e sem alcançar o resto do painel. O <strong>relógio</strong> pra ver a agenda cirúrgica continua disponível pra ela. Peça o link à gestão.</p>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Passo a passo</h3>
+        <ol class="passos">
+          <li>No painel, clique em <strong>Agenda Cirúrgica</strong>;</li>
+          <li>Digite e selecione o <strong>paciente</strong>. Se não está cadastrado, use o botão <span class="pill">+ Cadastrar como novo paciente</span>, abre modal para cadastrar sem sair da tela;</li>
+          <li>Escolha a <strong>data</strong> e o <strong>horário</strong>;</li>
+          <li>Selecione o <strong>hospital</strong>;</li>
+          <li>Selecione o <strong>procedimento</strong>. A <strong>última opção do menu suspenso</strong> é <span class="pill">+ Cadastrar novo procedimento</span>, se não achar o que precisa, escolhe essa pra cadastrar inline;</li>
+          <li>Escolha o <strong>convênio</strong> (Particular pré-selecionado) e o <strong>médico</strong> (Dr. Pinhabel pré-selecionado);</li>
+          <li>O <strong>telefone</strong> aparece preenchido do cadastro.<br>Se mudou, atualize por aqui, vai atualizar no cadastro também;</li>
+          <li>Use <strong>Descrição</strong> para detalhes técnicos e <strong>Observações</strong> para avisos a equipe;</li>
+          <li>A caixa <strong>"Colocar na agenda do Google Calendar"</strong> vem marcada por padrão. As pessoas listadas<br>embaixo recebem o convite por e-mail; desmarque se quiser tirar alguém do convite;</li>
+          <li>Clique em <strong>Agendar cirurgia</strong>.</li>
+        </ol>
+      </div>
+
+      <div class="storyboard">
+        <div class="frame">
+          <span class="num-frame">1</span>
+          <div class="tela">
+            <div class="mini-label">Painel inicial</div>
+            <div class="mini-card destaque"><span class="ico">📋</span>Agenda Cirúrgica</div>
+            <div class="mini-card"><span class="ico">📝</span>Agendamento</div>
+            <div class="mini-card"><span class="ico">💉</span>Registro Aplic.</div>
+          </div>
+          <div class="legenda">No painel, clique em <strong>Agenda Cirúrgica</strong>.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">2</span>
+          <div class="tela">
+            <div class="mini-label">Paciente *</div>
+            <div class="mini-input cheio">João Almeida</div>
+            <div class="mini-label">Data / Horário *</div>
+            <div class="mini-row"><div class="mini-input cheio" style="flex:1;margin:0">15/06</div><div class="mini-input cheio" style="flex:1;margin:0">14:00</div></div>
+            <div class="mini-label">Hospital *</div>
+            <div class="mini-input cheio">São Luiz Itaim</div>
+          </div>
+          <div class="legenda">Preencha <strong>paciente</strong>, <strong>data</strong>, <strong>horário</strong> e <strong>hospital</strong>.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">3</span>
+          <div class="tela">
+            <div class="mini-label">Procedimento *</div>
+            <div class="mini-input cheio">Bariátrica</div>
+            <div class="mini-label">Colocar no Google Calendar</div>
+            <div class="mini-card" style="margin-bottom:3px"><span class="ico">✓</span>Médico</div>
+            <div class="mini-card" style="margin-bottom:3px"><span class="ico">✓</span>Assistente</div>
+            <div class="mini-card"><span class="ico">✓</span>Enfermeira</div>
+          </div>
+          <div class="legenda">Confirme o <strong>procedimento</strong>. Quem está marcado recebe convite por e-mail.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">4</span>
+          <div class="tela centralizada">
+            <div class="mini-botao">Agendar cirurgia</div>
+            <div class="mini-toast">CG0017 no Calendar</div>
+          </div>
+          <div class="legenda">Clique em <strong>Agendar cirurgia</strong>. O evento é criado automático no Google Calendar.</div>
+        </div>
+      </div>
+
+      <div class="bloco auto">
+        <h3><i class="badge">i</i>O que o sistema faz sozinho</h3>
+        <ul class="lista">
+          <li>Gera o <span class="key">ID do agendamento</span> (CG0001, CG0002…) e vincula ao paciente;</li>
+          <li>Salva o agendamento na <strong>planilha</strong> (aba Agenda Cirúrgica) com todos os dados preenchidos;</li>
+          <li>Cria o evento no <strong>Google Calendar</strong> com título "Paciente | Procedimento";</li>
+          <li>Preenche o <strong>local</strong> do evento com o endereço completo do hospital (vem do cadastro);</li>
+          <li>Manda o <strong>convite por e-mail</strong> para as pessoas marcadas (assistente, enfermeira, médico, etc.);</li>
+          <li>Guarda na planilha o <strong>link do evento</strong> do Calendar, para sincronizar futuras edições.</li>
+        </ul>
+      </div>
+
+      <div class="aviso">
+        <strong>Para cancelar ou mudar a data depois</strong>, faça pelo <strong>Painel Central</strong> (botões ✏️ ou 🗑️ ao lado da cirurgia). Quando muda pelo painel, o evento no Calendar é movido ou excluído automaticamente. Editar direto na planilha <strong>não sincroniza</strong> com o Calendar.
+      </div>
+    </section>
+
+    <!-- ─── Contratos / Assinatura ─── -->
+    <section id="contratos">
+      <h2>Contratos / Assinatura</h2>
+      <p class="sub">A plataforma de contratos fica em <strong>termos.clinicapinhabel.com.br</strong>.<br>Gera o contrato cirúrgico já preenchido e manda pro paciente <strong>assinar pelo celular</strong> (via ZapSign, por WhatsApp ou e-mail).</p>
+
+      <div class="bloco" style="background:rgba(46,204,113,.05);border:1px solid rgba(46,204,113,.20)">
+        <h3><i class="badge" style="background:#2ecc71">✓</i>Sem senha quando vem do painel</h3>
+        <p>Se você já está logada no <strong>painel de operação</strong>, não precisa digitar senha pra emitir contrato. São <strong>2 atalhos</strong> que já entram direto:</p>
+        <ul class="lista">
+          <li>O botão <strong>Emitir Contrato</strong> no Fechamento Cirurgia (já vem com os dados do paciente);</li>
+          <li>O <strong>reloginho</strong> no topo do Fechamento Cirurgia (abre um contrato novo em branco).</li>
+        </ul>
+        <p style="margin-top:10px;font-size:13.5px;color:var(--muted)">A <strong>senha só é pedida no acesso avulso</strong>: quando alguém digita <strong>termos.clinicapinhabel.com.br</strong> direto no navegador (fora do painel). Aí abre a plataforma completa (lista de contratos enviados, pacientes) e pede login.</p>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Passo a passo (emitir um contrato)</h3>
+        <ol class="passos">
+          <li>No <strong>Fechamento Cirurgia</strong>, preencha tudo e clique em <strong>Emitir Contrato</strong> (ou use o reloginho pra começar do zero);</li>
+          <li>Abre a tela de contrato com <strong>paciente, valor, reserva, data e forma de pagamento já preenchidos</strong>. Confira e complete o que falta: <strong>tipo de contrato, procedimento e hospital</strong>;</li>
+          <li><strong>Valores</strong>: Honorários, Reserva e Restante. O <strong>Restante</strong> vem calculado sozinho (honorários − reserva);</li>
+          <li><strong>Forma de pagamento do restante é OPCIONAL</strong>, se você não preencher, o contrato registra <strong>"a combinar"</strong>. A forma da reserva continua obrigatória;</li>
+          <li>Confirme o <strong>WhatsApp e/ou e-mail</strong> do paciente (é por onde vai o link de assinatura);</li>
+          <li>Clique em <strong>enviar/gerar</strong>, o contrato é montado e disparado pro paciente assinar.</li>
+        </ol>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Contrato avulso (do zero, sem partir de um fechamento)</h3>
+        <p>Nem todo contrato começa num Fechamento. Quando precisar emitir um contrato <strong>avulso</strong> (ex.: refazer um contrato, ou um caso que não passou pelo fechamento), use o <strong>reloginho</strong>:</p>
+        <ol class="passos">
+          <li>No <strong>Fechamento Cirurgia</strong>, clique no <strong>reloginho</strong> (canto superior direito), abre um <strong>contrato em branco</strong>, <strong>sem pedir senha</strong>;</li>
+          <li>Preencha <strong>tudo do zero</strong>: paciente (nome + <strong>CPF</strong>), WhatsApp e/ou e-mail, tipo de contrato, procedimento e hospital;</li>
+          <li>Preencha os <strong>valores</strong> (honorários, reserva, restante) e as formas de pagamento, a forma do restante segue <strong>opcional</strong> ("a combinar" se ficar em branco);</li>
+          <li>Envie, o paciente recebe o link e <strong>assina pelo celular</strong>, igual ao contrato que sai do fechamento.</li>
+        </ol>
+        <p style="margin-top:10px;font-size:13.5px;color:var(--muted)">A única diferença pro <strong>Emitir Contrato</strong> é o ponto de partida: o Emitir Contrato já vem com os dados do fechamento preenchidos; o <strong>reloginho começa em branco</strong>. Os dois entram <strong>sem senha</strong> (você já está logada no painel).</p>
+      </div>
+
+      <div class="bloco" style="background:rgba(46,204,113,.05);border:1px solid rgba(46,204,113,.20)">
+        <h3><i class="badge" style="background:#2ecc71">✓</i>Modelos por upload (.docx), o Word vira modelo que preenche sozinho</h3>
+        <p>Além dos modelos de fábrica, dá pra <strong>subir o seu próprio contrato em Word</strong> e transformá-lo num <strong>modelo reutilizável</strong> que, na hora de emitir, <strong>puxa os dados do paciente sozinho</strong>, igual aos outros.</p>
+        <p style="margin-top:8px;font-size:13.5px;color:var(--muted)">O segredo é escrever, no seu .docx, os campos <strong>entre colchetes</strong> onde o dado deve entrar: <span class="pill">[NOME DO PACIENTE]</span> <span class="pill">[CPF]</span> <span class="pill">[VALOR HONORARIOS]</span> <span class="pill">[DATA DA CIRURGIA]</span> <span class="pill">[HOSPITAL]</span>…</p>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Criar um modelo por upload</h3>
+        <ol class="passos">
+          <li>Na plataforma de contratos (<strong>termos.clinicapinhabel.com.br</strong>, com login de gestão), vá em <strong>Configurações → Documentos → "Subir modelo (.docx)"</strong>;</li>
+          <li>Escolha o seu <strong>.docx</strong>. Assim que sobe, o sistema <strong>lê o documento e lista todos os campos entre colchetes</strong> que encontrou;</li>
+          <li>Pra cada colchete, diga <strong>o que ele puxa</strong>, os reconhecidos já vêm sugeridos ([NOME DO PACIENTE] → Paciente, [CPF] → CPF, etc.). Ajuste o que precisar;</li>
+          <li>Se algum colchete não for de puxar do sistema, escolha <strong>"Preencho na hora de emitir"</strong> ou <strong>"Deixa em branco / a combinar"</strong>;</li>
+          <li>Dê um <strong>nome</strong> e clique em <strong>Salvar como modelo</strong>. Pronto, ele passa a aparecer na lista junto com os outros.</li>
+        </ol>
+      </div>
+
+      <div class="bloco auto">
+        <h3><i class="badge">i</i>Como esse modelo é usado</h3>
+        <ul class="lista">
+          <li>Em <strong>Novo documento</strong>, o seu modelo aparece pra escolher, como qualquer outro;</li>
+          <li>Você preenche os dados do paciente e valores (o mesmo formulário de sempre) e emite, o sistema <strong>troca cada [colchete] pelo dado real</strong> e manda pro paciente assinar pelo celular;</li>
+          <li><strong>Não confunda</strong> com o <strong>"Subir documento"</strong> (avulso): aquele vai <strong>como está</strong>, sem preencher e sem ficar salvo. O <strong>"Subir modelo (.docx)"</strong> preenche os dados e fica salvo pra reusar.</li>
+        </ul>
+      </div>
+
+      <div class="storyboard">
+        <div class="frame">
+          <span class="num-frame">1</span>
+          <div class="tela">
+            <div class="mini-label">Fechamento Cirurgia</div>
+            <div class="mini-botao" style="margin-bottom:4px">Emitir Contrato</div>
+            <div class="mini-toast">Abrindo contrato… (sem senha)</div>
+          </div>
+          <div class="legenda">Clique em <strong>Emitir Contrato</strong> (dados prontos), ou no <strong>reloginho</strong> pra um avulso em branco. Sem senha nos dois.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">2</span>
+          <div class="tela">
+            <div class="mini-label">Já preenchido</div>
+            <div class="mini-input cheio">João Almeida</div>
+            <div class="mini-label">Completar</div>
+            <div class="mini-input">Tipo de contrato</div>
+            <div class="mini-input">Procedimento · Hospital</div>
+          </div>
+          <div class="legenda">Paciente e valores já vêm. Complete <strong>tipo, procedimento e hospital</strong>.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">3</span>
+          <div class="tela">
+            <div class="mini-label">Restante</div>
+            <div class="mini-input cheio">R$ 9.000</div>
+            <div class="mini-label">Forma do restante (opcional)</div>
+            <div class="mini-input">, em branco → "a combinar"</div>
+          </div>
+          <div class="legenda">Forma do <strong>restante é opcional</strong>, vazio vira <strong>"a combinar"</strong> no contrato.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">4</span>
+          <div class="tela centralizada">
+            <div class="mini-botao">Enviar contrato</div>
+            <div class="mini-toast">Enviado pro WhatsApp do paciente</div>
+          </div>
+          <div class="legenda">O paciente recebe o link e <strong>assina pelo celular</strong> (ZapSign).</div>
+        </div>
+      </div>
+
+      <div class="bloco auto">
+        <h3><i class="badge">i</i>O que o sistema faz sozinho</h3>
+        <ul class="lista">
+          <li>Monta o <strong>documento do contrato</strong> com os dados (paciente, CPF, valores, formas de pagamento, procedimento, hospital);</li>
+          <li>Onde faltou forma de pagamento do restante, escreve <strong>"a combinar"</strong>;</li>
+          <li>Envia pro <strong>ZapSign</strong> e dispara o link de assinatura por <strong>WhatsApp e/ou e-mail</strong>;</li>
+          <li>Guarda o contrato enviado (dá pra acompanhar o status da assinatura na plataforma, entrando com login).</li>
+        </ul>
+      </div>
+
+      <div class="nota">
+        <strong>Ver contratos já enviados / status de assinatura:</strong> abra <strong>termos.clinicapinhabel.com.br</strong> e faça login com senha (essa área completa, dashboard e lista, é o acesso avulso, por isso pede senha).
+      </div>
+    </section>
+
+    <hr class="secao-divisor">
+
+    <!-- ─── Venda Produto ─── -->
+    <section id="venda-produto">
+      <h2>Venda de Produto</h2>
+      <p class="sub">Vendas de produtos do estoque.</p>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Passo a passo</h3>
+        <ol class="passos">
+          <li>No painel, clique em <strong>Venda de Produto</strong>;</li>
+          <li>Selecione o <strong>paciente</strong>;</li>
+          <li>Escolha o <strong>produto</strong>. O <strong>valor</strong> já vem preenchido, troque caso necessário;</li>
+          <li>Escolha o <strong>tamanho</strong> na lista (P, M, G…). Agora é <strong>seleção, não digitação</strong>, cada produto já mostra só os tamanhos dele, então não tem risco de escrever "g" e "G" como se fossem tamanhos diferentes;</li>
+          <li>Escolha a <strong>forma de pagamento</strong>;</li>
+          <li>Se for <strong>Crédito parcelado</strong>, preencha as <strong>parcelas</strong>;</li>
+          <li>Para <strong>dividir em 2 formas</strong>, clique em <span class="pill">+ Dividir em 2 formas de pagamento</span> e preencha cada uma;</li>
+          <li>Clique em <strong>Registrar venda</strong>.</li>
+        </ol>
+      </div>
+
+      <div class="storyboard">
+        <div class="frame">
+          <span class="num-frame">1</span>
+          <div class="tela">
+            <div class="mini-label">Painel inicial</div>
+            <div class="mini-card"><span class="ico">🩺</span>Fechamento Cirurgia</div>
+            <div class="mini-card destaque"><span class="ico">🛒</span>Venda de Produto</div>
+            <div class="mini-card"><span class="ico">📦</span>Venda de Protocolo</div>
+          </div>
+          <div class="legenda">No painel, clique em <strong>Venda de Produto</strong>.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">2</span>
+          <div class="tela">
+            <div class="mini-label">Paciente *</div>
+            <div class="mini-input cheio">Carla Mendes</div>
+            <div class="mini-label">Produto *</div>
+            <div class="mini-input cheio">Cinta High-Tech</div>
+            <div class="mini-label">Numeração / Tamanho ▾</div>
+            <div class="mini-input cheio">M</div>
+            <div class="mini-label">Valor</div>
+            <div class="mini-input cheio">R$ 265</div>
+          </div>
+          <div class="legenda">Selecione <strong>paciente</strong>, <strong>produto</strong> e o <strong>tamanho</strong> na lista. O <strong>valor</strong> vem das categorias.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">3</span>
+          <div class="tela">
+            <div class="mini-label">Forma de pagamento</div>
+            <div class="mini-input cheio">Crédito 6×</div>
+            <div class="mini-label">+ Dividir em 2 formas</div>
+            <div class="mini-card"><span class="ico">1</span>R$ 600 · Pix PJ</div>
+            <div class="mini-card"><span class="ico">2</span>R$ 600 · Crédito 3×</div>
+          </div>
+          <div class="legenda">Escolha a <strong>forma</strong>. Para misturar, clique em <strong>+ Dividir em 2 formas</strong>.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">4</span>
+          <div class="tela centralizada">
+            <div class="mini-botao">Registrar venda</div>
+            <div class="mini-toast">PR0089 registrado</div>
+          </div>
+          <div class="legenda">Clique em <strong>Registrar venda</strong>. As parcelas futuras já vão geradas no cartão.</div>
+        </div>
+      </div>
+
+      <div class="bloco auto">
+        <h3><i class="badge">i</i>O que o sistema faz sozinho</h3>
+        <ul class="lista">
+          <li>Gera o <span class="key">ID do produto</span> (PR0001…);</li>
+          <li><strong>Lança no Controle de Entrada</strong> (uma linha por forma de pagamento);</li>
+          <li><strong>Dá baixa no estoque</strong> do produto/tamanho vendido, automaticamente;</li>
+          <li>Crédito parcelado → <strong>gera as parcelas futuras</strong> na aba Parcelas Cartão (mês +1, +2, +3…).</li>
+        </ul>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">🕐</i>Estoque de Produtos (ícone no topo)</h3>
+        <p class="sub" style="margin-top:-2px">No topo da tela de Venda de Produto tem o <strong>ícone 🕐</strong> → abre o <strong>Estoque de Produtos</strong>, com 3 abas:</p>
+        <ul class="lista">
+          <li><strong>Estoque atual</strong>, quanto tem de cada produto, por tamanho;</li>
+          <li><strong>Compras</strong>, registrar entrada de estoque (quando chega mercadoria nova). O tamanho é <strong>escolhido na lista</strong>, dá pra lançar vários tamanhos de uma vez;</li>
+          <li><strong>Histórico de movimentos</strong>, todas as entradas e saídas.</li>
+        </ul>
+        <div class="bloco auto" style="margin-top:10px">
+          <h3><i class="badge">i</i>Como o estoque funciona</h3>
+          <ul class="lista">
+            <li>Cada produto tem uma <strong>lista fixa de tamanhos</strong>, a venda e a compra só oferecem esses (nada de digitar);</li>
+            <li><strong>Comprou</strong> (aba Compras) = soma no estoque. <strong>Vendeu</strong> = baixa sozinho;</li>
+            <li>Pra <strong>corrigir a contagem</strong> (ex: fez inventário na prateleira), registre uma <strong>compra</strong> com a diferença, ou edite pelo lápis;</li>
+            <li>Editar/excluir lote e movimento está <strong>liberado pra todas</strong>, e cada ação fica no histórico com o nome de quem fez.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── Venda Protocolo ─── -->
+    <section id="venda-protocolo">
+      <h2>Venda de Protocolo</h2>
+      <p class="sub">Protocolos de emagrecimento e acompanhamento clínico.</p>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Passo a passo</h3>
+        <ol class="passos">
+          <li>No painel, clique em <strong>Venda de Protocolo</strong>;</li>
+          <li>Selecione <strong>paciente</strong> e <strong>protocolo</strong>;</li>
+          <li>Confirme o <strong>valor</strong> (vem do que já foi cadastrado);</li>
+          <li>Escolha os <strong>Meses do protocolo</strong> (1 a 6), logo abaixo aparece a <strong>comissão calculada</strong>: <strong>R$ 50 por mês</strong>. Ex: 3 meses = R$ 150. Atualiza na hora quando você troca os meses;</li>
+          <li>Escolha a <strong>forma de pagamento</strong>. Se Crédito parcelado, preencha as parcelas;</li>
+          <li>Pode <strong>dividir em 2 formas</strong> de pagamento também;</li>
+          <li>Se for emitir nota fiscal, marque <strong>Sim</strong> em "Emitir NF";</li>
+          <li>Clique em <strong>Registrar venda</strong>.</li>
+        </ol>
+      </div>
+
+      <div class="storyboard">
+        <div class="frame">
+          <span class="num-frame">1</span>
+          <div class="tela">
+            <div class="mini-label">Painel inicial</div>
+            <div class="mini-card"><span class="ico">🩺</span>Fechamento Cirurgia</div>
+            <div class="mini-card"><span class="ico">🛒</span>Venda de Produto</div>
+            <div class="mini-card destaque"><span class="ico">📦</span>Venda de Protocolo</div>
+          </div>
+          <div class="legenda">No painel, clique em <strong>Venda de Protocolo</strong>.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">2</span>
+          <div class="tela">
+            <div class="mini-label">Paciente *</div>
+            <div class="mini-input cheio">Patricia Lima</div>
+            <div class="mini-label">Protocolo *</div>
+            <div class="mini-input cheio">Emagrecimento 3 meses</div>
+            <div class="mini-label">Valor</div>
+            <div class="mini-input cheio">R$ 2.400</div>
+          </div>
+          <div class="legenda">Selecione <strong>paciente</strong> e <strong>protocolo</strong>. O <strong>valor</strong> vem das categorias.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">3</span>
+          <div class="tela">
+            <div class="mini-label">Meses do protocolo</div>
+            <div class="mini-input cheio">3 meses</div>
+            <div class="mini-label">Comissão</div>
+            <div class="mini-input cheio">R$ 150 (R$ 50 × 3)</div>
+            <div class="mini-label">Forma de pagamento</div>
+            <div class="mini-input cheio">Crédito 4×</div>
+          </div>
+          <div class="legenda">Escolha os <strong>meses</strong>, a comissão (R$ 50/mês) aparece na hora. Depois a <strong>forma de pagamento</strong>.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">4</span>
+          <div class="tela centralizada">
+            <div class="mini-botao">Registrar venda</div>
+            <div class="mini-toast">PT0007 registrado</div>
+          </div>
+          <div class="legenda">Clique em <strong>Registrar venda</strong>. Vai pro Controle de Entrada como tipo "Protocolo".</div>
+        </div>
+      </div>
+
+      <div class="bloco auto">
+        <h3><i class="badge">i</i>O que o sistema faz sozinho</h3>
+        <ul class="lista">
+          <li>Gera o <span class="key">ID do protocolo</span> (PT0001, PT0002…) e vincula ao paciente;</li>
+          <li>Lança no <strong>Controle de Entrada</strong> com tipo "Protocolo · Valor protocolo" e o ID PT como referência;</li>
+          <li>Grava a <strong>comissão = R$ 50 × meses</strong>, o painel de metas usa esse valor direto (a vendedora ganha R$ 50 por mês de protocolo);</li>
+          <li>Crédito parcelado → <strong>gera as parcelas futuras</strong> na aba Parcelas Cartão;</li>
+          <li>Marca se houve emissão de NF (pro relatório fiscal).</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ─── Registro de Aplicações ─── -->
+    <section id="mounjaro">
+      <h2>Registro de Aplicações</h2>
+      <p class="sub">O lugar ÚNICO para registrar uma aplicação de injetável (Mounjaro e outros). Cada aplicação dá baixa automática no estoque por lote e aparece no Painel Central.</p>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Passo a passo</h3>
+        <ol class="passos">
+          <li>No painel, clique em <strong>Registro de Aplicações</strong>;</li>
+          <li>Selecione o <strong>paciente</strong> (se não está cadastrado, use <span class="pill">+ Cadastrar como novo paciente</span>);</li>
+          <li>Escolha o <strong>produto</strong> (ex: Mounjaro);</li>
+          <li>Confira o <strong>lote</strong>, o sistema já sugere o que <strong>vence primeiro</strong> (uma caixinha azul mostra de qual lote vai sair). Você pode trocar no seletor;</li>
+          <li>Escolha a <strong>Quantidade de mg</strong> no menu: <span class="pill">2,5</span> · <span class="pill">5</span> · <span class="pill">7,5</span> · <span class="pill">10</span> · <span class="pill">15 mg</span>;</li>
+          <li>Confira a <strong>data</strong> e preencha <strong>observações</strong> se precisar;</li>
+          <li>Clique em <strong>Registrar aplicação</strong>.</li>
+        </ol>
+      </div>
+
+      <div class="storyboard">
+        <div class="frame">
+          <span class="num-frame">1</span>
+          <div class="tela">
+            <div class="mini-label">Painel inicial</div>
+            <div class="mini-card"><span class="ico">📋</span>Agenda Cirúrgica</div>
+            <div class="mini-card destaque"><span class="ico">💉</span>Registro de Aplicações</div>
+            <div class="mini-card"><span class="ico">📦</span>Estoque Injetáveis</div>
+          </div>
+          <div class="legenda">No painel, clique em <strong>Registro de Aplicações</strong>.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">2</span>
+          <div class="tela">
+            <div class="mini-label">Paciente *</div>
+            <div class="mini-input cheio">Ana Souza</div>
+            <div class="mini-label">Produto *</div>
+            <div class="mini-input cheio">Mounjaro</div>
+          </div>
+          <div class="legenda">Selecione o <strong>paciente</strong> e o <strong>produto</strong>.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">3</span>
+          <div class="tela">
+            <div class="mini-label">Sai do lote (vence primeiro)</div>
+            <div class="mini-input cheio">8575 · 250 mg</div>
+            <div class="mini-label">Quantidade de mg *</div>
+            <div class="mini-input cheio">5 mg</div>
+          </div>
+          <div class="legenda">O <strong>lote</strong> vem sugerido (FIFO). Escolha a <strong>quantidade de mg</strong>.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">4</span>
+          <div class="tela centralizada">
+            <div class="mini-botao">Registrar aplicação</div>
+            <div class="mini-toast">Ana Souza · 5 mg</div>
+          </div>
+          <div class="legenda">Clique em <strong>Registrar aplicação</strong>. Baixa no estoque + vai pro Painel Central.</div>
+        </div>
+      </div>
+
+      <div class="bloco auto">
+        <h3><i class="badge">i</i>O que o sistema faz sozinho</h3>
+        <ul class="lista">
+          <li><strong>Desconta os mg do lote</strong> escolhido (ou do que vence primeiro, se deixar no automático);</li>
+          <li>Registra a movimentação no <strong>Estoque Injetáveis</strong> (rastreável por lote);</li>
+          <li>Faz a aplicação <strong>aparecer no Painel Central</strong> (aba Aplicações Mounjaro);</li>
+          <li>Carimba <strong>data</strong> e a <strong>operadora</strong> que lançou.</li>
+        </ul>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">i</i>2 abas: Registro de Aplicações · Venda de Injetáveis</h3>
+        <p class="sub" style="margin-top:-2px">Essa tela (no menu chama <strong>Injetáveis</strong>) tem duas abas:</p>
+        <ul class="lista">
+          <li><strong>Registro de Aplicações</strong>, a aplicação em paciente (o passo a passo acima);</li>
+          <li><strong>Venda de Injetáveis</strong>, quando o injetável é <strong>vendido</strong> (não aplicado). Você escolhe o paciente, o produto, o <strong>lote</strong> e a <strong>mg</strong> (o sistema mostra quantas unidades tem de cada mg naquele lote), a quantidade, o valor e a forma de pagamento.</li>
+        </ul>
+        <div class="bloco auto" style="margin-top:10px">
+          <h3><i class="badge">i</i>O que a Venda de Injetáveis faz</h3>
+          <ul class="lista">
+            <li><strong>Dá baixa da unidade</strong> vendida naquele lote/mg (só aparecem unidades sem uso);</li>
+            <li>Entra como <strong>receita no Painel Central</strong> (aba Aplicações Mounjaro), como venda;</li>
+            <li>Por enquanto <strong>não conta como meta/comissão</strong>, isso será decidido depois.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="bloco" style="background:rgba(52,152,219,.05);border:1px solid rgba(52,152,219,.22)">
+        <h3><i class="badge" style="background:#3498db">i</i>Registro de temperatura</h3>
+        <p>No topo dessa tela, <strong>acima das abas, sempre visível</strong>, tem o card <strong>Registro de temperatura</strong> pra anotar a temperatura da cadeia fria (o ideal é entre <strong>2 ºC e 8 ºC</strong>). Digite a temperatura medida e clique em registrar, fica o histórico com data/hora e quem registrou. Se cair fora da faixa, o card avisa. No histórico tem um <strong>ícone de impressora</strong> pra imprimir a folha de registros.</p>
+      </div>
+
+      <div class="nota">
+        <strong>Mudou:</strong> antes a aplicação era registrada em dois lugares e por "UI/dose". Agora é <strong>um lugar só</strong> (Registro de Aplicações) e por <strong>mg</strong>. O antigo "Aplicações Mounjaro" virou esta tela.
+      </div>
+    </section>
+
+    <!-- ─── Estoque Injetáveis ─── -->
+    <section id="estoque-injetaveis">
+      <h2>Estoque Injetáveis</h2>
+      <p class="sub">Gestão do estoque de injetáveis por LOTE (Mounjaro e outros): entradas, validade, valor e rastreabilidade. O controle é em <strong>mg</strong>. As aplicações são feitas em Registro de Aplicações e dão baixa automática aqui.</p>
+
+      <div class="bloco">
+        <h3><i class="badge">i</i>3 abas</h3>
+        <ul class="lista">
+          <li><strong>Produtos e Estoque</strong>, tabela dos produtos com os mg disponíveis. Clique numa linha pra ver o <strong>detalhe por lote</strong> (fornecedor, validade, mg de cada lote);</li>
+          <li><strong>Lotes</strong>, cada compra é um lote, com validade, situação (Disponível/Esgotado/Vencido) e fornecedor;</li>
+          <li><strong>Movimentações</strong>, o histórico de tudo (entradas e aplicações), linha por linha.</li>
+        </ul>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Cadastrar produto</h3>
+        <ol class="passos">
+          <li>Aba <strong>Produtos e Estoque</strong> → <strong>+ Cadastrar produto</strong>;</li>
+          <li>Preencha o <strong>nome</strong> (ex: Mounjaro) e a <strong>unidade de medida</strong> (mg);</li>
+          <li>Estoque mínimo (opcional, avisa quando o saldo fica baixo) e Status;</li>
+          <li>Salve. Faz uma vez só, o produto é o remédio, a dose vem nos lotes.</li>
+        </ol>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Registrar entrada (compra)</h3>
+        <ol class="passos">
+          <li>Aba <strong>Produtos e Estoque</strong> → <strong>+ Registrar entrada</strong>;</li>
+          <li>Escolha o <strong>produto</strong>;</li>
+          <li><strong>Total de mg do frasco</strong> (ex: 100), quanto tem em um frasco inteiro;</li>
+          <li><strong>Número de frascos comprados</strong> (ex: 1), o sistema mostra o <strong>total do lote</strong> em mg (ex: 100 mg);</li>
+          <li>Número do lote, <strong>data de fabricação</strong> e depois <strong>validade</strong> (nessa ordem), valor por frasco, <strong>fornecedor</strong> e NF;</li>
+          <li>Salve. O saldo do lote entra em <strong>mg</strong> e vai baixando a cada aplicação.</li>
+        </ol>
+      </div>
+
+      <div class="storyboard">
+        <div class="frame">
+          <span class="num-frame">1</span>
+          <div class="tela">
+            <div class="mini-label">Abas</div>
+            <div class="mini-card destaque"><span class="ico">📦</span>Produtos e Estoque</div>
+            <div class="mini-card"><span class="ico">🏷️</span>Lotes</div>
+            <div class="mini-card"><span class="ico">🔁</span>Movimentações</div>
+          </div>
+          <div class="legenda">3 abas: produtos com saldo, lotes, e o histórico de movimentações.</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">2</span>
+          <div class="tela">
+            <div class="mini-label">Cadastrar produto</div>
+            <div class="mini-input cheio">Nome: Mounjaro</div>
+            <div class="mini-label">Unidade</div>
+            <div class="mini-input">mg</div>
+          </div>
+          <div class="legenda">Cadastre o produto uma vez (o remédio). A dose vem nos lotes.</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">3</span>
+          <div class="tela">
+            <div class="mini-label">Registrar entrada</div>
+            <div class="mini-input">mg do frasco: 100</div>
+            <div class="mini-input">Frascos: 1</div>
+            <div class="mini-input cheio">Total do lote: 100 mg</div>
+            <div class="mini-label">Validade</div>
+            <div class="mini-input">12/2026</div>
+          </div>
+          <div class="legenda">Na compra: frasco, lote, validade, valor e fornecedor.</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">4</span>
+          <div class="tela centralizada">
+            <div class="mini-toast">Saldo atualizado: 100 mg</div>
+          </div>
+          <div class="legenda">O saldo fica em <strong>mg</strong> e baixa sozinho a cada aplicação (usa o lote que vence primeiro).</div>
+        </div>
+      </div>
+
+      <div class="bloco" style="background:rgba(37,99,235,.04);border:1px solid rgba(37,99,235,.18)">
+        <h3><i class="badge">i</i>Editar e excluir (liberado pra todas)</h3>
+        <p>Nas abas <strong>Lotes</strong> e <strong>Movimentações</strong> tem a coluna <strong>Ações</strong> pra <strong>editar</strong> ou <strong>excluir</strong> (correção), <strong>toda operadora logada</strong> pode usar, e cada ação fica no histórico com o nome de quem fez. Excluir um <strong>movimento</strong> devolve o saldo ao lote automaticamente. Excluir um <strong>lote</strong> arquiva as movimentações dele no histórico de auditoria (dá pra recuperar). Também dá pra <strong>excluir um produto</strong> pelo botão dentro do "Editar" (só se ele não tiver lote).</p>
+      </div>
+
+      <div class="bloco auto">
+        <h3><i class="badge">i</i>O que o sistema faz sozinho</h3>
+        <ul class="lista">
+          <li>Usa o lote que <strong>vence primeiro</strong> (FIFO) nas aplicações;</li>
+          <li><strong>Avisa a validade</strong> (vence em 30/60/90 dias, ou vencido);</li>
+          <li>Mantém o <strong>saldo em mg</strong> sempre em dia a cada movimento;</li>
+          <li>Guarda tudo rastreável (nunca apaga histórico, correção é um novo movimento).</li>
+        </ul>
+      </div>
+    </section>
+
+    <hr class="secao-divisor">
+
+    <!-- ─── Entradas ─── -->
+    <section id="entradas">
+      <h2>Entradas</h2>
+      <p class="sub">Para lançar dinheiro que entrou: paciente pagando o saldo de uma cirurgia, parcela em dia, recebimento avulso.</p>
+
+      <div class="bloco" style="background:rgba(37,99,235,.04);border:1px solid rgba(37,99,235,.18)">
+        <h3><i class="badge">i</i>Ícone 🕐 no topbar (visível pra todas)</h3>
+        <p>Tem um <strong>ícone de relógio</strong> ao lado de "Logado:". Abre o <strong>Histórico de Entradas</strong>, todas as entradas lançadas, com edição e cancelamento. <strong>Todas as operadoras</strong> (consultoras e gestão) podem acessar.</p>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Passo a passo</h3>
+        <ol class="passos">
+          <li>No painel, clique em <strong>Entradas</strong>;</li>
+          <li>Selecione o <strong>paciente</strong>:
+            <ul class="lista" style="margin-top:6px">
+              <li>Se ele tem <strong>1 cirurgia em aberto</strong> → vai aparecer auto-vinculada</li>
+              <li>Se tem <strong>várias</strong> → você escolhe qual cirurgia esse pagamento está quitando</li>
+              <li>Se for receita avulsa (sem vincular a cirurgia/consulta), deixe a vinculação vazia</li>
+            </ul>
+          </li>
+          <li>Preencha o <strong>valor pago</strong> e a <strong>data</strong>;</li>
+          <li>Escolha o <strong>Tipo de lançamento</strong> (NOVO):
+            <ul class="lista" style="margin-top:6px">
+              <li>Define a granularidade do que está entrando: <span class="pill">Reserva consulta</span> · <span class="pill">Valor consulta</span> · <span class="pill">Reserva cirurgia</span> · <span class="pill">Valor cirurgia</span> · <span class="pill">Valor produto</span> · <span class="pill">Valor protocolo</span> · <span class="pill">Outro</span></li>
+              <li>Quem alimenta esse menu é a aba <strong>"Tipos de lançamentos"</strong> em Cadastros, adicione novas opções por lá se precisar</li>
+              <li>Esse campo aparece junto com o <strong>Tipo</strong> (Cirurgia/Consulta/Produto/Protocolo) no Histórico, no formato "Consulta · Reserva consulta"</li>
+            </ul>
+          </li>
+          <li>Escolha a <strong>forma de pagamento</strong>. O Pix vem separado em <span class="pill">Pix Maquineta</span> e <span class="pill">Pix PJ</span>. Se Crédito, aparece o campo de <strong>parcelas</strong>. Recebeu em mais de uma forma? Clique em <span class="pill">+ Adicionar forma de pagamento</span>, cada forma vira um lançamento (a soma tem que bater com o valor pago);</li>
+          <li><strong>Origem (quem transferiu)</strong>, campo opcional: o nome de quem enviou o pagamento. Aparece no financeiro do paciente no Painel Central;</li>
+          <li>Clique em <strong>Registrar entrada</strong>;</li>
+        </ol>
+      </div>
+
+      <div class="storyboard">
+        <div class="frame">
+          <span class="num-frame">1</span>
+          <div class="tela">
+            <div class="mini-label">Painel inicial</div>
+            <div class="mini-card destaque"><span class="ico">💰</span>Entradas</div>
+            <div class="mini-card"><span class="ico">💸</span>Saídas</div>
+            <div class="mini-card"><span class="ico">📊</span>Controle</div>
+          </div>
+          <div class="legenda">No painel, clique em <strong>Entradas</strong>.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">2</span>
+          <div class="tela">
+            <div class="mini-label">Paciente *</div>
+            <div class="mini-input cheio">João Almeida</div>
+            <div class="mini-label">Vinculado a</div>
+            <div class="mini-card destaque" style="background:rgba(46,204,113,.08);border-color:var(--success);box-shadow:0 0 0 3px rgba(46,204,113,.15)"><span class="ico" style="background:rgba(46,204,113,.15);color:var(--success)">C</span>C0028 · R$ 9.000 em aberto</div>
+          </div>
+          <div class="legenda">Se ele tem cirurgia em aberto, ela aparece <strong>auto-vinculada</strong>.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">3</span>
+          <div class="tela">
+            <div class="mini-label">Valor pago *</div>
+            <div class="mini-input cheio">R$ 3.000</div>
+            <div class="mini-label">Tipo de lançamento *</div>
+            <div class="mini-input cheio">Valor cirurgia</div>
+            <div class="mini-label">Forma</div>
+            <div class="mini-input cheio">Pix Maquineta</div>
+          </div>
+          <div class="legenda">Preencha <strong>valor</strong>, escolha o <strong>tipo de lançamento</strong> e a <strong>forma</strong>.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">4</span>
+          <div class="tela centralizada">
+            <div class="mini-botao">Registrar entrada</div>
+            <div class="mini-toast">Entrada lançada</div>
+          </div>
+          <div class="legenda">Clique em <strong>Registrar entrada</strong>. O saldo da cirurgia atualiza sozinho.</div>
+        </div>
+      </div>
+
+      <div class="bloco auto">
+        <h3><i class="badge">i</i>O que o sistema faz sozinho</h3>
+        <ul class="lista">
+          <li>Lança na aba <strong>Controle de Entrada</strong>;</li>
+          <li>Vincula ao paciente (P) e à cirurgia/consulta/produto/protocolo que você escolheu;</li>
+          <li>Categoriza pelo prefixo do ID: <strong>C → Cirurgia, CS → Consulta, PR → Produto, PT → Protocolo</strong>;</li>
+          <li>Salva o <strong>Tipo de lançamento</strong> escolhido (Reserva consulta / Valor cirurgia / etc.) na coluna K do Controle de Entrada, usado nos relatórios pra abrir o detalhe do que entrou;</li>
+          <li>Crédito parcelado → <strong>gera parcelas futuras</strong> no cartão;</li>
+          <li>Atualiza o saldo em aberto no <strong>Painel Central</strong>.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ─── Saídas ─── -->
+    <section id="saidas">
+      <h2>Saídas</h2>
+      <p class="sub">Para lançar qualquer despesa: aluguel, material, salário, conta de luz, etc.</p>
+
+      <div class="bloco" style="background:rgba(37,99,235,.04);border:1px solid rgba(37,99,235,.18)">
+        <h3><i class="badge">i</i>Ícone 🕐 no topbar (só gestão)</h3>
+        <p>Patricia Pinhabel (gestão) vê um <strong>ícone de relógio</strong> ao lado de "Logado:". Abre o <strong>Histórico de Saídas</strong>, todas as despesas lançadas, com edição e cancelamento.</p>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Passo a passo</h3>
+        <ol class="passos">
+          <li>No painel, clique em <strong>Saídas</strong>;</li>
+          <li>Preencha a <strong>data</strong> (hoje pré-selecionada);</li>
+          <li>Clique no campo <strong>Subcategoria</strong>, abre a lista com as 34 opções:
+            <ul class="lista" style="margin-top:6px">
+              <li>Pode <strong>clicar para ver tudo</strong> e rolar</li>
+              <li>Ou <strong>digitar para buscar</strong> (ex: "manut" mostra "Manutenção e Conservação")</li>
+            </ul>
+          </li>
+          <li>Preencha a <strong>descrição</strong> (livre, ex: "Aluguel mês 06");</li>
+          <li>Preencha o <strong>valor</strong>;</li>
+          <li>Escolha a <strong>forma de pagamento</strong>. Se Crédito parcelado, preencha as parcelas;</li>
+          <li>Clique em <strong>Registrar saída</strong>;</li>
+        </ol>
+      </div>
+
+      <div class="storyboard">
+        <div class="frame">
+          <span class="num-frame">1</span>
+          <div class="tela">
+            <div class="mini-label">Painel inicial</div>
+            <div class="mini-card"><span class="ico">💰</span>Entradas</div>
+            <div class="mini-card destaque"><span class="ico">💸</span>Saídas</div>
+            <div class="mini-card"><span class="ico">📊</span>Controle</div>
+          </div>
+          <div class="legenda">No painel, clique em <strong>Saídas</strong>.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">2</span>
+          <div class="tela">
+            <div class="mini-label">Data</div>
+            <div class="mini-input cheio">06/06/2026</div>
+            <div class="mini-label">Subcategoria · buscar</div>
+            <div class="mini-search">manut</div>
+            <div class="mini-opcao match">Manutenção e Conservação</div>
+            <div class="mini-opcao">Material de escritório</div>
+          </div>
+          <div class="legenda">Clique em <strong>Subcategoria</strong> e digite para buscar (ex: "manut").</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">3</span>
+          <div class="tela">
+            <div class="mini-label">Descrição</div>
+            <div class="mini-input cheio">Conserto ar condicionado</div>
+            <div class="mini-label">Valor *</div>
+            <div class="mini-input cheio">R$ 480,00</div>
+            <div class="mini-label">Forma</div>
+            <div class="mini-input cheio">Pix Maquineta</div>
+          </div>
+          <div class="legenda">Preencha <strong>descrição</strong>, <strong>valor</strong> e <strong>forma de pagamento</strong>.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">4</span>
+          <div class="tela centralizada">
+            <div class="mini-botao">Registrar saída</div>
+            <div class="mini-toast">Saída lançada</div>
+          </div>
+          <div class="legenda">Clique em <strong>Registrar saída</strong>. Vai pro Controle de Saídas categorizado.</div>
+        </div>
+      </div>
+
+      <div class="nota">
+        <strong>Atenção:</strong> só dá para escolher subcategorias que já estão na lista. Caso falte alguma, adicione na planilha de Cadastro.<br>(isso garante que os relatórios fiquem consistentes.)
+      </div>
+    </section>
+
+    <!-- ─── Despesas Fixas ─── -->
+    <section id="despesas-fixas">
+      <h2>Despesas Fixas</h2>
+      <p class="sub">Ferramenta dentro de Saídas para cadastrar as despesas que se repetem (aluguel, contador, energia, salários…) e gerar os lançamentos sozinho. Acesso restrito à gestão.</p>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Como abrir</h3>
+        <p>Na tela de <strong>Saídas</strong>, no topo (ao lado do reloginho), tem um <strong>ícone de ferramenta 🔧</strong>. Ele abre as <strong>Despesas Fixas</strong>.</p>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Passo a passo (cadastrar uma fixa)</h3>
+        <ol class="passos">
+          <li>Preencha o <strong>Beneficiário</strong> (ex.: Aluguel Sala, Contador) e o <strong>Valor previsto</strong>;</li>
+          <li>Escolha <strong>Categoria</strong>, <strong>Subcategoria</strong> e <strong>Forma de pagamento</strong>;</li>
+          <li>Escolha a <strong>Recorrência</strong> e o <strong>Dia do vencimento</strong> (1 a 31);</li>
+          <li>Se quiser, escreva uma <strong>Descrição</strong> e salve.</li>
+        </ol>
+      </div>
+
+      <div class="storyboard">
+        <div class="frame">
+          <span class="num-frame">1</span>
+          <div class="tela">
+            <div class="mini-label">Em Saídas, topo</div>
+            <div class="mini-row"><span class="mini-pill cinza">🕐</span><span class="mini-pill">🔧 Despesas Fixas</span></div>
+          </div>
+          <div class="legenda">Abra pelo <strong>🔧</strong> no topo da tela de Saídas.</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">2</span>
+          <div class="tela">
+            <div class="mini-label">Beneficiário</div>
+            <div class="mini-input cheio">Aluguel Sala</div>
+            <div class="mini-label">Valor previsto</div>
+            <div class="mini-input">R$ 3.500,00</div>
+          </div>
+          <div class="legenda">Cadastre a despesa: beneficiário, valor, categoria e forma de pagamento.</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">3</span>
+          <div class="tela">
+            <div class="mini-label">Recorrência</div>
+            <div class="mini-input cheio">Mensal</div>
+            <div class="mini-label">Dia do vencimento</div>
+            <div class="mini-input">10</div>
+          </div>
+          <div class="legenda">Diga a recorrência e o dia do vencimento (1 a 31).</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">4</span>
+          <div class="tela centralizada">
+            <div class="mini-botao">⟳ Gerar pendentes (60 dias)</div>
+            <div class="mini-toast">Contas previstas em Saídas</div>
+          </div>
+          <div class="legenda">Gere as pendentes: as contas do período já ficam previstas em Saídas.</div>
+        </div>
+      </div>
+
+      <div class="bloco auto">
+        <h3><i class="badge">i</i>Gerar pendentes (60 dias)</h3>
+        <p>O botão <span class="pill">⟳ Gerar pendentes (60 dias)</span> cria, de uma vez, as <strong>despesas pendentes</strong> das fixas ativas para os <strong>próximos 60 dias</strong>, sem duplicar as que já existem. Assim as contas do mês já ficam previstas em Saídas.</p>
+      </div>
+    </section>
+
+    <!-- ─── Painel Central ─── -->
+    <section id="painel-central">
+      <h2>Painel Central</h2>
+      <p class="sub">O painel central mostra cada cirurgia e consulta, valores em aberto e status.<br>É daqui que se edita e cancela cirurgias ou consultas.</p>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Como usar</h3>
+        <ol class="passos">
+          <li>No painel, clique em <strong>Painel Central</strong>;</li>
+          <li>Tem <strong>6 abas</strong> no topo: <strong>Cirurgias · Consultas · Vendas de Produto · Vendas de Protocolo · Aplicações Mounjaro · Solicitações Cirurgias</strong>;</li>
+          <li>Em <strong>Consultas, Vendas de Produto, Vendas de Protocolo e Aplicações Mounjaro</strong> o filtro virou um controle único de <strong>Período</strong>: um botão com atalhos <span class="pill">Hoje</span> <span class="pill">Ontem</span> <span class="pill">Este mês</span> <span class="pill">Mês passado</span> <span class="pill">Todos</span> + calendário (De/Até). Já abre no <strong>dia de hoje</strong>, troque se quiser ver outro período. O <strong>Limpar</strong> volta pra "Todos";</li>
+          <li>Em <strong>Cirurgias</strong>: filtra por <strong>Mês</strong> (pode marcar vários, e tem a opção "Sem data" pra cirurgias pré-cadastradas sem data marcada), status e busca por nome ou ID;</li>
+          <li>As <strong>canceladas ficam escondidas</strong> por padrão. Pra vê-las, escolha <span class="pill">Canceladas</span> no filtro de status;</li>
+          <li>Em <strong>Consultas</strong>: mostra <strong>Valor Total · Valor Pago · Valor em Aberto</strong> calculados em tempo real cruzando com o Controle de Entrada (saiu o "Status de Pagamento" antigo, agora tem o detalhe financeiro real);</li>
+          <li>Para editar ou cancelar, use os ícones na coluna <strong>Ações</strong> (✏️ e 🗑️);</li>
+        </ol>
+      </div>
+
+      <div class="bloco" style="background:rgba(46,204,113,.05);border:1px solid rgba(46,204,113,.20)">
+        <h3><i class="badge" style="background:#2ecc71">✓</i>Resumo financeiro no topo de cada aba</h3>
+        <p>Cada aba mostra os totais do que está filtrado, em cartões no topo:</p>
+        <ul class="lista">
+          <li><strong>Cirurgias</strong> e <strong>Consultas</strong>: <strong>Previsão total · Total recebido · Em aberto</strong> (com % recebido), o valor previsto, o que já entrou e o que falta;</li>
+          <li><strong>Vendas de Produto</strong> e <strong>Vendas de Protocolo</strong>: <strong>Valor de venda</strong> (o total vendido, como é pago na hora, não tem "em aberto");</li>
+          <li><strong>Aplicações Mounjaro</strong> e <strong>Solicitações</strong>: sem resumo (aplicação é baixa de estoque, não venda).</li>
+        </ul>
+        <p style="margin-top:8px;font-size:13.5px;color:var(--muted)">Os cartões respeitam o filtro: se você filtrar por "Este mês", o resumo é do mês.</p>
+      </div>
+
+      <div class="bloco" style="background:rgba(46,204,113,.05);border:1px solid rgba(46,204,113,.20)">
+        <h3><i class="badge" style="background:#2ecc71">✓</i>Aba Consultas: Valor Pago vs Em Aberto</h3>
+        <p>A aba <strong>Consultas</strong> agora mostra 3 valores por linha:</p>
+        <ul class="lista">
+          <li><strong>Valor Total</strong>, o valor cobrado da consulta (Valor da consulta + Reserva), conforme o lançamento;</li>
+          <li><strong>Valor Pago</strong>, em verde, soma de tudo que já entrou no Controle de Entrada para essa consulta (cruzando pelo ID CS);</li>
+          <li><strong>Valor em Aberto</strong>, em vermelho, o que ainda falta receber.</li>
+        </ul>
+        <p style="margin-top:10px;font-size:13.5px;color:var(--muted)">Tem também o filtro <strong>Pagamento</strong> com opções <strong>Quitado · Parcial · Em aberto</strong> pra encontrar quem ainda deve.</p>
+      </div>
+
+      <div class="bloco" style="background:rgba(46,204,113,.05);border:1px solid rgba(46,204,113,.20)">
+        <h3><i class="badge" style="background:#2ecc71">✓</i>Botão de alternar a data (1ª coluna)</h3>
+        <p>No <strong>cabeçalho da 1ª coluna</strong> tem um botão com <strong>⇄</strong>. Ele alterna o que a coluna mostra E como o filtro de mês funciona:</p>
+        <ul class="lista">
+          <li><strong>Data consulta / Data cirurgia</strong>, a data do atendimento (quando aconteceu);</li>
+          <li><strong>Data lançamento</strong>, a data em que foi lançado (agendamento da consulta / fechamento da cirurgia).</li>
+        </ul>
+        <p style="margin-top:10px;font-size:13.5px;color:var(--muted)">O filtro de mês <strong>acompanha o botão</strong>: se está em "Data lançamento" e você filtra Julho, aparece só o que foi <em>lançado</em> em julho.</p>
+      </div>
+
+      <div class="bloco" style="background:rgba(46,204,113,.05);border:1px solid rgba(46,204,113,.20)">
+        <h3><i class="badge" style="background:#2ecc71">✓</i>Financeiro do paciente (clique na linha)</h3>
+        <p>Nas abas <strong>Consultas</strong> e <strong>Cirurgias</strong>, clique na linha do paciente (tem um <strong>▸</strong> ao lado do nome). Abre um detalhe mostrando <strong>cada pagamento</strong> (reserva e restante), com <strong>data, valor, origem (quem transferiu), forma de pagamento e tipo</strong>:</p>
+        <ul class="lista">
+          <li><strong>Data</strong> de cada pagamento (reserva e restante separados);</li>
+          <li><strong>Valor</strong> de cada um;</li>
+          <li><strong>Origem</strong>, quem transferiu;</li>
+          <li><strong>Forma</strong> de pagamento (com parcelas);</li>
+          <li><strong>Total pago</strong> no rodapé.</li>
+        </ul>
+        <p style="margin-top:10px;font-size:13.5px;color:var(--muted)">Clicar de novo recolhe. Os botões ✏️ e 🗑️ continuam funcionando sem abrir o detalhe.</p>
+      </div>
+
+      <div class="storyboard">
+        <div class="frame">
+          <span class="num-frame">1</span>
+          <div class="tela">
+            <div class="mini-label">Painel inicial</div>
+            <div class="mini-card"><span class="ico">💰</span>Entradas</div>
+            <div class="mini-card"><span class="ico">💸</span>Saídas</div>
+            <div class="mini-card destaque"><span class="ico">📊</span>Painel Central</div>
+          </div>
+          <div class="legenda">No painel, clique em <strong>Painel Central</strong>.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">2</span>
+          <div class="tela">
+            <div class="mini-row" style="margin-bottom:8px"><div class="mini-tab ativa">Cirurgias</div><div class="mini-tab">Consultas</div></div>
+            <div class="mini-label">Filtros</div>
+            <div class="mini-row"><span class="mini-pill">Em aberto</span><span class="mini-pill cinza">Quitado</span></div>
+            <div class="mini-input cheio">Buscar nome ou ID</div>
+          </div>
+          <div class="legenda">Escolha a aba (<strong>Cirurgias</strong> ou <strong>Consultas</strong>) e use os <strong>filtros</strong>.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">3</span>
+          <div class="tela">
+            <div class="mini-label">Lista</div>
+            <div class="mini-tabela">
+              <div class="mini-linha"><span>C0028 · João A.</span><span class="acoes"><span>✏️</span><span>🗑️</span></span></div>
+              <div class="mini-linha"><span>C0029 · Maria S.</span><span class="acoes"><span>✏️</span><span>🗑️</span></span></div>
+              <div class="mini-linha"><span>C0030 · Ana P.</span><span class="acoes"><span>✏️</span><span>🗑️</span></span></div>
+            </div>
+          </div>
+          <div class="legenda">Cada linha tem <strong>✏️ editar</strong> e <strong>🗑️ cancelar</strong> na coluna Ações.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">4</span>
+          <div class="tela centralizada">
+            <div class="mini-label">Modal de edição</div>
+            <div class="mini-card"><span class="ico">💰</span>Fechamento (valor, reserva)</div>
+            <div class="mini-card"><span class="ico">📅</span>Reagendar (data + Calendar)</div>
+            <div class="mini-botao">Salvar alterações</div>
+          </div>
+          <div class="legenda">Ao clicar em <strong>✏️</strong>, abre modal dividido em <strong>Fechamento</strong> e <strong>Reagendar</strong>.</div>
+        </div>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Editar cirurgia (ícone ✏️)</h3>
+        <p style="margin-bottom:10px">Abre um modal dividido em 2 partes:</p>
+        <ul class="lista">
+          <li><strong>Fechamento (financeiro):</strong> valor total, valor da reserva, status, data do fechamento;</li>
+          <li><strong>Reagendar (agenda + Calendar):</strong> data prevista da cirurgia, horário, hospital, procedimento.</li>
+        </ul>
+        <p style="margin-top:10px;font-size:13.5px;color:var(--muted)">Quando muda algo do bloco "Reagendar", o sistema atualiza a Agenda Cirúrgica<br>e <strong>move/atualiza o evento no Google Calendar</strong> automaticamente.</p>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Cancelar cirurgia (ícone 🗑️)</h3>
+        <p>Confirma a pergunta. O sistema:</p>
+        <ul class="lista">
+          <li>Marca o <strong>Fechamento</strong> como Cancelada;</li>
+          <li>Marca a <strong>Agenda Cirúrgica</strong> como Cancelada;</li>
+          <li><strong>Exclui o evento</strong> no Google Calendar.</li>
+        </ul>
+        <p style="margin-top:10px;font-size:13.5px;color:var(--muted)"><strong>NÃO mexe</strong> na reserva já paga, fica como receita (não é reembolso automático).</p>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Editar / cancelar consulta</h3>
+        <ul class="lista">
+          <li>Aba <strong>Consultas</strong> também tem ✏️ e 🗑️;</li>
+          <li>✏️: edita TODOS os campos da consulta, paciente, data, consultora, tipo, médico, local, <strong>Valor da consulta</strong> (NOVO campo separado da reserva), reserva, NF e status;</li>
+          <li>🗑️: marca a consulta como Cancelada (mesmo efeito que mudar Status pra "Cancelada" no modal).</li>
+        </ul>
+      </div>
+
+      <div class="bloco" style="background:rgba(46,204,113,.05);border:1px solid rgba(46,204,113,.20)">
+        <h3><i class="badge" style="background:#2ecc71">✓</i>Abas novas no Painel Central</h3>
+        <p>Além de Cirurgias e Consultas, agora tem 3 abas adicionais com edição e cancelamento:</p>
+        <ul class="lista">
+          <li><strong>Vendas de Produto</strong>, todas as vendas registradas, editar valor/paciente/forma de pagamento, cancelar</li>
+          <li><strong>Vendas de Protocolo</strong>, todos os protocolos vendidos, editar dados, cancelar</li>
+          <li><strong>Aplicações Mounjaro</strong>, todas as aplicações (agora em mg), editar/cancelar. Cancelar por aqui <strong>devolve os mg ao lote</strong> no Estoque Injetáveis</li>
+        </ul>
+        <p style="margin-top:10px;font-size:13.5px;color:var(--muted)">Em todas elas, o cancelamento é "soft", a linha continua na planilha marcada como Cancelada, sem ser apagada.</p>
+      </div>
+
+      <div class="bloco" style="background:rgba(46,204,113,.05);border:1px solid rgba(46,204,113,.20)">
+        <h3><i class="badge" style="background:#2ecc71">✓</i>Aba Solicitações Cirurgias</h3>
+        <p>A 6ª aba mostra <strong>todos os pedidos cirúrgicos</strong> que a consultora registrou no <strong>Painel Cirúrgico</strong> dela, com <strong>Data do pedido · Paciente · Convênio · Status</strong>. O status aparece com cor: <span class="pill verde" style="background:#2ecc71;color:#fff">Aprovado</span> <span class="pill" style="background:#f39c12;color:#fff">Autorizado parcialmente</span> <span class="pill cinza">Aguardando aprovação</span> <span class="pill cinza">Aguardando honorários</span> <span class="pill" style="background:#2563eb;color:#fff">Agendado</span> <span class="pill" style="background:#e74c3c;color:#fff">Negado</span>.</p>
+        <p style="margin-top:10px;font-size:13.5px;color:var(--muted)">Aqui é <strong>só pra acompanhar</strong> (leitura). Quem cria e muda o status é a consultora, no painel dela. Tem filtro por <strong>status</strong>, um menu suspenso <strong>Situação</strong> (Todos / Pendentes / Concluídos) e busca por <strong>paciente</strong>.</p>
+      </div>
+
+      <div class="bloco" style="background:rgba(37,99,235,.04);border:1px solid rgba(37,99,235,.18)">
+        <h3><i class="badge">i</i>Ícone 🕐 no topbar (só gestão)</h3>
+        <p>Quem é gestão (Patricia Pinhabel) vê um <strong>ícone de relógio</strong> no canto direito do topbar, ao lado do nome. Ele leva pro <strong>Resumo Financeiro</strong> (veja a próxima seção).</p>
+      </div>
+    </section>
+
+    <!-- ─── Histórico de Entradas (visível pra todas) ─── -->
+    <section id="historico-entradas">
+      <h2>Histórico de Entradas</h2>
+      <p class="sub">Lista TODAS as entradas (recebimentos) lançadas, com edição e cancelamento.<br>Acesso: ícone 🕐 no topbar da tela de Entradas (visível para <strong>todas as operadoras</strong>).</p>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Como abrir</h3>
+        <ol class="passos">
+          <li>No menu, abra <strong>Entradas</strong>;</li>
+          <li>No topbar, ao lado de "Logado:", clique no <strong>🕐</strong>;</li>
+          <li>Abre a tela com todas as entradas do mês vigente, filtre por outro período se quiser.</li>
+        </ol>
+      </div>
+
+      <div class="storyboard">
+        <div class="frame">
+          <span class="num-frame">1</span>
+          <div class="tela">
+            <div class="mini-label">Em Entradas, topo</div>
+            <div class="mini-card destaque"><span class="ico">🕐</span>Histórico de Entradas</div>
+          </div>
+          <div class="legenda">Abra pelo <strong>🕐</strong> no topo da tela de Entradas.</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">2</span>
+          <div class="tela">
+            <div class="mini-label">Lista</div>
+            <div class="mini-input">Consulta · Reserva consulta</div>
+            <div class="mini-label">Nota Fiscal</div>
+            <div class="mini-row"><span class="mini-pill verde">Emitida</span><span class="mini-pill cinza">Pendente</span></div>
+          </div>
+          <div class="legenda">Coluna <strong>Tipo</strong> combinada e <strong>Nota Fiscal</strong> editável na própria linha.</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">3</span>
+          <div class="tela">
+            <div class="mini-label">Editar ✏️</div>
+            <div class="mini-input cheio">Paciente: Maria Silva</div>
+            <div class="mini-input">Tipo: Consulta</div>
+            <div class="mini-input">Origem: quem transferiu</div>
+          </div>
+          <div class="legenda">No ✏️ dá pra corrigir paciente, tipo, origem, etc. O 🗑️ cancela (não apaga).</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">4</span>
+          <div class="tela">
+            <div class="mini-label">Filtros</div>
+            <div class="mini-input">De / Até</div>
+            <div class="mini-input">Mês fechado</div>
+            <div class="mini-input">Tipo · Paciente</div>
+          </div>
+          <div class="legenda">Filtre por período, mês fechado, tipo ou paciente.</div>
+        </div>
+      </div>
+
+      <div class="bloco" style="background:rgba(46,204,113,.05);border:1px solid rgba(46,204,113,.20)">
+        <h3><i class="badge" style="background:#2ecc71">✓</i>Nota Fiscal editável na lista</h3>
+        <p>A coluna <strong>Nota Fiscal</strong> virou um <strong>menu suspenso</strong>, o financeiro atualiza o status direto na lista, sem abrir a edição inteira. Opções: <span class="pill">Sem NF</span> <span class="pill">Pendente</span> <span class="pill">Emitida</span> <span class="pill">Enviada</span>. Muda e salva na hora, e fica registrado na Auditoria.</p>
+      </div>
+
+      <div class="bloco" style="background:rgba(46,204,113,.05);border:1px solid rgba(46,204,113,.20)">
+        <h3><i class="badge" style="background:#2ecc71">✓</i>Coluna "Tipo" combinada</h3>
+        <p>A coluna <strong>Tipo</strong> agora mostra dois níveis juntos, separados por ponto:</p>
+        <ul class="lista">
+          <li><strong>Tipo broad · Tipo de lançamento</strong>, ex: "Consulta · Reserva consulta", "Cirurgia · Valor cirurgia"</li>
+          <li>Se o lançamento não tem tipo granular, mostra só o broad (ex: "Produto")</li>
+        </ul>
+        <p style="margin-top:10px;font-size:13.5px;color:var(--muted)">Esse detalhe ajuda Patricia Pinhabel a identificar rapidamente se uma entrada de R$ 200 é de uma <em>reserva</em> de consulta ou do <em>valor</em> dela.</p>
+      </div>
+
+      <div class="bloco" style="background:rgba(46,204,113,.05);border:1px solid rgba(46,204,113,.20)">
+        <h3><i class="badge" style="background:#2ecc71">✓</i>Coluna "Nota Fiscal"</h3>
+        <p>Tem uma coluna <strong>Nota Fiscal</strong> mostrando o status da NF de cada entrada: <span class="pill verde" style="background:#2ecc71;color:#fff">Emitida / Enviada</span> em verde, <span class="pill" style="background:#f39c12;color:#fff">Pendente</span> em laranja. Ajuda a bater rápido o que ainda falta emitir.</p>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">✏️</i>Editar uma entrada</h3>
+        <p>Clique no <strong>✏️</strong> na linha. Abre modal com:</p>
+        <ul class="lista">
+          <li>Data, valor, forma de pagamento, parcelas;</li>
+          <li><strong>Paciente</strong>, selecione da lista (autocomplete) ou cadastre novo na hora;</li>
+          <li>ID de referência (C0001/CS0001/PR0001/PT0001) e tipo (Cirurgia/Consulta/Produto/Protocolo);</li>
+          <li><strong>Tipo de lançamento</strong>, o detalhe granular (Reserva consulta / Valor cirurgia / etc.);</li>
+          <li><strong>Origem (quem transferiu)</strong>, dá pra preencher ou corrigir aqui também.</li>
+        </ul>
+        <p style="margin-top:10px;font-size:13.5px;color:var(--muted)">Salvar atualiza a planilha E recalcula o Painel Central automaticamente.</p>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">🗑️</i>Cancelar uma entrada</h3>
+        <p>Clique no <strong>🗑️</strong>. Confirma a pergunta. A linha fica como <strong>Cancelada</strong> mas <strong>não é apagada</strong>. O sistema deixa de contar ela nos totais (incluindo Resumo Financeiro).</p>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Filtros disponíveis</h3>
+        <ul class="lista">
+          <li>De / Até (calendário manual);</li>
+          <li>Mês fechado (dropdown com últimos 18 meses);</li>
+          <li>Tipo (Cirurgia, Consulta, Produto, Protocolo, ou Todos);</li>
+          <li>Paciente (busca por nome).</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <!-- ADMIN (só gestão) -->
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <div class="secao-header">
+      <h1>Admin (só gestão)</h1>
+      <span class="tag">visível só pra Patricia Pinhabel</span>
+    </div>
+
+    <!-- ─── Resumo Financeiro ─── -->
+    <section id="resumo-financeiro">
+      <h2>Resumo Financeiro</h2>
+      <p class="sub">Dashboard com totais de Entradas, Saídas, Lucro e Margem do período, mais o detalhamento lado a lado.<br>Acesso: ícone 🕐 no topbar do Painel Central.</p>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Como abrir</h3>
+        <ol class="passos">
+          <li>No menu, abra <strong>Painel Central</strong>;</li>
+          <li>No topbar, ao lado de "Logado: Patricia Pinhabel", clique no <strong>🕐</strong>;</li>
+          <li>Abre a tela de Resumo Financeiro com o <strong>mês vigente</strong> já carregado.</li>
+        </ol>
+      </div>
+
+      <div class="storyboard">
+        <div class="frame">
+          <span class="num-frame">1</span>
+          <div class="tela">
+            <div class="mini-label">Em Painel Central, topo</div>
+            <div class="mini-card destaque"><span class="ico">🕐</span>Resumo Financeiro</div>
+          </div>
+          <div class="legenda">Abra pelo <strong>🕐</strong> no topo do Painel Central (só gestão).</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">2</span>
+          <div class="tela">
+            <div class="mini-label">Indicadores</div>
+            <div class="mini-input cheio">Entradas: R$ 80.000</div>
+            <div class="mini-input">Saídas: R$ 50.000</div>
+            <div class="mini-input cheio">Lucro: R$ 30.000 · 37%</div>
+          </div>
+          <div class="legenda">No topo: Entradas, Saídas, Lucro e Margem do período.</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">3</span>
+          <div class="tela">
+            <div class="mini-label">Lado a lado</div>
+            <div class="mini-input">Tabela de Entradas</div>
+            <div class="mini-input">Tabela de Saídas</div>
+          </div>
+          <div class="legenda">As duas tabelas lado a lado pra comparar entradas e saídas.</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">4</span>
+          <div class="tela">
+            <div class="mini-label">Filtros</div>
+            <div class="mini-input">De / Até · Mês fechado</div>
+            <div class="mini-input">Tipo (entradas)</div>
+            <div class="mini-input">Subcategoria (saídas)</div>
+          </div>
+          <div class="legenda">Filtre por período, e por tipo/subcategoria em cada tabela.</div>
+        </div>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>O que mostra</h3>
+        <ul class="lista">
+          <li><strong>Total de Entradas</strong> (em verde), soma de tudo no Controle de Entrada no período (cancelados não contam);</li>
+          <li><strong>Total de Saídas</strong> (em vermelho), soma de tudo no Controle de Saída no período (cancelados não contam);</li>
+          <li><strong>Lucro do período</strong> (azul, ou vermelho se negativo), Entradas menos Saídas;</li>
+          <li><strong>Margem</strong> ao lado do Lucro, o percentual do lucro sobre as Entradas (verde se positiva, vermelha se negativa);</li>
+          <li><strong>Tabela de Entradas</strong> (esquerda) e <strong>Tabela de Saídas</strong> (direita), lado a lado pra comparar.</li>
+        </ul>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Filtros</h3>
+        <ul class="lista">
+          <li><strong>De / Até</strong>, calendário manual (digita ou escolhe data);</li>
+          <li><strong>Mês fechado</strong>, dropdown pra escolher direto Janeiro/Fevereiro/Março… dos últimos 18 meses. Ao selecionar, ajusta De/Até automaticamente;</li>
+          <li><strong>Filtro de Tipo</strong> (acima da tabela de Entradas), afeta só a tabela, NÃO os KPIs do topo;</li>
+          <li><strong>Filtro de Subcategoria</strong> (acima da tabela de Saídas), idem, dinâmico conforme as saídas do período;</li>
+          <li><strong>Limpar</strong>, zera os filtros; <strong>Atualizar</strong>, recarrega os dados.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ─── Histórico de Saídas ─── -->
+    <section id="historico-saidas">
+      <h2>Histórico de Saídas</h2>
+      <p class="sub">Lista TODAS as saídas (despesas) lançadas, com edição e cancelamento.<br>Acesso: ícone 🕐 no topbar da tela de Saídas.</p>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Como abrir</h3>
+        <ol class="passos">
+          <li>No menu, abra <strong>Saídas</strong>;</li>
+          <li>No topbar, ao lado de "Logado:", clique no <strong>🕐</strong>;</li>
+          <li>Abre a tela com todas as saídas do mês vigente.</li>
+        </ol>
+      </div>
+
+      <div class="storyboard">
+        <div class="frame">
+          <span class="num-frame">1</span>
+          <div class="tela">
+            <div class="mini-label">Em Saídas, topo</div>
+            <div class="mini-card destaque"><span class="ico">🕐</span>Histórico de Saídas</div>
+          </div>
+          <div class="legenda">Abra pelo <strong>🕐</strong> no topo da tela de Saídas.</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">2</span>
+          <div class="tela">
+            <div class="mini-label">Lista</div>
+            <div class="mini-input">Aluguel Sala · R$ 3.500</div>
+            <div class="mini-input">Contador · R$ 800</div>
+          </div>
+          <div class="legenda">Todas as saídas do período, com descrição, valor e subcategoria.</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">3</span>
+          <div class="tela">
+            <div class="mini-label">Ações</div>
+            <div class="mini-row"><span class="mini-pill">✏️ Editar</span><span class="mini-pill cinza">🗑️ Cancelar</span></div>
+          </div>
+          <div class="legenda">✏️ edita; 🗑️ cancela (vira "Cancelada" e sai dos totais, sem apagar).</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">4</span>
+          <div class="tela">
+            <div class="mini-label">Filtros</div>
+            <div class="mini-input">De / Até · Mês fechado</div>
+            <div class="mini-input">Busca por descrição</div>
+          </div>
+          <div class="legenda">Filtre por período, mês fechado ou busca pela descrição.</div>
+        </div>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">✏️</i>Editar uma saída</h3>
+        <p>Clique no <strong>✏️</strong>. Modal com data, valor, descrição, subcategoria, forma de pagamento e parcelas.</p>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">🗑️</i>Cancelar uma saída</h3>
+        <p>Mesmo padrão das entradas, soft delete, linha vira <strong>Cancelada</strong> e some dos totais.</p>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Filtros disponíveis</h3>
+        <ul class="lista">
+          <li>De / Até (calendário manual);</li>
+          <li>Mês fechado (dropdown);</li>
+          <li>Busca por descrição (texto livre).</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ─── Auditoria (aba Ações) ─── -->
+    <section id="auditoria">
+      <h2>Auditoria (histórico de ações)</h2>
+      <p class="sub">Toda ação no painel (criar, editar, cancelar) fica gravada automaticamente.<br>Você consegue saber <strong>QUEM fez O QUÊ e QUANDO</strong>, com hora exata.</p>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Como abrir</h3>
+        <ol class="passos">
+          <li>No canto superior direito do painel, clique na <strong>engrenagem</strong> (Configurações);</li>
+          <li>No topo do modal, ao lado do título, clique no <strong>reloginho</strong>;</li>
+          <li>Abre a tela de <strong>Auditoria</strong> com o histórico, mais recente primeiro.</li>
+        </ol>
+      </div>
+
+      <div class="storyboard">
+        <div class="frame">
+          <span class="num-frame">1</span>
+          <div class="tela">
+            <div class="mini-label">Abrir</div>
+            <div class="mini-row"><span class="mini-pill">⚙️ Configurações</span><span class="mini-pill cinza">🕐</span></div>
+          </div>
+          <div class="legenda">Engrenagem (Configurações), depois o <strong>reloginho</strong> no topo do modal.</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">2</span>
+          <div class="tela">
+            <div class="mini-label">Cada linha</div>
+            <div class="mini-input">15/09 14:32 · Patricia</div>
+            <div class="mini-input">C0096 · Maria Silva</div>
+          </div>
+          <div class="legenda">Data/hora, quem fez, referência (ID + nome) e detalhes.</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">3</span>
+          <div class="tela">
+            <div class="mini-label">Ação</div>
+            <div class="mini-row"><span class="mini-pill verde">CRIAR</span><span class="mini-pill">EDITAR</span><span class="mini-pill cinza">CANCELAR</span></div>
+          </div>
+          <div class="legenda">A ação aparece colorida: criar, editar ou cancelar.</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">4</span>
+          <div class="tela">
+            <div class="mini-label">Filtros</div>
+            <div class="mini-input">Buscar paciente ou ID</div>
+            <div class="mini-input">Tipo · Ação · Período</div>
+          </div>
+          <div class="legenda">Busque por paciente/ID, ou filtre por tipo, ação e período.</div>
+        </div>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">i</i>O que aparece em cada linha</h3>
+        <ul class="lista">
+          <li><strong>Data / Hora</strong>, o momento exato (já no horário daqui);</li>
+          <li><strong>Operador</strong>, quem estava logado e fez a ação;</li>
+          <li><strong>Ação</strong>, CRIAR (verde), EDITAR (laranja) ou CANCELAR (vermelho);</li>
+          <li><strong>Tipo</strong>, Cirurgia, Consulta, Agendamento, Entrada, Saída, Venda Produto, Venda Protocolo, Aplicação, Pedido Cirurgia;</li>
+          <li><strong>Referência</strong>, ID + nome (ex.: "C0096 · Lilian Mara Alves Togni Bersi");</li>
+          <li><strong>Detalhes</strong>, o que mudou ou uma observação (ex.: "Agenda cancelada + evento do Calendar excluído").</li>
+        </ul>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Filtros</h3>
+        <ul class="lista">
+          <li><strong>Buscar</strong> por paciente ou ID (ex.: "Lilian" ou "C0096");</li>
+          <li>Por <strong>Tipo</strong> e por <strong>Ação</strong> (só cancelamentos, por exemplo);</li>
+          <li>Por <strong>período</strong> (De / Até).</li>
+        </ul>
+      </div>
+
+      <div class="nota">
+        <strong>Vale a partir de quando foi ligada.</strong> A Auditoria registra do momento em que foi ativada pra frente, ações <em>anteriores</em> não entram. É <strong>só pra gestão</strong> (mesma trava da Configurações) e serve <strong>só pra ler</strong> (não dá pra editar o histórico).
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <!-- AJUDA -->
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <div class="secao-header">
+      <h1>Ajuda</h1>
+      <span class="tag">Configurações + dicas</span>
+    </div>
+
+    <!-- ─── Engrenagem / Categorias ─── -->
+    <section id="engrenagem">
+      <h2>Configurações (botão da engrenagem)</h2>
+      <p class="sub">Aqui a gestão edita <strong>todas as listas (Categorias)</strong> que aparecem como menu suspenso nos formulários, sem precisar mexer no código nem pedir pra ninguém.</p>
+
+      <div class="bloco" style="background:rgba(46,204,113,.05);border:1px solid rgba(46,204,113,.20)">
+        <h3><i class="badge" style="background:#2ecc71">✓</i>Todas as Categorias editáveis</h3>
+        <p>Médicos · Hospitais · Procedimentos · Produtos · Serviços · Tipos de consulta · Tipos de atendimento · Locais · <strong>Convênios</strong> · <strong>Tipos de lançamento</strong> · <strong>Subcategorias de Saída</strong> · <strong>Formas de pagamento</strong> · <strong>Status de solicitação</strong> · Emails de Agenda · Operadoras.</p>
+        <p style="margin-top:8px;font-size:13.5px;color:var(--muted)">Em cada uma dá pra <strong>adicionar</strong> (campo de baixo + botão), <strong>renomear</strong> (ícone de lápis ✎ na linha) e <strong>excluir</strong> (×).</p>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Como usar</h3>
+        <ol class="passos">
+          <li>No canto superior direito do painel, clique no <strong>ícone de engrenagem</strong>;</li>
+          <li>Escolha a <strong>Categoria</strong> (aba) que quer editar;</li>
+          <li><strong>Adicionar:</strong> digite no campo de baixo e clique em <strong>+</strong>;</li>
+          <li><strong>Renomear:</strong> clique no <strong>lápis ✎</strong> da linha, corrija e salve (antes só dava pra apagar e recriar);</li>
+          <li><strong>Excluir:</strong> clique no <strong>×</strong> ao lado do item.</li>
+        </ol>
+      </div>
+
+      <div class="bloco auto">
+        <h3><i class="badge">i</i>Casos especiais</h3>
+        <ul class="lista">
+          <li><strong>Produtos</strong>, além do nome, dá pra editar o <strong>preço</strong> e os <strong>tamanhos</strong> (P, M, G…) de cada produto direto aqui (clique no ✎);</li>
+          <li><strong>Formas de pagamento</strong> e <strong>Status de solicitação</strong>, os itens que o sistema usa (ex.: "Crédito") ficam com um <strong>🔒 cadeado</strong>: dá pra <strong>acrescentar</strong> novos, mas não apagar/renomear os fixos (senão quebra as parcelas). O que você adicionar aparece na hora nas telas;</li>
+          <li><strong>Operadoras</strong>, cadastra, <strong>troca senha</strong> ("nova senha, deixe vazio pra manter"), muda o papel (consultora/gestão) e <strong>remove acesso</strong>.</li>
+        </ul>
+      </div>
+
+      <div class="bloco" style="background:rgba(37,99,235,.04);border:1px solid rgba(37,99,235,.18)">
+        <h3><i class="badge">🕐</i>Reloginho → Auditoria (histórico de ações)</h3>
+        <p>No topo do modal de Configurações, ao lado do título, tem um <strong>reloginho</strong>. Clique nele pra abrir a <strong>Auditoria</strong>, o histórico de <strong>tudo</strong> que foi feito no painel: <strong>quem fez, o quê e quando</strong> (com hora exata).</p>
+        <ul class="lista">
+          <li>Registra <strong>criar, editar e cancelar</strong> de cirurgias, consultas, agendamentos, entradas, saídas, vendas, aplicações e pedidos cirúrgicos;</li>
+          <li>Cada linha mostra <strong>Data/Hora · Operador · Ação · Tipo · Referência · Detalhes</strong>;</li>
+          <li>Tem <strong>busca</strong> por paciente ou ID (ex.: "Lilian" ou "C0096") e filtros por <strong>tipo</strong>, <strong>ação</strong> e <strong>período</strong>;</li>
+          <li>É <strong>só pra gestão</strong> (mesma trava da Configurações).</li>
+        </ul>
+        <p style="margin-top:10px;font-size:13.5px;color:var(--muted)">O registro vale <strong>a partir do momento em que a Auditoria foi ligada</strong>, ações antigas (anteriores) não aparecem.</p>
+      </div>
+
+      <div class="storyboard">
+        <div class="frame">
+          <span class="num-frame">1</span>
+          <div class="tela">
+            <div class="mini-topbar"><span class="logo">Painel</span><span class="engr">⚙</span></div>
+            <div class="mini-label">Atalhos</div>
+            <div class="mini-card"><span class="ico">📝</span>Agendamento</div>
+            <div class="mini-card"><span class="ico">📋</span>Agenda</div>
+          </div>
+          <div class="legenda">No canto superior direito do painel, clique no <strong>ícone da engrenagem</strong>.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">2</span>
+          <div class="tela">
+            <div class="mini-label">Abas do modal</div>
+            <div class="mini-row" style="margin-bottom:6px"><div class="mini-tab ativa">Médicos</div><div class="mini-tab">Hospitais</div></div>
+            <div class="mini-row" style="margin-bottom:6px"><div class="mini-tab">Procedim.</div><div class="mini-tab">Produtos</div></div>
+            <div class="mini-row"><div class="mini-tab">Serviços</div><div class="mini-tab">Tipos</div></div>
+          </div>
+          <div class="legenda">Escolha a <strong>aba</strong> da lista que você quer editar.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">3</span>
+          <div class="tela">
+            <div class="mini-label">Adicionar novo item</div>
+            <div class="mini-row" style="align-items:stretch"><div class="mini-input cheio" style="flex:1;margin:0">Dr. Carlos Mendes</div><div style="background:var(--success);color:#fff;padding:6px 11px;border-radius:6px;font-weight:700;font-size:13px;display:flex;align-items:center">+</div></div>
+            <div class="mini-label" style="margin-top:10px">Lista atual</div>
+            <div class="mini-linha"><span>Dr. Pinhabel</span><span class="acoes"><span>✕</span></span></div>
+            <div class="mini-linha"><span>Dra. Marina</span><span class="acoes"><span>✕</span></span></div>
+          </div>
+          <div class="legenda">Digite e clique em <strong>+</strong> para adicionar. Use o <strong>✕</strong> para remover.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">4</span>
+          <div class="tela centralizada">
+            <div class="mini-toast">Categorias atualizadas</div>
+            <div class="mini-label" style="margin-top:10px">Em até 5 min</div>
+            <div class="mini-card"><span class="ico">🔄</span>Aparece nos formulários</div>
+          </div>
+          <div class="legenda">A mudança aparece nos formulários em <strong>até 5 minutos</strong> (cache). Para ver na hora, janela anônima.</div>
+        </div>
+      </div>
+
+      <div class="nota">
+        <strong>Demora alguns minutos</strong> para a mudança aparecer nos formulários (cache).<br>Para ver na hora, abra uma janela anônima.
+      </div>
+
+      <div class="aviso">
+        <strong>Obs:</strong> se remover um item que já foi usado em registros antigos, eles continuam funcionando, mas a lista nova não vai mais oferecer ele.<br>Para adicionar de novo, basta digitar exatamente o mesmo nome.
+      </div>
+    </section>
+
+    <!-- ─── Dicas gerais ─── -->
+    <section id="dicas">
+      <h2>Boas Práticas</h2>
+      <p class="sub">Coisas que valem para todas as telas.</p>
+
+      <div class="bloco dica">
+        <h3><i class="badge">!</i>Pequenas atitudes que economizam tempo</h3>
+        <ul class="lista">
+          <li>Sempre <strong>selecione o paciente pela lista</strong> (autocomplete) em vez de só digitar.<br>Garante que vai grudar no cadastro;</li>
+          <li>Aproveite os <strong>valores pré-preenchidos</strong> (data, médico, valor do produto/consulta),<br>só mude se for realmente diferente;</li>
+          <li>Errou em cirurgia/consulta? Vai no <strong>Painel Central</strong> e edita pelo ícone ✏️. Errou em entrada/saída avulsa? Avisa a Patricia Pinhabel para corrigir;</li>
+          <li>Mudou alguma coisa em <strong>configurações</strong> (engrenagem)? A alteração aparece em até <strong>5 minutos</strong>. Para ver na hora, atualize o cachê ou abra janela anônima.</li>
+        </ul>
+      </div>
+
+      <div class="bloco dica">
+        <h3><i class="badge">!</i>Forma de pagamento: Pix Maquineta vs Pix PJ</h3>
+        <p>Em <strong>todas as telas com forma de pagamento</strong> (consulta, cirurgia, entradas, produto, protocolo, saídas), o Pix agora aparece em duas opções: <span class="pill">Pix Maquineta</span> e <span class="pill">Pix PJ</span>. Escolha certo, é isso que permite <strong>identificar pra onde o dinheiro foi</strong> nos relatórios. Recebeu em mais de uma forma? Use o <span class="pill">+ Adicionar forma de pagamento</span> e informe o valor de cada uma (a soma tem que bater com o total).</p>
+      </div>
+
+      <div class="aviso">
+        <strong>NÃO edite direto na planilha:</strong>
+        <ul class="lista" style="margin-top:8px">
+          <li>Dados financeiros: o sistema pode bagunçar saldos e relatórios;</li>
+          <li>Datas de cirurgia: o Google Calendar não vai sincronizar;</li>
+          <li>Status de cancelado: pode quebrar o cruzamento de pagamentos.</li>
+        </ul>
+        Use sempre o painel para mudanças. A planilha é só para conferência e relatório.
+      </div>
+
+      <div class="bloco dica">
+        <h3><i class="badge">?</i>Se algo der errado</h3>
+        <ul class="lista">
+          <li><strong>Toast vermelho de erro</strong> → leia a mensagem. Se for "não encontrada",<br>pode ser ID errado ou paciente sem cadastro;</li>
+          <li><strong>Nada aparece após preencher</strong> → talvez problema de conexão.<br>Recarregue (Cmd+Shift+R) e tente de novo;</li>
+          <li><strong>Botão "Registrar" não funciona</strong> → confirme que todos os campos<br>obrigatórios (com *) estão preenchidos;</li>
+          <li><strong>Persistir o erro</strong> → avise a Patricia Pinhabel com print da tela e do toast de erro.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ─── Instalar como aplicativo ─── -->
+    <section id="app">
+      <h2>Instalar como aplicativo</h2>
+      <p class="sub">Dá pra colocar o painel na tela inicial do celular e abrir como se fosse um app, com a logo da clínica e em tela cheia.</p>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>No iPhone (Safari)</h3>
+        <ol class="passos">
+          <li>Abra o painel no <strong>Safari</strong>;</li>
+          <li>Toque no botão <strong>Compartilhar</strong> (o quadradinho com a seta pra cima);</li>
+          <li>Escolha <strong>Adicionar à Tela de Início</strong>.</li>
+        </ol>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>No Android (Chrome)</h3>
+        <ol class="passos">
+          <li>Abra o painel no <strong>Chrome</strong>;</li>
+          <li>Toque no menu <strong>⋮</strong> (três pontinhos);</li>
+          <li>Escolha <strong>Instalar app</strong> (ou "Adicionar à tela inicial").</li>
+        </ol>
+      </div>
+
+      <div class="storyboard">
+        <div class="frame">
+          <span class="num-frame">1</span>
+          <div class="tela centralizada">
+            <div class="mini-input cheio">operacaopinhabel.medsalesbr.com</div>
+          </div>
+          <div class="legenda">Abra o painel no navegador do celular (Safari no iPhone, Chrome no Android).</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">2</span>
+          <div class="tela centralizada">
+            <div class="mini-row"><span class="mini-pill">iPhone: Compartilhar</span></div>
+            <div class="mini-row"><span class="mini-pill cinza">Android: ⋮</span></div>
+          </div>
+          <div class="legenda">iPhone: botão Compartilhar. Android: menu dos três pontinhos.</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">3</span>
+          <div class="tela centralizada">
+            <div class="mini-card destaque"><span class="ico">＋</span>Adicionar à Tela de Início</div>
+          </div>
+          <div class="legenda">Escolha "Adicionar à Tela de Início" (ou "Instalar app").</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">4</span>
+          <div class="tela centralizada">
+            <div class="mini-card"><span class="ico">🧠</span>Pinhabel</div>
+          </div>
+          <div class="legenda">Pronto: o ícone com a logo fica na tela inicial e abre em tela cheia.</div>
+        </div>
+      </div>
+
+      <div class="bloco auto">
+        <h3><i class="badge">i</i>Funciona nos 3 painéis</h3>
+        <p>Dá pra instalar do mesmo jeito a <strong>Operação</strong>, a <strong>Gestão</strong> e a <strong>Precificação</strong>. Todos usam a logo da clínica como ícone.</p>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <!-- PAINÉIS -->
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <div class="secao-header">
+      <h1>Painéis</h1>
+      <span class="tag">Cirúrgico + comercial</span>
+    </div>
+
+    <!-- ─── Painel Cirúrgico | Consultora ─── -->
+    <section id="painel-cirurgico">
+      <h2>Painel Cirúrgico | Consultora</h2>
+      <p class="sub">Uma tela enxuta <strong>só pra consultora</strong>, com o que ela precisa do fluxo cirúrgico: pedir a cirurgia ao convênio, agendar e acompanhar a agenda.<br>Tem o mesmo visual do painel de operação, mas só com esses 3 blocos.</p>
+
+      <div class="bloco dica">
+        <h3><i class="badge">i</i>Como a consultora acessa</h3>
+        <p>Abre pelo <strong>link com código</strong> (o mesmo código do acesso de agendamento). Ela digita o código uma vez e o acesso fica guardado por <strong>30 dias</strong> nesse navegador. Por esse código ela <strong>só</strong> alcança esses 3 blocos, não entra no resto da operação. Peça o link à gestão.</p>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Os 3 blocos</h3>
+        <ul class="lista">
+          <li><strong>Solicitar Cirurgia</strong>, registra o pedido cirúrgico e acompanha o status do convênio;</li>
+          <li><strong>Agendar Cirurgia</strong>, marca data, horário e hospital (a mesma tela de agendar cirurgia da operação, cria o evento no Google Calendar);</li>
+          <li><strong>Agenda Cirúrgica</strong>, a lista das cirurgias agendadas, onde ela muda a data quando precisa.</li>
+        </ul>
+      </div>
+
+      <div class="storyboard">
+        <div class="frame">
+          <span class="num-frame">1</span>
+          <div class="tela centralizada">
+            <div class="mini-label">Código de acesso</div>
+            <div class="mini-input cheio">••••••••</div>
+            <div class="mini-botao">Entrar</div>
+          </div>
+          <div class="legenda">Ela abre o link e digita o <strong>código</strong>. Fica salvo por 30 dias.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">2</span>
+          <div class="tela">
+            <div class="mini-label">Painel Cirúrgico</div>
+            <div class="mini-card destaque"><span class="ico">📝</span>Solicitar Cirurgia</div>
+            <div class="mini-card"><span class="ico">📅</span>Agendar Cirurgia</div>
+            <div class="mini-card"><span class="ico">📋</span>Agenda Cirúrgica</div>
+          </div>
+          <div class="legenda">O menu tem <strong>só esses 3 blocos</strong>, com o visual do painel de operação.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">3</span>
+          <div class="tela">
+            <div class="mini-label">Solicitar · Paciente *</div>
+            <div class="mini-input cheio">Maria Silva</div>
+            <div class="mini-label">Convênio</div>
+            <div class="mini-input cheio">Unimed Rio Preto</div>
+            <div class="mini-label">Status</div>
+            <div class="mini-input cheio">Aguardando aprovação</div>
+          </div>
+          <div class="legenda">Em <strong>Solicitar</strong>: paciente (busca os cadastrados), convênio e status.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">4</span>
+          <div class="tela">
+            <div class="mini-label">Agenda Cirúrgica</div>
+            <div class="mini-linha"><span>15/06 · João A.</span><span class="acoes"><span>✏️</span></span></div>
+            <div class="mini-linha"><span>18/06 · Ana P.</span><span class="acoes"><span>✏️</span></span></div>
+            <div class="mini-toast" style="margin-top:6px">Sincronizado no Painel Central</div>
+          </div>
+          <div class="legenda">Em <strong>Agenda</strong>: o <strong>✏️</strong> muda a data e já sincroniza tudo.</div>
+        </div>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Solicitar Cirurgia</h3>
+        <ol class="passos">
+          <li>Preencha a <strong>data do pedido</strong> (vem hoje);</li>
+          <li>Digite o <strong>paciente</strong>, busca os <strong>cadastrados</strong>, igual aos outros formulários;</li>
+          <li>Escolha o <strong>convênio</strong> no menu: <span class="pill">Unimed Rio Preto</span> <span class="pill">Bene</span>. Se precisar de outro, use <span class="pill">+ Cadastrar novo convênio</span>, fica salvo pros próximos pedidos;</li>
+          <li>Escolha o <strong>status</strong>: <span class="pill">Aguardando aprovação</span> <span class="pill">Aguardando honorários</span> <span class="pill">Autorizado parcialmente</span> <span class="pill">Aprovado</span> <span class="pill">Agendado</span> <span class="pill">Negado</span>;</li>
+          <li>Se precisar, escreva uma <strong>observação</strong> (algo específico do pedido);</li>
+          <li>Clique em <strong>Registrar pedido</strong>. Ele entra na lista abaixo, onde ela pode, na própria linha, <strong>mudar o status</strong>, <strong>trocar o convênio</strong> e mexer nas <strong>observações</strong> (veja o bloco abaixo) a qualquer momento;</li>
+          <li>Quando <strong>terminar de cuidar</strong> de um pedido, marque o <strong>checkbox "Concluído"</strong> na linha. Ele sai de <strong>Pendentes</strong> e vai pra <strong>Concluídos</strong>.</li>
+        </ol>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">i</i>Observações e 🕐 Histórico do paciente</h3>
+        <ul class="lista">
+          <li>As <strong>observações</strong> do pedido são livres: clique no texto (ou no <strong>✎</strong>) para editar, e use <strong>Apagar</strong> se quiser limpar;</li>
+          <li>Ao lado tem o <strong>🕐 Histórico do paciente</strong>, um registro que <strong>só soma</strong>: cada anotação guarda a <strong>data</strong> e <strong>quem escreveu</strong>, e <strong>não some</strong> quando alguém mexe nas observações. Clique no <strong>🕐</strong> e depois no <strong>+</strong> para adicionar;</li>
+          <li>Resumindo: <strong>Observações</strong> é o recado do pedido (dá pra editar e apagar); <strong>Histórico</strong> é a linha do tempo do paciente (não apaga).</li>
+        </ul>
+      </div>
+
+      <div class="bloco" style="background:rgba(37,99,235,.05);border:1px solid rgba(37,99,235,.18)">
+        <h3><i class="badge" style="background:#2563eb">i</i>Status "Agendado" e busca de paciente</h3>
+        <p>No status agora tem também <span class="pill" style="background:#2563eb;color:#fff">Agendado</span>, para quando a cirurgia já foi marcada. E, em <strong>Pedidos registrados</strong>, há uma <strong>busca por paciente</strong> para achar rápido um pedido na lista.</p>
+      </div>
+
+      <div class="bloco" style="background:rgba(46,204,113,.05);border:1px solid rgba(46,204,113,.20)">
+        <h3><i class="badge" style="background:#2ecc71">✓</i>Pendentes × Concluídos</h3>
+        <p>Em cima da lista de pedidos há os botões <span class="pill">Pendentes (n)</span> <span class="pill">Concluídos (n)</span> <span class="pill">Todos</span>, com o número de cada. Assim ela vê rápido o que ainda falta resolver e o que já finalizou. O "Concluído" é <strong>separado do status do convênio</strong>, um pedido pode estar Aprovado e ainda pendente de conclusão.</p>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Agenda Cirúrgica (editar tudo ou excluir)</h3>
+        <ol class="passos">
+          <li>A lista mostra <strong>Data cirurgia · Paciente · Procedimento</strong> de cada cirurgia agendada;</li>
+          <li>Clique no <strong>✏️</strong> da linha pra <strong>editar qualquer dado</strong> da cirurgia: <strong>paciente, data, horário, convênio, hospital, procedimento e observações</strong> (antes só dava pra mudar data/hora);</li>
+          <li>Pra <strong>excluir</strong>, clique no <strong>🗑️</strong> ao lado. A cirurgia <strong>não some</strong>: fica <strong>riscada</strong> na lista pra manter o histórico, sai do Painel Central e o evento é removido do Google Calendar;</li>
+          <li>Ao salvar/excluir, o sistema <strong>sincroniza no Painel Central</strong> e no <strong>Google Calendar</strong>, não precisa avisar a operação;</li>
+          <li>O botão <strong>Calendário</strong> abre a agenda cirúrgica completa em nova aba.</li>
+        </ol>
+      </div>
+
+      <div class="bloco auto">
+        <h3><i class="badge">i</i>Como conversa com a operação</h3>
+        <ul class="lista">
+          <li>Os <strong>pedidos</strong> que ela registra aparecem no <strong>Painel Central → aba Solicitações Cirurgias</strong> pra as meninas acompanharem;</li>
+          <li>Quando ela <strong>muda a data</strong> na Agenda Cirúrgica, o Painel Central e o Google Calendar já atualizam sozinhos;</li>
+          <li>Agendar cirurgia por aqui é a <strong>mesma tela</strong> da operação, cria o evento no Calendar e convida a equipe igual.</li>
+        </ul>
+      </div>
+
+      <div class="nota">
+        <strong>Não confunda</strong> este <strong>Painel Cirúrgico</strong> (fluxo cirúrgico da consultora, no acesso da operação) com o <strong>Painel Comercial | Consultora</strong> logo abaixo (metas e bonificação, em painelcomercial.clinicapinhabel.com.br). São coisas diferentes.
+      </div>
+    </section>
+
+    <!-- ─── Painel Comercial | Gestão ─── -->
+    <section id="painel-comercial">
+      <h2>Painel Comercial | Gestão</h2>
+      <p class="sub">Painel separado, em <strong>painelcomercial.clinicapinhabel.com.br</strong>. Acompanha as metas e a bonificação do time de vendas.</p>
+
+      <div class="bloco" style="background:rgba(37,99,235,.05);border:1px solid rgba(37,99,235,.18)">
+        <h3><i class="badge">i</i>Atalhos no topo: Precificação e Simulador</h3>
+        <ul class="lista">
+          <li>No topo do painel, ao lado de <strong>Previsibilidade</strong> e <strong>Configurar metas</strong>, tem o botão <span class="pill">Precificação</span>, que abre a <strong>Precificação</strong> em nova aba;</li>
+          <li>Dentro de <strong>Configurações</strong> (Metas · Percentuais · Preços de consulta · Vendedoras), no canto superior direito, tem um <strong>ícone de calculadora</strong> que abre o <strong>Simulador de Bonificação</strong> em nova aba.</li>
+        </ul>
+      </div>
+
+      <div class="storyboard sb-gestao">
+        <div class="frame">
+          <span class="num-frame">1</span>
+          <div class="tela">
+            <div class="g-titulo">Progresso · Cirurgias</div>
+            <div>
+              <span class="g-chip on">Mínima ✓</span>
+              <span class="g-chip">Ideal</span>
+              <span class="g-chip">Superada</span>
+            </div>
+            <div class="g-donut"><span>R$ 32k</span></div>
+            <div class="g-sub">Ticket médio</div>
+          </div>
+          <div class="legenda">Faturamento de cirurgia nos <strong>3 níveis</strong> e o <strong>ticket médio</strong> (donut) em relação à meta.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">2</span>
+          <div class="tela">
+            <div class="g-titulo">Bonificação do time</div>
+            <div><span class="g-chip on">Time</span><span class="g-chip">Luana</span></div>
+            <div class="g-valor">R$ 4.850</div>
+            <div class="g-sub">Nível: Meta Ideal</div>
+            <div class="g-linha"><span>Consultas</span><span class="v">R$ 600</span></div>
+            <div class="g-linha destaque"><span>Cirurgias</span><span class="v">R$ 3.200</span></div>
+            <div class="g-linha"><span>Produtos</span><span class="v">R$ 1.050</span></div>
+          </div>
+          <div class="legenda">A projeção do mês, com filtro <strong>Time</strong> ou por vendedora, e o detalhamento por categoria.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">3</span>
+          <div class="tela">
+            <div class="g-titulo">Vendas por categoria</div>
+            <div class="g-cat"><span class="gi">🩺</span><span class="gc">Consultas</span><span class="gv">R$ 12k</span></div>
+            <div class="g-cat"><span class="gi">⚕️</span><span class="gc">Cirurgias</span><span class="gv">R$ 96k</span></div>
+            <div class="g-cat"><span class="gi">📦</span><span class="gc">Produtos</span><span class="gv">R$ 8k</span></div>
+            <div class="g-cat"><span class="gi">💊</span><span class="gc">Protocolo</span><span class="gv">R$ 6k</span></div>
+          </div>
+          <div class="legenda">Quanto foi vendido em cada categoria no mês. A aba <strong>Por vendedora</strong> mostra o individual.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">4</span>
+          <div class="tela">
+            <div class="g-titulo">Simulador</div>
+            <div class="g-input"><span class="gl">Fat. cirurgia</span><span class="gn">120.000</span></div>
+            <div class="g-input"><span class="gl">Qtd cirurgias</span><span class="gn">4</span></div>
+            <div class="g-resultado">
+              <div class="g-valor" style="margin:0">R$ 5.200</div>
+              <div class="g-sub" style="margin:0">Bonificação prevista</div>
+            </div>
+          </div>
+          <div class="legenda">Digite valores hipotéticos e veja a <strong>bonificação</strong> e o <strong>nível</strong> que seriam atingidos.</div>
+        </div>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>O topo do painel</h3>
+        <ul class="lista">
+          <li><strong>Seletor de mês/ano:</strong> escolhe qual mês você está olhando.<br>Cada mês tem suas próprias metas e números;</li>
+          <li><strong>Atualizar (com a hora):</strong> força a leitura mais recente da planilha.<br>Sozinho, o painel já sincroniza a cada 60 segundos;</li>
+          <li><strong>Previsibilidade:</strong> abre a tela de receita prevista<br>(consultas e cirurgias já agendadas para frente);</li>
+          <li><strong>Configurar metas (engrenagem):</strong> abre a tela de configuração (explicada logo abaixo).</li>
+        </ul>
+      </div>
+
+      <div class="bloco auto">
+        <h3><i class="badge">i</i>Os blocos do painel</h3>
+        <ul class="lista">
+          <li><strong>Progresso meta | Cirurgias:</strong> mostra o faturamento de cirurgia nos 3 níveis (<span class="pill">Mínima</span> <span class="pill">Ideal</span> <span class="pill">Superada</span>) e um donut com o <strong>ticket médio</strong> de cirurgia em relação à meta atual;</li>
+          <li><strong>Bonificação do time:</strong> a projeção real do mês. Tem o filtro <span class="pill">Time</span> / por vendedora, o valor total, o nível atingido e o detalhamento por categoria (consultas, cirurgias, produtos, protocolo, bônus e metas extras);</li>
+          <li><strong>Vendas por categoria:</strong> quanto já foi vendido em cada categoria no mês: consultas, cirurgias, produtos, protocolo de emagrecimento e aplicações (quantidade e faturamento);</li>
+          <li><strong>Por vendedora:</strong> o faturamento e a bonificação individuais de cada vendedora, com o detalhamento por categoria de cada uma;</li>
+          <li><strong>Simulador:</strong> digite valores hipotéticos do mês e veja na hora quanto seria a bonificação e qual nível de meta seria atingido.</li>
+        </ul>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Outras telas</h3>
+        <ul class="lista">
+          <li><strong>Previsibilidade:</strong> receita prevista a partir de hoje,<br>com base nas consultas e cirurgias já agendadas;</li>
+          <li><strong>Tela individual da vendedora:</strong> cada vendedora tem um link próprio que<br>abre só os dados dela (faturamento, bonificação e PDI).</li>
+        </ul>
+      </div>
+
+
+      <div class="aviso">
+        <strong>Não confunda:</strong> esta engrenagem é a do <strong>Painel Comercial (gestão)</strong>: define metas e comissões.<br>É diferente da engrenagem de <strong>Configurações</strong> do painel de operação<br>(que edita as listas de médicos, hospitais, produtos, etc.).
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Configurar metas (engrenagem)</h3>
+        <ol class="passos">
+          <li><strong>Configuração do mês:</strong> escolha o mês/ano no topo.<br>Cada mês guarda a sua própria configuração;</li>
+          <li><strong>Vendedoras ativas:</strong> cadastre o nome (precisa ser igual ao da planilha), uma senha opcional e gere o link individual de cada uma (botões Copiar / Novo link / Remover);</li>
+          <li><strong>PDI por vendedora:</strong> a gestão define os pontos e as tarefas de desenvolvimento de cada vendedora;</li>
+          <li><strong>Metas de Cirurgia:</strong> os 3 níveis (Mínima, Ideal, Superada). Cada um exige um <strong>faturamento de cirurgia</strong> e um <strong>ticket médio mínimo</strong>;</li>
+          <li><strong>Percentuais de bonificação:</strong> o % de cirurgia por nível, o % de consulta, produto e protocolo, o bônus por protocolo fechado e o valor da meta extra por vendedora;</li>
+          <li><strong>Preços de consulta:</strong> o valor cobrado em cada tipo de consulta (padrão, acompanhamento, hospitalar, domiciliar, online, laudo PCD e INSS);</li>
+          <li><strong>Metas extras do mês:</strong> descreva cada meta combinada e marque quando for atingida. Cada meta atingida paga um valor fixo por vendedora;</li>
+          <li>Clique em <strong>Salvar configuração do mês</strong>.</li>
+        </ol>
+      </div>
+
+      <div class="bloco auto">
+        <h3><i class="badge">i</i>O que o sistema faz com isso</h3>
+        <ul class="lista">
+          <li>Recalcula <strong>todos os blocos</strong> do painel daquele mês com as metas e percentuais novos;</li>
+          <li>Guarda a configuração <strong>separada por mês</strong>: mudar junho não altera maio;</li>
+          <li>Gera o <strong>link individual</strong> de cada vendedora; "Novo link" invalida o antigo (use se ela perder o acesso).</li>
+        </ul>
+      </div>
+
+      <div class="nota">
+        As metas extras e os percentuais valem só para o mês selecionado.<br>Para um novo mês, configure de novo (ou ajuste o que mudou).
+      </div>
+    </section>
+
+    <!-- ─── Painel Comercial | Consultora ─── -->
+    <section id="painel-consultora">
+      <h2>Painel Comercial | Consultora</h2>
+      <p class="sub">A tela individual de cada consultora, aberta pelo link próprio dela.<br>Mostra só os números e a bonificação dela, ninguém vê os dados das colegas.</p>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Como a consultora acessa</h3>
+        <ul class="lista">
+          <li>Cada consultora tem um <strong>link próprio</strong> gerado na configuração de metas (ex: <strong>painelcomercial.clinicapinhabel.com.br/v/85VuYkCnpuzd</strong>);</li>
+          <li>Pode ter uma <strong>senha</strong> opcional. Sem senha, o link abre direto;</li>
+          <li>Mostra <strong>só os dados dela</strong>, não vê os das colegas nem o total do time.</li>
+        </ul>
+      </div>
+
+      <div class="storyboard sb-gestao">
+        <div class="frame">
+          <span class="num-frame">1</span>
+          <div class="tela centralizada">
+            <div class="g-titulo">Olá, Luana</div>
+            <div class="g-valor">R$ 5.200</div>
+            <div class="g-sub">Bonificação prevista</div>
+            <div class="g-linha"><span>Comissão atual</span><span class="v">R$ 4.100</span></div>
+          </div>
+          <div class="legenda">Saudação com o nome dela e a <strong>bonificação prevista</strong> ao atingir o próximo nível.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">2</span>
+          <div class="tela">
+            <div class="g-titulo">Sua bonificação por categoria</div>
+            <div class="g-cat"><span class="gi">🩺</span><span class="gc">Consultas</span><span class="gv">R$ 600</span></div>
+            <div class="g-cat"><span class="gi">⚕️</span><span class="gc">Cirurgias</span><span class="gv">R$ 3.200</span></div>
+            <div class="g-cat"><span class="gi">📦</span><span class="gc">Produtos</span><span class="gv">R$ 400</span></div>
+            <div class="g-cat"><span class="gi">💊</span><span class="gc">Protocolo</span><span class="gv">R$ 900</span></div>
+          </div>
+          <div class="legenda">Quanto ela ganha de bonificação em <strong>cada categoria</strong> do mês.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">3</span>
+          <div class="tela">
+            <div class="g-titulo">Simulador</div>
+            <div class="g-input"><span class="gl">Meta do time</span><span class="gn">Ideal</span></div>
+            <div class="g-input"><span class="gl">Sua cirurgia</span><span class="gn">80.000</span></div>
+            <div class="g-resultado">
+              <div class="g-valor" style="margin:0">R$ 5.200</div>
+              <div class="g-sub" style="margin:0">Bonificação prevista</div>
+            </div>
+          </div>
+          <div class="legenda">Ela escolhe a <strong>meta do time</strong> e digita seus valores para ver a bonificação.</div>
+        </div>
+
+        <div class="frame">
+          <span class="num-frame">4</span>
+          <div class="tela">
+            <div class="g-titulo">Meu PDI</div>
+            <div class="g-cat"><span class="gi">✓</span><span class="gc">5 follow-ups por dia</span></div>
+            <div class="g-cat"><span class="gi">○</span><span class="gc">Treino de objeções</span></div>
+            <div class="g-cat"><span class="gi">○</span><span class="gc">Meta de 3 cirurgias</span></div>
+          </div>
+          <div class="legenda">O <strong>PDI</strong> (plano de desenvolvimento) com os pontos e tarefas definidos pela gestão.</div>
+        </div>
+      </div>
+
+      <div class="bloco auto">
+        <h3><i class="badge">i</i>O que ela vê na tela</h3>
+        <ul class="lista">
+          <li><strong>Bonificação prevista:</strong> quanto ela ganharia se o time atingir o próximo nível de meta, e a comissão atual;</li>
+          <li><strong>Sua bonificação por categoria:</strong> consultas, cirurgias, produtos, protocolo e bônus, com o valor de cada;</li>
+          <li><strong>Simulador:</strong> ela escolhe qual meta o time bateu e digita seus valores para ver a bonificação prevista;</li>
+          <li><strong>PDI:</strong> o Plano de Desenvolvimento Individual, com os pontos e tarefas que a gestão definiu para ela.</li>
+        </ul>
+      </div>
+
+      <div class="nota">
+        A comissão de cirurgia só entra quando o time atinge uma meta.<br>Consulta, produto, protocolo e aplicação são sempre pagos.
+      </div>
+    </section>
+
+    <!-- ─── Precificação ─── -->
+    <section id="precificacao">
+      <h2>Precificação</h2>
+      <p class="sub">Painel separado, em <strong>precificacao.clinicapinhabel.com.br</strong>, com login próprio (senha). Serve para descobrir o custo real de cada serviço/produto e chegar no preço certo, com margem.</p>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Como abrir</h3>
+        <ul class="lista">
+          <li>Pelo link <strong>precificacao.clinicapinhabel.com.br</strong>, ou pelo botão <span class="pill">Precificação</span> no topo do painel de Gestão;</li>
+          <li>Digite a <strong>senha de acesso</strong> e clique em <strong>Entrar</strong>.</li>
+        </ul>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">i</i>O menu (barra da esquerda)</h3>
+        <p>São 6 áreas. A ideia é preencher de cima pra baixo: primeiro a base, depois os custos, e por fim o preço.</p>
+        <ul class="lista">
+          <li><span class="pill">Cadastros</span>: a <strong>base bruta</strong>. Cadastra os serviços (<strong>Consultas, Cirurgias, Procedimentos, Protocolos, Acompanhamentos</strong>) e a parte de farmácia/insumos (<strong>Princípios ativos, Medicamentos, Apresentações, Fórmulas compostas, Componentes, Insumos, Produtos</strong>);</li>
+          <li><span class="pill">Custos</span>: quanto custa manter a clínica. Tem <strong>Produtos e Insumos</strong>, <strong>Custos indiretos</strong>, <strong>Operacional</strong> (profissionais: cargo, custo por hora/minuto, comissão), <strong>Farmácia</strong> e <strong>Variáveis</strong> (salas produtivas, dias e horas de funcionamento, taxa de ocupação);</li>
+          <li><span class="pill">Precificação</span>: monta o <strong>preço de cada serviço/produto</strong> (Consulta, Cirurgia, Procedimento, Acompanhamento, Protocolo, Produto). Veja o bloco abaixo;</li>
+          <li><span class="pill">Simulador</span>: testa um preço de venda e vê na hora a margem e o lucro;</li>
+          <li><span class="pill">Propostas</span>: monta propostas de preço para o paciente;</li>
+          <li><span class="pill">Estoque</span>: o <strong>Estoque Injetáveis</strong>, sincronizado com o painel operacional.</li>
+        </ul>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Como precificar um item (passo a passo)</h3>
+        <ol class="passos">
+          <li>Em <strong>Cadastros</strong>, cadastre o serviço/produto que vai precificar;</li>
+          <li>Em <strong>Custos</strong>, deixe os custos atualizados (estrutura, profissionais, insumos, variáveis);</li>
+          <li>Em <strong>Precificação</strong>, escolha o <strong>tipo</strong> (Consulta, Cirurgia, etc.) e o item. O sistema mostra o <strong>Preço-base</strong>:
+            <ul class="lista" style="margin-top:6px">
+              <li><strong>Custo interno</strong>: Estrutura, Pessoas e comissão, somando o <strong>Custo de execução</strong>;</li>
+              <li><strong>Custo variável</strong> (impostos, comissão sobre a venda) no preço ideal;</li>
+              <li><strong>Preço ideal</strong> já com a <strong>margem</strong> desejada, e o <strong>Preço sugerido</strong>;</li>
+            </ul>
+          </li>
+          <li>Ajuste a <strong>Margem desejada</strong> e a <strong>Margem mínima</strong> até o preço fazer sentido;</li>
+          <li>Confira também por <strong>forma de pagamento</strong> (Débito, Crédito à vista, Antecipado ~30 dias, Mês a mês), porque a taxa muda o que sobra.</li>
+        </ol>
+      </div>
+
+      <div class="storyboard">
+        <div class="frame">
+          <span class="num-frame">1</span>
+          <div class="tela">
+            <div class="mini-label">Menu</div>
+            <div class="mini-card destaque"><span class="ico">📋</span>Cadastros</div>
+            <div class="mini-card"><span class="ico">💰</span>Custos</div>
+            <div class="mini-card"><span class="ico">🏷️</span>Precificação</div>
+          </div>
+          <div class="legenda">Comece em <strong>Cadastros</strong>: cadastre o serviço ou produto.</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">2</span>
+          <div class="tela">
+            <div class="mini-label">Custos · Operacional</div>
+            <div class="mini-input cheio">Profissional: Enfermeira</div>
+            <div class="mini-label">Custo por hora</div>
+            <div class="mini-input">R$ 60,00</div>
+            <div class="mini-label">Comissão</div>
+            <div class="mini-input">5%</div>
+          </div>
+          <div class="legenda">Em <strong>Custos</strong>, deixe estrutura, pessoas e insumos atualizados.</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">3</span>
+          <div class="tela">
+            <div class="mini-label">Preço-base</div>
+            <div class="mini-input">Custo de execução: R$ 320,00</div>
+            <div class="mini-label">Margem desejada</div>
+            <div class="mini-input cheio">40%</div>
+            <div class="mini-label">Preço sugerido</div>
+            <div class="mini-input cheio">R$ 890,00</div>
+          </div>
+          <div class="legenda">Em <strong>Precificação</strong>, o preço sai do <strong>custo + margem</strong>.</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">4</span>
+          <div class="tela">
+            <div class="mini-label">Forma de pagamento</div>
+            <div class="mini-row"><span class="mini-pill">Débito</span><span class="mini-pill cinza">Crédito</span></div>
+            <div class="mini-input">Antecipado (~30 dias)</div>
+            <div class="mini-input">Mês a mês</div>
+          </div>
+          <div class="legenda">Confira o preço por <strong>forma de pagamento</strong> (a taxa muda o que sobra).</div>
+        </div>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Propostas (orçamento por paciente)</h3>
+        <p>A área <strong>Propostas</strong> junta as precificações num orçamento para o paciente. Você adiciona os <strong>itens</strong> (as precificações que montou), pode dar um <strong>Desconto</strong>, escrever <strong>Observações</strong>, e o sistema mostra o <strong>Total</strong>. Clique em <strong>Salvar proposta</strong>: ela fica <strong>guardada por paciente</strong>, virando o registro do que foi oferecido em cada fechamento.</p>
+      </div>
+
+      <div class="bloco dica">
+        <h3><i class="badge">!</i>Bom saber</h3>
+        <p>É um painel <strong>à parte</strong>, com senha própria. Mexer aqui <strong>não afeta</strong> a operação nem a gestão, com uma exceção: o <strong>Estoque Injetáveis</strong>, que é sincronizado com o painel operacional.</p>
+      </div>
+    </section>
+
+    <!-- ─── Simulador de Bonificação ─── -->
+    <section id="simulador">
+      <h2>Simulador de Bonificação</h2>
+      <p class="sub">Painel separado, em <strong>calculodebonificacoes.clinicapinhabel.com.br</strong>. Monta a bonificação do mês do time e deixa simular quanto cada pessoa ganharia conforme os resultados. O cálculo é por <strong>pontos</strong>.</p>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Como abrir</h3>
+        <ul class="lista">
+          <li>Pelo link, ou pelo <strong>ícone de calculadora</strong> em <strong>Gestão → Configurações</strong> (canto superior direito). Abre em nova aba.</li>
+        </ul>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">i</i>Como a tela é dividida</h3>
+        <ul class="lista">
+          <li><strong>Barra da esquerda</strong>: em <strong>Metas</strong> ficam os meses (e o <span class="pill">+ Novo mês</span>); em <strong>Configurações</strong> ficam <strong>Pessoas</strong>, <strong>Responsabilidades</strong> e <strong>Níveis de desempenho</strong>;</li>
+          <li><strong>No meio</strong>: os dados do mês selecionado;</li>
+          <li>No topo tem <span class="pill">Como funciona</span> (?) com o manual completo dentro do próprio sistema, e <strong>Voltar ao painel</strong>.</li>
+        </ul>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Parte 1: o cadastro (uma vez, em Configurações)</h3>
+        <ol class="passos">
+          <li><strong>Pessoas</strong>: cadastre quem entra na bonificação (nome e cargo, ex.: Silmara, Gestora);</li>
+          <li><strong>Responsabilidades</strong>: o que cada uma responde;</li>
+          <li><strong>Níveis de desempenho</strong>: os pontos que definem o nível. O padrão é <strong>80 = meta mínima</strong> (80% do valor), <strong>100 = meta ideal</strong> (100%) e <strong>120 = meta superada</strong> (120%).</li>
+        </ol>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Parte 2: montar o mês</h3>
+        <ol class="passos">
+          <li>Clique em <span class="pill">+ Novo mês</span> e dê o nome (ex.: Setembro 2026);</li>
+          <li><strong>Fontes de receita</strong>: para cada fonte (Cirurgia, Produtos, Consultas), informe o <strong>Faturamento ideal</strong> e o <strong>% destinado à bonificação</strong>. O sistema calcula o <strong>Valor projetado</strong> de cada uma e o total (Valor de bonificação projetado). Dá pra usar <span class="pill">+ Fonte</span>;</li>
+          <li><strong>Participação de cada pessoa</strong>: para cada fonte, quanto cada pessoa participa (em %). Cada coluna precisa <strong>somar 100%</strong>;</li>
+          <li><strong>Metas por pessoa</strong>: cada pessoa tem sua <strong>meta mínima, ideal e superada</strong>. Dentro de cada uma você monta <strong>critérios</strong> com: <strong>Tipo</strong> (Percentual ou Financeiro), <strong>Meta</strong>, <strong>Direção</strong> (maior é melhor), se é <strong>Obrigatória</strong>, e os <strong>Pontos</strong> e a <strong>Pontuação máxima</strong>. Use <span class="pill">+ critério</span>, <span class="pill">+ meta de esforço</span> e <span class="pill">+ Meta extra</span>;</li>
+          <li><strong>Metas gerais</strong>: valem para todo mundo (ex.: Satisfação do paciente). Além dos campos acima, definem <strong>como pagam</strong> (ex.: % da bonificação) e <strong>de onde tiram</strong> (Faturamento geral, Cirurgia, Produtos, Consultas). Use <span class="pill">+ Meta geral</span>;</li>
+          <li><strong>Valores finais</strong>: no fim, o sistema mostra, para cada pessoa, quanto ela recebe na <strong>meta mínima, ideal e superada</strong>, separando a parte <strong>individual</strong> e a <strong>geral</strong>.</li>
+        </ol>
+      </div>
+
+      <div class="storyboard">
+        <div class="frame">
+          <span class="num-frame">1</span>
+          <div class="tela">
+            <div class="mini-label">Metas</div>
+            <div class="mini-card destaque"><span class="ico">+</span>Novo mês</div>
+            <div class="mini-input cheio">Setembro (exemplo)</div>
+          </div>
+          <div class="legenda">Clique em <strong>+ Novo mês</strong> e dê o nome.</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">2</span>
+          <div class="tela">
+            <div class="mini-label">Fonte de receita</div>
+            <div class="mini-input cheio">Cirurgia</div>
+            <div class="mini-label">Faturamento ideal</div>
+            <div class="mini-input">R$ 200.000</div>
+            <div class="mini-label">% para bonificação</div>
+            <div class="mini-input">2%</div>
+            <div class="mini-label">Projetado</div>
+            <div class="mini-input cheio">R$ 4.000</div>
+          </div>
+          <div class="legenda">Preencha as <strong>fontes</strong> (faturamento e %). O projetado sai sozinho.</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">3</span>
+          <div class="tela">
+            <div class="mini-label">Participação (exemplo)</div>
+            <div class="mini-input">Ana: 40%</div>
+            <div class="mini-input">Bia: 35%</div>
+            <div class="mini-input">Carla: 25%</div>
+            <div class="mini-input cheio">Soma: 100%</div>
+          </div>
+          <div class="legenda">Diga a <strong>participação</strong> de cada pessoa por fonte. Tem que somar 100%.</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">4</span>
+          <div class="tela">
+            <div class="mini-label">Valores finais · Ana</div>
+            <div class="mini-input">Mínima: R$ 1.680</div>
+            <div class="mini-input">Ideal: R$ 2.100</div>
+            <div class="mini-input cheio">Superada: R$ 2.520</div>
+          </div>
+          <div class="legenda">Em <strong>Valores finais</strong>, veja quanto cada pessoa ganha por nível.</div>
+        </div>
+      </div>
+
+      <div class="bloco auto">
+        <h3><i class="badge">i</i>Parte 3: como o cálculo funciona</h3>
+        <p>Cada critério vale <strong>pontos</strong>. A soma dos pontos da pessoa cai num <strong>nível</strong>: chegou em <strong>80</strong> bate a meta mínima, <strong>100</strong> a ideal, <strong>120</strong> a superada. O valor que ela recebe é o do nível correspondente (mostrado em Valores finais).</p>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Simular</h3>
+        <p>É só <strong>mudar os valores</strong> do mês (faturamento, participações, resultados dos critérios) e olhar os <strong>Valores finais</strong>: eles recalculam na hora, mostrando quanto sairia de bonificação e qual nível cada pessoa atingiria.</p>
+      </div>
+
+      <div class="bloco dica">
+        <h3><i class="badge">!</i>Backup e segurança</h3>
+        <p>O sistema guarda <strong>cópias de segurança automáticas</strong>. Para <strong>restaurar</strong> ou baixar uma cópia, abra a tela de backup pelo endereço com <strong>?backup=1</strong> no final (ex.: <strong>calculodebonificacoes.clinicapinhabel.com.br/?backup=1</strong>).</p>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <!-- CRM (KOMMO) -->
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <div class="secao-header">
+      <h1>CRM (Kommo)</h1>
+      <span class="tag">Atendimento e funil de vendas</span>
+    </div>
+
+    <!-- ─── CRM: como funciona ─── -->
+    <section id="crm">
+      <h2>Como funciona</h2>
+      <p class="sub">O CRM é onde a gente fala com o paciente (WhatsApp) e acompanha em que ponto ele está. Ele é dividido em <strong>Funil</strong> e <strong>Etapas do funil</strong>.</p>
+
+      <div class="bloco">
+        <h3><i class="badge">i</i>Funil × Etapa</h3>
+        <ul class="lista">
+          <li><strong>Funil</strong> é cada área de atendimento da clínica. Hoje são <strong>4</strong>: <span class="pill">Comercial</span> <span class="pill">Negociações</span> <span class="pill">Pós-venda</span> <span class="pill">Resgates</span>. Você troca de funil na <strong>barra da esquerda</strong>.</li>
+          <li><strong>Etapa</strong> é a jornada que o paciente percorre dentro de cada funil (as <strong>colunas</strong> do quadro). O paciente vai andando de uma etapa para a outra.</li>
+          <li>Cada card é um <strong>lead</strong> (um paciente/contato).</li>
+        </ul>
+      </div>
+
+      <div class="bloco auto">
+        <h3><i class="badge">i</i>Manual × automático (como ler o guia)</h3>
+        <p>Em cada etapa, algumas coisas o <strong>sistema faz sozinho</strong> (disparo de mensagem, mover o lead depois de um tempo) e outras são <strong>na mão da consultora</strong> (mover o card, marcar data, dar retorno). Na lista de etapas mais abaixo, marquei cada uma com <span class="tag-ma a">auto</span> (o sistema faz) ou <span class="tag-ma m">manual</span> (você faz).</p>
+      </div>
+    </section>
+
+    <!-- ─── CRM: cartão do lead ─── -->
+    <section id="crm-cartao">
+      <h2>Cartão do lead</h2>
+      <p class="sub">É a tela que abre quando você clica num paciente: a conversa no meio e as informações do lado esquerdo.</p>
+
+      <img class="print" src="img-guia/crm-cartao-lead.png" alt="Cartão do lead com as informações do lado esquerdo e a conversa">
+      <span class="print-cap">Lado esquerdo do cartão: as informações principais do atendimento.</span>
+
+      <div class="bloco">
+        <h3><i class="badge">i</i>O que tem no lado esquerdo</h3>
+        <ul class="lista">
+          <li><strong>Nome</strong> do paciente e a <strong>etapa</strong> em que ele está (dá pra clicar e mudar de etapa por aqui);</li>
+          <li><strong>Usuário responsável</strong>: o "dono" do lead, quem enxerga a conversa;</li>
+          <li><strong>Venda</strong>: o valor do orçamento;</li>
+          <li><strong>Data agendamento</strong> (data e horário da consulta), <strong>Local de atendimento</strong>, <strong>Data retorno</strong> e <strong>Data cirurgia</strong>;</li>
+          <li>Dados do contato: <strong>nome completo</strong>, telefone, e-mail, data de nascimento.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ─── CRM: chat (bate-papo, nota, tarefa) ─── -->
+    <section id="crm-chat">
+      <h2>Chat: Bate-papo, Nota, Tarefa</h2>
+      <p class="sub">Dentro da conversa você escolhe entre 3 coisas. Preste atenção em qual está selecionada antes de escrever.</p>
+
+      <img class="print" src="img-guia/crm-batepapo-nota-tarefa.png" alt="As três opções: Bate-papo, Nota e Tarefa">
+      <span class="print-cap">As três opções dentro da conversa.</span>
+
+      <div class="bloco">
+        <h3><i class="badge">i</i>O que é cada uma</h3>
+        <ul class="lista">
+          <li><span class="pill">Bate-papo</span>: fala <strong>direto com o paciente pelo WhatsApp</strong>. Para a mensagem ir pro paciente, precisa estar em <strong>"Bate-papo com [nome do paciente]"</strong> (contato selecionado);</li>
+          <li><span class="pill">Nota</span>: informação interna da conversa (resumo da ligação, acordo com o paciente, previsão de retorno). <strong>Não vai</strong> pro paciente;</li>
+          <li><span class="pill">Tarefa</span>: cria um lembrete (ligar para o paciente, data que ficou de fechar). A tarefa aparece no <strong>Calendário</strong>.</li>
+        </ul>
+      </div>
+
+      <div class="bloco dica">
+        <h3><i class="badge">!</i>Foi pro paciente ou foi interno?</h3>
+        <p>Se a mensagem enviada aparece do <strong>lado direito</strong>, foi <strong>pro paciente</strong>. Se aparece do <strong>lado esquerdo</strong> ("Enviado internamente"), foi <strong>interna</strong> (ex.: você deixou selecionado um colega ou um bot em vez do contato). Se foi interno sem querer, é só <strong>selecionar de novo o contato do paciente</strong> e reenviar.</p>
+      </div>
+      <img class="print" src="img-guia/crm-mensagem-interno-externo.png" alt="Diferença entre mensagem enviada ao paciente (direita) e interna (esquerda)">
+      <span class="print-cap">Direita = foi pro paciente. Esquerda = foi interno.</span>
+    </section>
+
+    <!-- ─── CRM: modelos e salesbot ─── -->
+    <section id="crm-modelos">
+      <h2>Modelos e Salesbot</h2>
+      <p class="sub">O ícone de <strong>raio ⚡</strong> (dentro da conversa) dá acesso aos bots e aos modelos de mensagem prontos.</p>
+
+      <img class="print" src="img-guia/crm-modelos-salesbot.png" alt="Menu do raio com Salesbot e Modelos de mensagem">
+      <span class="print-cap">O raio ⚡ abre o Salesbot e os Modelos.</span>
+
+      <div class="bloco">
+        <h3><i class="badge">i</i>A diferença</h3>
+        <ul class="lista">
+          <li><span class="pill">Salesbot</span>: aciona um <strong>robô</strong> (uma sequência pronta). <strong>Não dá</strong> pra alterar o texto antes;</li>
+          <li><span class="pill">Modelos</span>: mensagens do dia a dia (ex.: <span class="pill">/Marcar consulta</span>, <span class="pill">/Áudio valores</span>, <span class="pill">/estamos localizados</span>). Dá pra <strong>editar antes de enviar</strong>;</li>
+          <li>Se precisar de um modelo novo, é só pedir pra gestão.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ─── CRM: calendário ─── -->
+    <section id="crm-calendario">
+      <h2>Calendário e tarefas</h2>
+      <p class="sub">Toda tarefa que você cria numa conversa cai no <strong>Calendário</strong>.</p>
+
+      <img class="print" src="img-guia/crm-calendario.png" alt="Tela de Calendário com tarefas de hoje e de amanhã">
+      <span class="print-cap">As tarefas criadas aparecem no Calendário.</span>
+
+      <div class="bloco dica">
+        <h3><i class="badge">!</i>Rotina importante</h3>
+        <p>Abra o <strong>Calendário todos os dias</strong> e resolva as <strong>tarefas de hoje</strong>. É assim que nenhum retorno de paciente cai no esquecimento.</p>
+      </div>
+    </section>
+
+    <!-- ─── CRM: adicionar contato ─── -->
+    <section id="crm-contato">
+      <h2>Adicionar novo contato</h2>
+      <p class="sub">Quando o paciente ainda não está no CRM.</p>
+
+      <img class="print" src="img-guia/crm-novo-contato.png" alt="Passo a passo para adicionar um novo contato">
+      <span class="print-cap">Novo lead, dados do paciente e início da conversa no WhatsApp.</span>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Passo a passo</h3>
+        <ol class="passos">
+          <li>Clique em <span class="pill">+ Novo lead</span> (canto superior direito);</li>
+          <li>No cartão do lead (lado esquerdo), coloque o <strong>nome do paciente</strong> e o <strong>telefone</strong>. No telefone, use <strong>DDD + 9 + número</strong>;</li>
+          <li>Selecione o número e clique no <strong>ícone do WhatsApp</strong>;</li>
+          <li>Confira se aparece <strong>"Chat com (contato adicionado)"</strong> e siga com a mensagem.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ─── CRM: parar um bot ─── -->
+    <section id="crm-bot">
+      <h2>Parar um bot</h2>
+      <p class="sub">Quando um robô está no meio de uma conversa e você precisa assumir na mão.</p>
+
+      <img class="print" src="img-guia/crm-parar-bot.png" alt="Como parar um bot no meio da conversa">
+      <span class="print-cap">Cancelar, abrir Participantes/Bots e clicar no ícone vermelho.</span>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Passo a passo</h3>
+        <ol class="passos">
+          <li>Dentro da conversa, clique em <strong>Cancelar</strong>;</li>
+          <li>Vai aparecer, na lateral direita, <strong>"Participantes"</strong> e <strong>"Bots"</strong>. Clique em cima;</li>
+          <li>Aparecem os <strong>bots ativos</strong>. Clique no <strong>ícone vermelho</strong> para parar o bot.</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ─── CRM: mover lead de etapa ─── -->
+    <section id="crm-mover">
+      <h2>Mover o lead de etapa</h2>
+      <p class="sub">Conforme o paciente avança, o card precisa andar de etapa.</p>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Dois jeitos de mover</h3>
+        <ul class="lista">
+          <li><strong>No quadro</strong>: arraste o card da coluna atual para a coluna certa;</li>
+          <li><strong>Dentro do cartão do lead</strong>: clique no nome da etapa (em cima, do lado esquerdo) e escolha a nova etapa.</li>
+        </ul>
+      </div>
+
+      <div class="storyboard">
+        <div class="frame">
+          <span class="num-frame">1</span>
+          <div class="tela">
+            <div class="mini-label">Quadro (colunas = etapas)</div>
+            <div class="mini-card destaque"><span class="ico">👤</span>Maria Silva</div>
+            <div class="mini-input">Está em: Verificar</div>
+          </div>
+          <div class="legenda">Cada card é um paciente, parado numa etapa (coluna).</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">2</span>
+          <div class="tela centralizada">
+            <div class="mini-card"><span class="ico">✋</span>Arraste o card</div>
+          </div>
+          <div class="legenda">Jeito 1: arraste o card para a coluna certa.</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">3</span>
+          <div class="tela">
+            <div class="mini-label">Ou dentro do cartão</div>
+            <div class="mini-input cheio">Etapa: Verificar ▾</div>
+          </div>
+          <div class="legenda">Jeito 2: abra o cartão e clique no nome da etapa (em cima, à esquerda).</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">4</span>
+          <div class="tela">
+            <div class="mini-label">Escolha a nova etapa</div>
+            <div class="mini-input">Consulta agendada</div>
+            <div class="mini-input cheio">Confirmação de agendamento</div>
+          </div>
+          <div class="legenda">Escolha a nova etapa. O lead muda de lugar na hora.</div>
+        </div>
+      </div>
+
+      <div class="bloco dica">
+        <h3><i class="badge">!</i>Manter o funil em dia é o que faz o sistema funcionar</h3>
+        <p>Várias ações automáticas dependem da etapa em que o lead está (ex.: mover para <strong>Consulta agendada</strong> faz o sistema mandar a confirmação 24h antes). Se o card fica na etapa errada, o automático não acontece na hora certa.</p>
+      </div>
+    </section>
+
+    <!-- ─── CRM: funis e etapas ─── -->
+    <section id="crm-funis">
+      <h2>Funis e etapas</h2>
+      <p class="sub">A lista atual de cada funil, com 1 linha de significado e se é <span class="tag-ma m">manual</span> ou <span class="tag-ma a">auto</span>.</p>
+
+      <div class="funil-grid">
+
+        <div class="funil-col">
+          <h4>1. Comercial</h4>
+          <div class="fdesc">Do primeiro contato até a consulta acontecer.</div>
+          <ol>
+            <li><b>Contato inicial | Robô</b> <span class="tag-ma a">auto</span>: leads novos; o robô faz a apresentação e o 1º contato (cadência de mensagens até o retorno; sem retorno vai para venda perdida). Se o lead responde, vai para Verificar.</li>
+            <li><b>Verificar</b> <span class="tag-ma m">manual</span>: todos os leads que responderam a abordagem inicial. É aqui que a consultora vê quem deve seguir no atendimento.</li>
+            <li><b>Aguardando pagamento de sinal</b> <span class="tag-ma m">manual</span>: paciente que ficou de pagar o sinal de reserva da consulta, aguardando a confirmação.</li>
+            <li><b>Consulta agendada</b> <span class="tag-ma a">auto</span>: mover ao marcar a consulta e colocar data e horário (24h antes o sistema move para Confirmação de agendamento).</li>
+            <li><b>Confirmação de agendamento</b> <span class="tag-ma a">auto</span> <span class="tag-ma m">manual</span>: o sistema dispara a confirmação; a consultora confere e move para Agendamento confirmado.</li>
+            <li><b>Agendamento confirmado</b> <span class="tag-ma a">auto</span>: paciente confirmou (lembrete no dia da consulta).</li>
+            <li><b>Plano de saúde</b> <span class="tag-ma m">manual</span>: leads que desistiram por não atendermos plano de saúde.</li>
+            <li><b>Sem retorno, passei valor da consulta</b> <span class="tag-ma m">manual</span>: abandonaram depois de receber o valor da consulta.</li>
+            <li><b>Sem retorno, primeiro contato</b> <span class="tag-ma m">manual</span>: não responderam desde a primeira mensagem.</li>
+            <li><b>Consulta finalizada</b> <span class="tag-ma m">manual</span>: confirmar o comparecimento; segue para o funil Negociações.</li>
+            <li><b>Interno</b> <span class="tag-ma m">manual</span>: contatos internos/administrativos (empresas, convênios, fornecedores), não pacientes.</li>
+          </ol>
+        </div>
+
+        <div class="funil-col">
+          <h4>2. Negociações</h4>
+          <div class="fdesc">Consulta feita: fechar o contrato/cirurgia.</div>
+          <ol>
+            <li><b>Consulta finalizada</b> <span class="tag-ma m">manual</span>: todas as consultas realizadas; mandar mensagem para seguir com o contrato ou a negociação.</li>
+            <li><b>Negociação em aberto</b> <span class="tag-ma m">manual</span>: ainda não fechou; acompanhar até o fechamento.</li>
+            <li><b>Retorno com prazo</b> <span class="tag-ma m">manual</span>: paciente que pediu para retomar numa data; acompanhar a cadência.</li>
+            <li><b>Sem retorno</b> <span class="tag-ma m">manual</span>: já fizemos follow e abandonaram a negociação.</li>
+          </ol>
+        </div>
+
+        <div class="funil-col">
+          <h4>3. Pós-venda</h4>
+          <div class="fdesc">Depois que a cirurgia foi fechada.</div>
+          <ol>
+            <li><b>Paciente fechado</b> <span class="tag-ma m">manual</span>: fechou, mas ainda não iniciou o planejamento cirúrgico; deixar data para contato.</li>
+            <li><b>Exames pré cirúrgico</b> <span class="tag-ma m">manual</span>: já iniciou o planejamento; acompanhar as próximas datas.</li>
+            <li><b>30 dias</b> <span class="tag-ma a">auto</span>: cirurgia realizada até 30 dias; mensagens de acompanhamento.</li>
+            <li><b>3 meses</b> <span class="tag-ma a">auto</span>: cirurgia até 90 dias; acompanhamento e marcações de consultas.</li>
+            <li><b>Acompanhamento</b> <span class="tag-ma m">manual</span>: cirurgia com mais de 90 dias; tirar dúvidas.</li>
+            <li><b>Paciente não cirúrgico</b> <span class="tag-ma m">manual</span>: não houve necessidade de cirurgia; suporte se precisar.</li>
+          </ol>
+        </div>
+
+        <div class="funil-col">
+          <h4>4. Resgates</h4>
+          <div class="fdesc">Reativar pacientes antigos que não seguiram.</div>
+          <ol>
+            <li><b>Base 2025</b> <span class="tag-ma m">manual</span>: base de pacientes antigos (2025) para resgatar.</li>
+            <li><b>Mensagem enviada</b> <span class="tag-ma m">manual</span>: já disparamos a mensagem de resgate.</li>
+            <li><b>Respondido</b> <span class="tag-ma m">manual</span>: responderam ao contato de resgate.</li>
+            <li><b>Agendado</b> <span class="tag-ma a">auto</span>: conseguiu agendar. Ao mover para cá, o lead vai automático para o funil <strong>Comercial › Consulta agendada</strong>.</li>
+            <li><b>Perdido</b> <span class="tag-ma m">manual</span>: resgate sem sucesso.</li>
+          </ol>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- POPs E ROTINAS -->
+    <!-- ═══════════════════════════════════════════════════════════ -->
+    <div class="secao-header">
+      <h1>POPs e Rotinas</h1>
+      <span class="tag">Processos da clínica</span>
+    </div>
+
+    <!-- ─── POPs e Rotinas ─── -->
+    <section id="poperotinas">
+      <h2>POPs e Rotinas</h2>
+      <p class="sub">Sistema separado, em <strong>poperotinas.clinicapinhabel.com.br</strong>.<br>Reúne os processos, as rotinas e a jornada do paciente da clínica.</p>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>O que é</h3>
+        <p style="margin-bottom:10px">Um portal de consulta com tudo o que a equipe precisa seguir no dia a dia. Tem três áreas, em abas no topo:</p>
+        <ul class="lista">
+          <li><strong>Rotinas:</strong> as rotinas e tarefas recorrentes de cada função;</li>
+          <li><strong>POPs:</strong> os Procedimentos Operacionais Padrão, o passo a passo de cada processo;</li>
+          <li><strong>Jornada do paciente:</strong> as etapas que o paciente percorre, do primeiro contato ao pós.</li>
+        </ul>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Como acessar</h3>
+        <ul class="lista">
+          <li>Abra <a href="https://poperotinas.clinicapinhabel.com.br/" target="_blank" rel="noopener" style="color:var(--text);font-weight:600;text-decoration:underline">poperotinas.clinicapinhabel.com.br</a>;</li>
+          <li>Escolha a aba no topo: <span class="pill">Rotinas</span> <span class="pill">POPs</span> <span class="pill">Jornada do paciente</span>.</li>
+        </ul>
+      </div>
+
+      <div class="bloco">
+        <h3><i class="badge">→</i>Como usar no dia a dia</h3>
+        <ul class="lista">
+          <li><strong>Rotinas</strong>, quando bater dúvida do "o que eu faço agora / nessa função", abra Rotinas e siga a lista da sua área;</li>
+          <li><strong>POPs</strong>, quando for executar um processo (ex.: como agendar, como fechar caixa), abra o POP correspondente e siga o passo a passo;</li>
+          <li><strong>Jornada do paciente</strong>, pra entender onde o paciente está (do primeiro contato ao pós) e o que fazer em cada etapa;</li>
+          <li>É um <strong>portal de consulta</strong>, abra numa aba e volte sempre que precisar conferir o processo certo.</li>
+        </ul>
+      </div>
+
+      <div class="storyboard">
+        <div class="frame">
+          <span class="num-frame">1</span>
+          <div class="tela">
+            <div class="mini-label">Abas no topo</div>
+            <div class="mini-card destaque"><span class="ico">✅</span>Rotinas</div>
+            <div class="mini-card"><span class="ico">📄</span>POPs</div>
+            <div class="mini-card"><span class="ico">🧭</span>Jornada do paciente</div>
+          </div>
+          <div class="legenda">Abra o portal e escolha a aba no topo.</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">2</span>
+          <div class="tela">
+            <div class="mini-label">Rotinas</div>
+            <div class="mini-input">Rotinas da sua função</div>
+            <div class="mini-input">Tarefas recorrentes</div>
+          </div>
+          <div class="legenda">Dúvida do "o que faço agora": siga a lista da sua área.</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">3</span>
+          <div class="tela">
+            <div class="mini-label">POPs</div>
+            <div class="mini-input cheio">Como agendar</div>
+            <div class="mini-input">Passo a passo do processo</div>
+          </div>
+          <div class="legenda">Vai executar um processo: abra o POP e siga o passo a passo.</div>
+        </div>
+        <div class="frame">
+          <span class="num-frame">4</span>
+          <div class="tela">
+            <div class="mini-label">Jornada do paciente</div>
+            <div class="mini-input">Primeiro contato → ... → Pós</div>
+          </div>
+          <div class="legenda">Veja onde o paciente está e o que fazer em cada etapa.</div>
+        </div>
+      </div>
+
+      <div class="nota">
+        POPs e Rotinas é o <strong>"como fazer"</strong> da clínica; o <strong>Guia da Operação</strong> (este) é o "como usar o sistema". Os dois se completam, na dúvida do processo, POPs; na dúvida da tela, aqui.
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+// Destaca o link da seção atual no sidebar conforme rola a página
+var secoes = document.querySelectorAll('section, .login-bloco');
+var links = document.querySelectorAll('.sidebar a');
+function atualizarLink() {
+  var pos = window.scrollY + 120;
+  var atualId = '';
+  secoes.forEach(function (s) {
+    if (s.offsetTop <= pos && s.id) atualId = s.id;
+  });
+  links.forEach(function (a) {
+    a.classList.toggle('ativo', a.getAttribute('href') === '#' + atualId);
+  });
+}
+window.addEventListener('scroll', atualizarLink, { passive: true });
+atualizarLink();
+</script>
+</body>
+</html>

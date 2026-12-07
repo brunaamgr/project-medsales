@@ -2,6 +2,8 @@
 
 > **Cards:** OP01, OP02 · 24/11/2026 · Proposto (aguarda aceite da PO)
 
+> **Substituído pelo ADR 0012 (MC12, 03/12/2026).** A agenda com campos personalizáveis saiu do código; a Operação é a cópia do legado. Fica como histórico.
+
 **Contexto.** Clientes usam a agenda com campos diferentes (ver `docs/modulos/operacao.md`). Fork e `if (cliente)` são proibidos.
 
 **Decisão.** Campos conhecidos são colunas com FK; a configuração por cliente fica em `operacao_form_fields`. Campos criados pelo cliente ficam em `custom_values`, um JSON **criptografado** na linha da consulta, porque podem conter dado de saúde.

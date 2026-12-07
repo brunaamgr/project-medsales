@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#9b514c">
+<title>Resumo Financeiro · Dra. Mychelle</title>
+<link rel="stylesheet" href="shared/fonts.css?v=1">
+<link rel="stylesheet" href="shared/form-style.css?v=9">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="shared/operacao.js?v=126"></script>
+<script src="shared/searchable-select.js?v=7"></script>
+<script src="shared/date-filter.js?v=5"></script>
+<style>
+  :root, html, body { color-scheme: light !important; }
+  select, input { color-scheme: light !important; background-color: #ffffff !important; }
+
+  .container-wide{max-width:1180px;margin:0 auto;padding:40px 24px 80px}
+
+  /* ───── FILTROS DE PERÍODO ───── */
+  .filtros{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:26px}
+  .filtros .filtro{display:flex;flex-direction:column;gap:5px}
+  .filtros .filtro label{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--gold);font-weight:600}
+  .filtros .filtro input,.filtros .filtro select{padding:10px 12px;border-radius:8px;border:1px solid var(--card-border);background:#fff;color:var(--white);font-family:inherit;font-size:13px;min-width:150px;outline:none}
+  .filtros .filtro input:focus,.filtros .filtro select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(155,81,76,.12)}
+  .btn-filtro{border-radius:8px;padding:10px 16px;font-family:inherit;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;height:40px;transition:all .15s}
+  .btn-limpar{background:transparent;border:1px solid var(--card-border);color:var(--muted)}
+  .btn-limpar:hover{border-color:var(--gold);color:var(--gold)}
+  .btn-recarregar{background:var(--gold);color:#fff;border:1px solid var(--gold)}
+  .btn-recarregar:hover{opacity:.92}
+
+  /* ───── KPIs ───── */
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:28px}
+  @media(max-width:960px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:520px){.kpis{grid-template-columns:1fr}}
+  .kpi{background:#fff;border:1px solid var(--card-border);border-radius:14px;padding:18px 20px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+  .kpi .lbl{font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:var(--gold);font-weight:700;margin-bottom:8px;line-height:1.3}
+  .kpi .val{font-size:19px;font-weight:700;color:var(--white);letter-spacing:-.01em;font-variant-numeric:tabular-nums;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kpi.faturamento .val{color:#7a3f3b}
+  .kpi.entradas .val{color:var(--success)}
+  .kpi.saidas .val{color:var(--danger)}
+  .kpi.lucro .val{color:var(--info)}
+  .kpi.lucro.negativo .val{color:var(--danger)}
+  .kpi.socios{background:linear-gradient(135deg,#faf5f4,#f2e7e5);border-left:3px solid #7a3f3b}
+  .kpi.socios .lbl{color:#7a3f3b}
+  .kpi.socios .val{color:#7a3f3b}
+  .kpi.saldo{background:linear-gradient(135deg,#f4f9f5,#e0efe4);border-left:3px solid #2b7a4b}
+  .kpi.saldo .lbl{color:#2b7a4b}
+  .kpi.saldo .val{color:#2b7a4b}
+  .kpi.saldo.negativo{background:linear-gradient(135deg,#fdf3f2,#fbe2df);border-left-color:#e74c3c}
+  .kpi.saldo.negativo .lbl{color:#a53a2f}
+  .kpi.saldo.negativo .val{color:#e74c3c}
+  .kpi .margem{font-size:11px;font-weight:600;color:var(--muted);margin-left:5px;vertical-align:middle;font-variant-numeric:tabular-nums}
+  .kpi.lucro:not(.negativo) .margem{color:var(--success)}
+  .kpi.lucro.negativo .margem{color:var(--danger)}
+  .kpi .sub{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.35}
+
+  /* ───── DUAS COLUNAS (Entradas / Saídas) ───── */
+  .colunas{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:960px){.colunas{grid-template-columns:1fr}}
+  .coluna{background:#fff;border:1px solid var(--card-border);border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+  .coluna-header{padding:14px 18px;background:var(--card-bg);border-bottom:1px solid var(--card-border);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .coluna-header h3{font-family:var(--serif);font-size:19px;font-weight:600;color:var(--gold);letter-spacing:.005em}
+  .coluna-header .contador{font-size:12px;color:var(--muted)}
+  .coluna-filtro{display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:1px solid var(--card-border);background:#fafafa}
+  .coluna-filtro input{flex:1;padding:8px 11px;border-radius:6px;border:1px solid var(--card-border);background:#fff;color:var(--white);font-family:inherit;font-size:13px;outline:none;min-width:0}
+  .coluna-filtro input:focus{border-color:var(--gold)}
+  .coluna-filtro .soma-filtro{font-size:13px;color:var(--gold);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .regime-tabs{display:inline-flex;background:#f0ede9;border-radius:8px;padding:2px;gap:2px}
+  .regime-tab{background:transparent;border:0;padding:6px 12px;font-size:12px;color:var(--muted);font-family:inherit;cursor:pointer;border-radius:6px;font-weight:500;transition:all .15s;white-space:nowrap}
+  .regime-tab.active{background:#fff;color:var(--gold);box-shadow:0 1px 3px rgba(0,0,0,.06);font-weight:600}
+  .regime-tab:hover:not(.active){color:var(--white)}
+  .regime-hint{font-size:11px;color:var(--muted);padding:8px 18px 0;font-style:italic}
+  .tabela-scroll{max-height:520px;overflow-y:auto}
+  .tabela-scroll table{width:100%;border-collapse:collapse;font-size:13px}
+  .tabela-scroll th{background:#faf8f7;padding:10px 12px;text-align:left;font-weight:600;color:var(--gold);font-size:11px;text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid var(--card-border);position:sticky;top:0;z-index:1}
+  .tabela-scroll td{padding:10px 12px;border-bottom:1px solid #f0ede9;color:var(--text)}
+  .tabela-scroll tr:hover td{background:var(--card-bg)}
+  .col-data{white-space:nowrap;color:var(--muted);font-size:12px}
+  .col-parc{white-space:nowrap;text-align:center;font-size:12px;color:var(--muted);font-weight:500}
+  .col-valor{text-align:right;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--white)}
+  .th-valor{text-align:right}
+  .empty-state{text-align:center;padding:32px 18px;color:var(--muted);font-style:italic}
+
+  @media(max-width:640px){
+    .container-wide{padding:24px 16px 60px}
+  }
+</style>
+<link rel="stylesheet" href="shared/date-picker.css?v=1">
+<script src="shared/date-picker.js?v=3"></script>
+</head>
+<body>
+
+<header class="topbar">
+  <a href="index.html" class="topbar-back">← Voltar</a>
+  <div class="topbar-title">
+    <strong>Resumo Financeiro</strong>
+    <small>Entradas vs Saídas, lucro do período</small>
+  </div>
+  <div class="topbar-op">Logada: <strong id="opNome">·</strong></div>
+</header>
+
+<div class="container-wide">
+  <div class="acesso-bloqueado" id="acessoBloqueado" style="display:none">
+    <h2>Acesso restrito</h2>
+    <p>Você precisa entrar pelo <a href="index.html">painel principal</a> primeiro.</p>
+  </div>
+
+  <div id="conteudo">
+    <div class="filtros">
+      <div id="filtroData"></div>
+    </div>
+
+    <!-- KPIs, sempre refletem o PERÍODO (De/Até), não as buscas locais -->
+    <div class="kpis">
+      <div class="kpi faturamento">
+        <div class="lbl">Faturamento</div>
+        <div class="val" id="kpiFaturamento">R$ 0,00</div>
+        <div class="sub" id="kpiFaturamentoSub">Total vendido no período</div>
+      </div>
+      <div class="kpi entradas">
+        <div class="lbl">Total de Entradas</div>
+        <div class="val" id="kpiEntradas">R$ 0,00</div>
+        <div class="sub" id="kpiEntradasSub">Dinheiro que entrou (caixa)</div>
+      </div>
+      <div class="kpi saidas">
+        <div class="lbl">Total de Saídas</div>
+        <div class="val" id="kpiSaidas">R$ 0,00</div>
+        <div class="sub" id="kpiSaidasSub">, saídas</div>
+      </div>
+      <div class="kpi lucro" id="kpiLucroBox">
+        <div class="lbl">Lucro do período</div>
+        <div class="val"><span id="kpiLucro">R$ 0,00</span><span class="margem" id="kpiMargem"></span></div>
+        <div class="sub" id="kpiLucroSub">Faturamento − Saídas</div>
+      </div>
+      <div class="kpi socios" id="kpiSociosBox">
+        <div class="lbl">A receber</div>
+        <div class="val"><span id="kpiSocios">R$ 0,00</span><span class="margem" id="kpiSociosPct"></span></div>
+        <div class="sub" id="kpiSociosSub">Parcelas do cartão ainda não caíram</div>
+      </div>
+      <div class="kpi saldo" id="kpiSaldoBox">
+        <div class="lbl">Saldo no caixa</div>
+        <div class="val" id="kpiSaldo">R$ 0,00</div>
+        <div class="sub" id="kpiSaldoSub">Acumulado até hoje</div>
+      </div>
+    </div>
+
+    <!-- Detalhamento lado a lado -->
+    <div class="colunas">
+      <div class="coluna">
+        <div class="coluna-header">
+          <h3>Entradas</h3>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <div class="regime-tabs" role="tablist" aria-label="Visão das entradas">
+              <button type="button" class="regime-tab active" data-visao-e="faturamento" role="tab" aria-selected="true">Faturamento</button>
+              <button type="button" class="regime-tab" data-visao-e="caixa" role="tab" aria-selected="false">Fluxo de caixa</button>
+            </div>
+            <div class="contador" id="contEntradas">0</div>
+          </div>
+        </div>
+        <div class="regime-hint" id="regimeHintE">Vendas realizadas no período, o que foi fechado/faturado (regime de competência).</div>
+        <div class="coluna-filtro">
+          <input type="text" id="buscaEntradas" placeholder="Buscar por paciente...">
+          <div class="soma-filtro" id="somaEntradas">R$ 0,00</div>
+        </div>
+        <div class="tabela-scroll">
+          <table id="tblEntradas">
+            <thead id="thEntradas">
+              <tr>
+                <th class="col-data">Data</th>
+                <th>Paciente</th>
+                <th>Origem</th>
+                <th class="th-valor">Valor</th>
+              </tr>
+            </thead>
+            <tbody id="tbEntradas"><tr><td colspan="4" class="empty-state">Selecione o período...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="coluna">
+        <div class="coluna-header">
+          <h3>Saídas</h3>
+          <div class="contador" id="contSaidas">0</div>
+        </div>
+        <div class="coluna-filtro">
+          <input type="text" id="buscaSaidas" placeholder="Buscar por descrição ou subcategoria...">
+          <div class="soma-filtro" id="somaSaidas">R$ 0,00</div>
+        </div>
+        <div class="tabela-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th class="col-data">Data</th>
+                <th>Descrição</th>
+                <th>Subcategoria</th>
+                <th class="th-valor">Valor</th>
+              </tr>
+            </thead>
+            <tbody id="tbSaidas"><tr><td colspan="4" class="empty-state">Selecione o período...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════════════
+// GATE, conta única da clínica. Basta ter operadora escolhida na sessão.
+// (Diferente do painel do Rodrigo, NÃO restringimos por nome de operador:
+//  qualquer sessão logada vê o Resumo Financeiro.)
+// ═══════════════════════════════════════════════════════════════════════════
+var op = Op.getOperadorAtual();
+if (!op.hash || !op.nome) {
+  document.getElementById('acessoBloqueado').style.display = 'block';
+  document.getElementById('conteudo').style.display = 'none';
+} else {
+  document.getElementById('opNome').textContent = op.nome;
+  Op.gateAcesso('resumo_financeiro');
+}
+
+// ─── Trava por senha, só quem tem a senha da Dra. entra ─────────────────
+(function gateSenhaResumo() {
+  var SENHA_RESUMO = '<removido>';
+  var CHAVE = 'op_resumo_ok';
+  var elConteudo = document.getElementById('conteudo');
+  if (sessionStorage.getItem(CHAVE) === '1') return;
+
+  // Esconde o conteúdo até validar a senha (senão os dados aparecem por trás)
+  if (elConteudo) elConteudo.style.visibility = 'hidden';
+
+  var over = document.createElement('div');
+  over.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px';
+  var card = document.createElement('div');
+  card.style.cssText = 'background:#fff;padding:36px 32px;border-radius:14px;max-width:400px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3)';
+
+  var tit = document.createElement('div');
+  tit.style.cssText = 'font-family:var(--serif);font-size:22px;color:var(--gold);font-weight:600;margin-bottom:6px';
+  tit.textContent = 'Resumo Financeiro';
+  card.appendChild(tit);
+
+  var sub = document.createElement('div');
+  sub.style.cssText = 'font-size:12px;color:var(--muted);letter-spacing:.06em;margin-bottom:22px';
+  sub.textContent = 'Área restrita, digite a senha pra continuar';
+  card.appendChild(sub);
+
+  var inp = document.createElement('input');
+  inp.type = 'password'; inp.placeholder = 'Senha'; inp.autocomplete = 'off';
+  inp.style.cssText = 'width:100%;padding:14px 16px;border:1px solid var(--card-border);border-radius:10px;font-family:inherit;font-size:15px;outline:none;box-sizing:border-box';
+  card.appendChild(inp);
+
+  var erro = document.createElement('div');
+  erro.style.cssText = 'color:var(--danger);font-size:12px;margin:8px 0 -4px;display:none';
+  erro.textContent = 'Senha incorreta';
+  card.appendChild(erro);
+
+  var acoes = document.createElement('div');
+  acoes.style.cssText = 'display:flex;gap:10px;margin-top:20px';
+  var btnCancel = document.createElement('button');
+  btnCancel.type = 'button';
+  btnCancel.style.cssText = 'flex:1;padding:12px;background:transparent;border:1px solid var(--card-border);border-radius:10px;color:var(--text);font-family:inherit;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;cursor:pointer';
+  btnCancel.textContent = 'Cancelar';
+  var btnOk = document.createElement('button');
+  btnOk.type = 'button';
+  btnOk.style.cssText = 'flex:1;padding:12px;background:linear-gradient(135deg,var(--gold-dark),var(--gold),var(--gold-light));color:#fff;border:0;border-radius:10px;font-family:inherit;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;cursor:pointer';
+  btnOk.textContent = 'Entrar';
+  acoes.appendChild(btnCancel); acoes.appendChild(btnOk);
+  card.appendChild(acoes);
+
+  over.appendChild(card);
+  document.body.appendChild(over);
+  setTimeout(function(){ inp.focus(); }, 50);
+
+  function tentar() {
+    if (inp.value === SENHA_RESUMO) {
+      sessionStorage.setItem(CHAVE, '1');
+      over.remove();
+      if (elConteudo) elConteudo.style.visibility = '';
+    } else {
+      erro.style.display = 'block';
+      inp.value = ''; inp.focus();
+    }
+  }
+  btnOk.addEventListener('click', tentar);
+  btnCancel.addEventListener('click', function(){ location.href = 'index.html'; });
+  inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); tentar(); } });
+})();
+
+// ───── Filtro de período com presets (Todos/Hoje/Ontem/Este mês/...) ─────
+// Estado inicial: este mês (dia 1 até último dia). O widget dispara onChange
+// sempre que o preset ou o range custom mudar.
+var _hj = new Date();
+var _pDe = new Date(_hj.getFullYear(), _hj.getMonth(), 1);
+var _pAte = new Date(_hj.getFullYear(), _hj.getMonth() + 1, 0);
+function _iso(d) { return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+var filtroPeriodo = { preset: 'este_mes', de: _iso(_pDe), ate: _iso(_pAte) };
+
+Op.dateFilter.setup({
+  container: document.getElementById('filtroData'),
+  label: 'Período',
+  defaultPreset: 'este_mes',
+  presets: [{ id: 'todos', label: 'Todas' }, 'este_mes', 'mes_passado', 'custom'],
+  onChange: function (f) { filtroPeriodo = f; aplicarPeriodo(); },
+});
+
+// (Botão Recarregar removido, pra atualizar, dar F5 na página.)
+
+// ───── Helpers de tabela ─────
+function setTbodyMsg(tbody, msg) {
+  while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+  var tr = document.createElement('tr');
+  var td = document.createElement('td');
+  // colspan dinâmico: pega o número de colunas do thead da própria tabela
+  var thead = tbody.parentNode && tbody.parentNode.querySelector('thead tr');
+  td.colSpan = thead ? thead.children.length : 5;
+  td.className = 'empty-state'; td.textContent = msg;
+  tr.appendChild(td); tbody.appendChild(tr);
+}
+
+// Cache módulo-nível: carregamos TUDO (limit 2000) UMA vez e filtramos client-side.
+// Os métodos listarRecebimentos / listarDespesas NÃO aceitam dataInicio/dataFim,
+// então o filtro De/Até e as buscas rodam em JS, sem nova chamada à API.
+var ENTRADAS_CACHE = [];
+var SAIDAS_CACHE = [];
+// Categorias não-operacionais lidas do banco (fix #10). Fallback hardcoded
+// enquanto o fetch não retorna, e caso a coluna nao_operacional falhe.
+var _catNaoOp = null;
+// Vendas reais (fechamentos + consultas + vendas de produto), usadas
+// SÓ pro cálculo do Faturamento. Data = data da venda; valor = total do
+// serviço/produto. NÃO usa `operacao_entradas` que é regime de caixa.
+var VENDAS_CACHE = [];
+
+// Data de uma linha (ISO 'YYYY-MM-DD...'). Comparação por string ISO.
+function dataISO(it){ return String(it.data || '').substring(0, 10); }
+function dentroDoPeriodo(it, de, ate) {
+  var d = dataISO(it);
+  if (!d) return false;            // sem data não entra no período
+  if (de && d < de) return false;  // ISO 'YYYY-MM-DD' compara direto como string
+  if (ate && d > ate) return false;
+  return true;
+}
+
+async function carregar() {
+  var tbE = document.getElementById('tbEntradas');
+  var tbS = document.getElementById('tbSaidas');
+  setTbodyMsg(tbE, 'Carregando...');
+  setTbodyMsg(tbS, 'Carregando...');
+
+  try {
+    // Entradas + saídas + vendas em PARALELO. Vendas = 4 tabelas de fechamento
+    // + consultas com valor + vendas de produto (usadas SÓ pro Faturamento ,
+    // regime de competência: soma o total da venda pela data em que foi feita,
+    // sem se importar com quando/se será pago).
+    var res = await Promise.all([
+      Op.callApi('listarRecebimentos', { limit: 2000 }),
+      Op.callApi('listarDespesas',     { limit: 2000 }),
+      Op.callApi('listarFechamentos',  { categoria: 'Acompanhamento' }).catch(function () { return {}; }),
+      Op.callApi('listarFechamentos',  { categoria: 'Protocolo' }).catch(function () { return {}; }),
+      Op.callApi('listarFechamentos',  { categoria: 'Cirurgia' }).catch(function () { return {}; }),
+      Op.callApi('listarFechamentos',  { categoria: 'Procedimento' }).catch(function () { return {}; }),
+      Op.callApi('listarAgendamentos', { limit: 2000 }).catch(function () { return {}; }),
+      Op.callApi('listarVendaProdutos',{ limit: 2000 }).catch(function () { return {}; }),
+      Op.getCategoriasNaoOperacionais().catch(function () { return null; }),
+      Op.getConfig().catch(function () { return null; }),
+    ]);
+    if (res[8]) _catNaoOp = res[8];
+    ENTRADAS_CACHE = (res[0] && res[0].recebimentos) || [];
+    SAIDAS_CACHE   = (res[1] && res[1].despesas) || [];
+    // Filtra categorias que a operadora logada não pode ver (ex.: Amanda não
+    // vê "Sócios e distribuição de lucros"). Aplica DEPOIS do fetch pra ficar
+    // transparente pro resto, KPIs, saldo, listas. Se o filtro esconde
+    // "Sócios e distribuição de lucros", também esconde o CARD "Retiradas".
+    try {
+      var ocultas = await Op.categoriasOcultasDaLogada();
+      if (ocultas && ocultas.length) {
+        SAIDAS_CACHE = SAIDAS_CACHE.filter(function (it) { return ocultas.indexOf(it.categoria || '') < 0; });
+        if (ocultas.indexOf('Sócios e distribuição de lucros') >= 0) {
+          var boxSocios = document.getElementById('kpiSociosBox');
+          if (boxSocios) boxSocios.style.display = 'none';
+        }
+      }
+    } catch (e) { /* fail-open: mostra tudo se der erro */ }
+
+    VENDAS_CACHE = [];
+    // Fechamentos (4 categorias), valor total do serviço, data = data_fechamento
+    // Exclui "Reembolsado" e "Perdido" do faturamento, dinheiro devolvido
+    // ou venda que nunca aconteceu não conta como vendido. "Cancelado" SEM
+    // reembolso continua no faturamento (paciente pagou e não recebeu de volta).
+    var rotuloFech = { 2: 'Acompanhamento', 3: 'Protocolo', 4: 'Cirurgia', 5: 'Procedimento' };
+    [2, 3, 4, 5].forEach(function (idx) {
+      var r = res[idx];
+      ((r && r.fechamentos) || []).forEach(function (f) {
+        var st = String(f.status || '').toLowerCase();
+        if (/reembol|perdido/.test(st)) return;
+        VENDAS_CACHE.push({
+          data: f.dataFechamento || '',
+          valor: Number(f.valor) || 0,
+          tipo: 'fechamento',
+          origem: rotuloFech[idx],
+          nome: f.paciente || f.nome || '',
+          codigo: f.codigo || '',
+        });
+      });
+    });
+    // Consultas com valor > 0 (não canceladas/faltou/remarcadas), valor total.
+    // Vem de listarAgendamentos (o antigo listarConsultas nunca existiu, bug
+    // silencioso engolia todas as consultas do Faturamento até o fix).
+    ((res[6] && res[6].agendamentos) || []).forEach(function (c) {
+      var st = String(c.status || '').toLowerCase();
+      if (/cancel|faltou|remarc/.test(st)) return;
+      var v = Number(c.valorConsulta) || 0;
+      if (v <= 0) return;
+      VENDAS_CACHE.push({
+        data: c.data || c.dataConsulta || '',
+        valor: v,
+        tipo: 'consulta',
+        origem: 'Consulta',
+        nome: c.nome || '',
+        codigo: c.idConsulta || c.codigo || '',
+      });
+    });
+    // Vendas de produto (VP####), valor total, data = data_venda.
+    // Backend retorna `p.data` (mapeado de data_venda). Antes lia `p.dataVenda`
+    // que não existia, TODA VP saía do Faturamento silenciosamente.
+    ((res[7] && res[7].produtos) || []).forEach(function (p) {
+      var st = String(p.status || '').toLowerCase();
+      if (/cancel/.test(st)) return;
+      var v = Number(p.valor) || 0;
+      if (v <= 0) return;
+      VENDAS_CACHE.push({
+        data: p.data || p.dataVenda || '',
+        valor: v,
+        tipo: 'produto',
+        origem: 'Produto',
+        nome: p.nome || p.paciente || '',
+        codigo: p.codigo || '',
+      });
+    });
+
+    aplicarPeriodo();
+  } catch (e) {
+    Op.toast('Erro ao carregar: ' + e.message, 'erro');
+    setTbodyMsg(tbE, 'Erro ao carregar.');
+    setTbodyMsg(tbS, 'Erro ao carregar.');
+  }
+}
+
+// Adiciona N meses a uma data ISO (YYYY-MM-DD), retornando outra data ISO.
+// Ex.: _addMeses('2026-01-31', 1) = '2026-02-28' (não estoura).
+function _addMeses(iso, n) {
+  if (!iso) return '';
+  var p = String(iso).substring(0, 10).split('-');
+  var y = Number(p[0]), m = Number(p[1]) - 1 + n, d = Number(p[2]);
+  var novoMes = new Date(y, m, 1);
+  var ultimoDia = new Date(novoMes.getFullYear(), novoMes.getMonth() + 1, 0).getDate();
+  var dia = Math.min(d, ultimoDia);
+  var yy = novoMes.getFullYear(), mm = novoMes.getMonth() + 1;
+  return yy + '-' + String(mm).padStart(2, '0') + '-' + String(dia).padStart(2, '0');
+}
+
+// Explode uma entrada em parcelas virtuais {data, valor}.
+// Regra Sicredi (sem antecipação): cartão de crédito recebe 30 dias depois
+// da venda, parcela a parcela. 15/jan 3x → 15/fev, 15/mar, 15/abr. Pix,
+// boleto, dinheiro e cartão de débito caem no dia da venda (à vista).
+// Antes a lógica somava tudo no mês da venda (antecipação total pela Cielo),
+// mas na Mychelle a Sicredi NÃO antecipa, cada parcela cai no seu mês.
+function _expandirParcelas(entrada) {
+  var parc = Math.max(1, Number(entrada.parcelas) || 1);
+  var total = Number(entrada.valor) || 0;
+  var dataBase = entrada.data;
+  if (!dataBase) {
+    var hj = new Date();
+    dataBase = hj.getFullYear() + '-' + String(hj.getMonth()+1).padStart(2,'0') + '-' + String(hj.getDate()).padStart(2,'0');
+  }
+  var forma = String(entrada.formaPagamento || '').toLowerCase();
+  var ehCartaoCredito = /crédito|credito/.test(forma) && !/débito|debito/.test(forma);
+  if (!ehCartaoCredito) {
+    return [{ data: dataBase, valor: total, parcelaAtual: 1, parcelas: 1 }];
+  }
+  // Cartão de crédito: cada parcela cai dataVenda + K meses (K = 1..parc).
+  // Parcela 1 em +1 mês, parcela 2 em +2 meses, ... parcela N em +N meses.
+  var valorParcela = total / parc;
+  var out = [];
+  for (var k = 1; k <= parc; k++) {
+    out.push({
+      data: _addMeses(dataBase, k),
+      valor: valorParcela,
+      parcelaAtual: k,
+      parcelas: parc,
+    });
+  }
+  return out;
+}
+
+// Explode uma SAÍDA em parcelas, regra do dia de corte do cartão:
+//   • Não-cartão (Pix, Boleto, Dinheiro) → sempre cai na data de pagamento.
+//   • Cartão de crédito (1x ou N x):
+//       - compra até o dia de corte → parcela 1 no mês da compra
+//       - compra depois do dia de corte → parcela 1 no mês seguinte
+//     Demais parcelas seguem em sequência (mês a mês). O `parcela1EsteMes`
+//     legado ainda vale como override manual: se a operadora marcou "sim",
+//     força offset=0 mesmo se a compra foi depois do dia de corte.
+function _expandirParcelasSaida(saida) {
+  var parc = Math.max(1, Number(saida.parcelas) || 1);
+  var total = Number(saida.valor) || 0;
+  var forma = String(saida.formaPagamento || '');
+  var ehCartao = /credito|crédito/i.test(forma);
+  if (!ehCartao) {
+    if (parc <= 1) return [{ data: saida.data, valor: total }];
+    var v = total / parc;
+    var arr = [];
+    for (var i = 0; i < parc; i++) arr.push({ data: _addMeses(saida.data, i), valor: v });
+    return arr;
+  }
+  // Cartão de crédito
+  var cfg = (window.Op && Op.getConfigSync && Op.getConfigSync()) || {};
+  var diaCorte = Number(cfg.dia_corte_cartao) || 8;
+  var diaCompra = Number(String(saida.data || '').substring(8, 10)) || 1;
+  var passouCorte = diaCompra > diaCorte;
+  var offset = (saida.parcela1EsteMes === true) ? 0 : (passouCorte ? 1 : 0);
+  var valorParcela = total / parc;
+  var out = [];
+  for (var k = 0; k < parc; k++) {
+    out.push({ data: _addMeses(saida.data, k + offset), valor: valorParcela });
+  }
+  return out;
+}
+
+// Expande cada despesa mãe nas parcelas que caem no período informado.
+// Cada parcela vira 1 linha com valor da parcela (não o total da compra),
+// herdando dados da mãe (descrição, categoria, forma). Usado pela lista de
+// saídas e por buscas locais pra manter soma = KPI "Total de Saídas".
+function _parcelasSaidaPeriodo(de, ate) {
+  var out = [];
+  SAIDAS_CACHE.forEach(function (m) {
+    _expandirParcelasSaida(m).forEach(function (p) {
+      if (!dentroDoPeriodo({ data: p.data }, de, ate)) return;
+      out.push({
+        __mae: m,
+        data: p.data,
+        valor: p.valor,
+        descricao: m.descricao,
+        observacao: m.observacao,
+        categoria: m.categoria,
+        subcategoria: m.subcategoria,
+        formaPagamento: m.formaPagamento,
+        parcelas: Number(m.parcelas) || 1,
+        valorTotal: Number(m.valor) || 0,
+      });
+    });
+  });
+  return out;
+}
+
+// Recalcula KPIs pelo PERÍODO e re-renderiza as duas listas (com buscas locais).
+function aplicarPeriodo() {
+  var de  = filtroPeriodo.de  || '';
+  var ate = filtroPeriodo.ate || '';
+
+  // "Alguma parcela cai no período", usado pra decidir se a linha entra na
+  // LISTA. Antes a lista filtrava pela data BRUTA do lançamento; venda em 15/jun
+  // parcelada em 10x sumia da lista de julho (data bruta era junho), mesmo com
+  // o KPI "Total de Entradas" contando R$100 daquela parcela em julho. Agora
+  // KPI e lista batem: qualquer lançamento com pelo menos 1 parcela no período
+  // aparece na lista.
+  function _algumaParcelaEntradaCai(it, de, ate) {
+    return _expandirParcelas(it).some(function (p) { return dentroDoPeriodo({ data: p.data }, de, ate); });
+  }
+  function _algumaParcelaSaidaCai(it, de, ate) {
+    return _expandirParcelasSaida(it).some(function (p) { return dentroDoPeriodo({ data: p.data }, de, ate); });
+  }
+  var entradasPeriodo = ENTRADAS_CACHE.filter(function (it) { return _algumaParcelaEntradaCai(it, de, ate); });
+  var parcelasSaidasPeriodo = _parcelasSaidaPeriodo(de, ate);
+
+  // Retiradas de sócios (categorias "não operacionais") ficam FORA do Total
+  // de Saídas, não são despesa da clínica, são distribuição do resultado.
+  var naoOp = _catNaoOp || (Op.CATEGORIAS_NAO_OPERACIONAIS || []);
+  function _ehNaoOp(it) { return naoOp.indexOf(it.categoria || '') >= 0; }
+  var saidasOp     = parcelasSaidasPeriodo.filter(function (it) { return !_ehNaoOp(it); });
+  var saidasSocios = parcelasSaidasPeriodo.filter(_ehNaoOp);
+
+  // Faturamento (regime de competência) = tudo que foi VENDIDO no período,
+  // valor total do serviço/produto, independente de quando será pago. Usa
+  // VENDAS_CACHE (fechamentos + consultas + vendas de produto), não os
+  // recebimentos (esses são regime de caixa e viram o "Total de Entradas").
+  var vendasPeriodo = VENDAS_CACHE.filter(function (v) { return dentroDoPeriodo(v, de, ate); });
+  var faturamento = vendasPeriodo.reduce(function (s, v) { return s + (Number(v.valor) || 0); }, 0);
+
+  // Total de entradas (regime de caixa) = soma das PARCELAS de todas as entradas
+  // que caem dentro do período. Uma venda de R$1000 em 10x parcelada em jan
+  // conta R$100 em jan, R$100 em fev, R$100 em mar..., independente da data
+  // do lançamento. Filtra por período no nível da parcela.
+  // Só confirmados entram no caixa. "aguardando" (boleto futuro ainda não confirmado)
+  // e "nao_entrou" (devolvido) ficam fora deste KPI, aparecem no "A receber".
+  function _confirmado(it) {
+    var s = it.statusPagamento || 'confirmado';
+    return s === 'confirmado';
+  }
+  var totalE = 0;
+  ENTRADAS_CACHE.forEach(function (it) {
+    if (!_confirmado(it)) return;
+    _expandirParcelas(it).forEach(function (p) {
+      if (dentroDoPeriodo({ data: p.data }, de, ate)) totalE += p.valor;
+    });
+  });
+
+  // Total de Saídas = soma direta das parcelas já expandidas pra o período
+  // (saidasOp). Garante que KPI e lista batem, porque ambos usam a mesma fonte.
+  var totalS = saidasOp.reduce(function (s, it) { return s + (Number(it.valor) || 0); }, 0);
+  // Âncora de calibração: a Bruna rodou um SQL em 22/out/2026 com os valores
+  // reais de caixa (R$ 8.626,31) e a receber (R$ 84.385,85). A partir dessa
+  // data, só contam lançamentos novos. Lançamentos antigos (data <= âncora)
+  // são ignorados nos KPIs de saldo/a receber, pra não duplicar com a âncora.
+  var cfgSaldo = (window.Op && Op.getConfigSync && Op.getConfigSync()) || {};
+  var ancoraData = String(cfgSaldo.saldo_ancora_data || '').substring(0, 10);
+  var ancoraCaixa = Number(cfgSaldo.saldo_ancora_caixa) || 0;
+  var ancoraReceber = Number(cfgSaldo.saldo_ancora_a_receber) || 0;
+  var hojeKpiStr = new Date();
+  var hojeKpi = hojeKpiStr.getFullYear() + '-' + String(hojeKpiStr.getMonth()+1).padStart(2,'0') + '-' + String(hojeKpiStr.getDate()).padStart(2,'0');
+  // Data de corte dos KPIs projetados = fim do período filtrado (ou hoje se
+  // não há filtro). Permite ver "quanto vou ter em caixa / a receber no fim
+  // de dezembro" só mudando o filtro de período.
+  var dataCorteKpi = (ate || hojeKpi);
+  // Ancora só vale quando dataCorte >= ancoraData. Se o filtro é anterior
+  // à âncora (ex: olhando fevereiro quando a âncora é outubro), o cálculo
+  // parte do zero (histórico puro, sem usar o valor ancorado que ainda
+  // não existia naquela época).
+  var usaAncora = ancoraData && dataCorteKpi >= ancoraData;
+  // "A receber" na dataCorte = parcelas futuras (data > dataCorte) de vendas
+  // lançadas ATÉ dataCorte. Vendas feitas DEPOIS de dataCorte não entram
+  // (não existiam ainda naquela época). Antecipações feitas até dataCorte abatem.
+  //
+  // Com âncora:
+  //   ancoraReceber = soma das parcelas pós-âncora de vendas pré-âncora.
+  //   Para projetar pra dataCorte > âncora:
+  //     + somar parcelas pós-dataCorte de vendas feitas ENTRE âncora e dataCorte
+  //     + descontar parcelas de vendas pré-âncora que já caíram ENTRE âncora+1 e dataCorte
+  //       (já foram realizadas, saíram do "a receber" e viraram caixa)
+  //     + descontar antecipações feitas ENTRE âncora e dataCorte (pré-âncora já estão na âncora)
+  var totalSocios = usaAncora ? ancoraReceber : 0;
+  ENTRADAS_CACHE.forEach(function (it) {
+    var forma = String(it.formaPagamento || '').toLowerCase();
+    var dataIt = String(it.data || '').substring(0,10);
+    var status = it.statusPagamento || 'confirmado';
+    if (/antecipa/.test(forma)) {
+      // Antecipação pós-âncora: abate (virou caixa, saiu do a receber).
+      // Antecipação pré-âncora: já está refletida no ancoraReceber, não abater de novo.
+      if (dataIt && dataIt <= dataCorteKpi && (!usaAncora || dataIt > ancoraData)) {
+        totalSocios -= (Number(it.valor) || 0);
+      }
+      return;
+    }
+    // "nao_entrou" (devolvido / não pago): some do a receber. Não entra no caixa
+    // nem no a receber. Desconta se já estava no ancoraReceber.
+    if (status === 'nao_entrou') {
+      if (usaAncora && dataIt <= ancoraData) {
+        _expandirParcelas(it).forEach(function (p) {
+          if (p.data && p.data > ancoraData) totalSocios -= p.valor;
+        });
+      }
+      return;
+    }
+    // "aguardando" (boleto futuro ou passado ainda não confirmado): ainda é a
+    // receber mesmo se a data já passou. Soma todas as parcelas que não caíram
+    // nem viraram caixa (não vão virar até alguém dar ok).
+    if (status === 'aguardando') {
+      // Venda tem que existir ATÉ a data de corte do filtro
+      if (!dataIt || dataIt > dataCorteKpi) return;
+      _expandirParcelas(it).forEach(function (p) {
+        if (!p.data) return;
+        // Se venda era pré-âncora E parcela também pós-âncora: já está no ancoraReceber
+        if (usaAncora && dataIt <= ancoraData && p.data > ancoraData) return;
+        totalSocios += p.valor;
+      });
+      return;
+    }
+    // Confirmados: só parcelas futuras (data > dataCorte) são a receber.
+    if (!dataIt || dataIt > dataCorteKpi) return;
+    _expandirParcelas(it).forEach(function (p) {
+      if (!p.data) return;
+      if (p.data > dataCorteKpi) {
+        // Parcela ainda a receber no fim do período.
+        // Se venda era pré-âncora E parcela também pós-âncora: já está no ancoraReceber.
+        if (usaAncora && dataIt <= ancoraData && p.data > ancoraData) return;
+        totalSocios += p.valor;
+      } else if (usaAncora && dataIt <= ancoraData && p.data > ancoraData) {
+        // Parcela de venda pré-âncora que já caiu ENTRE âncora e dataCorte:
+        // estava no ancoraReceber mas já virou caixa. Desconta.
+        totalSocios -= p.valor;
+      }
+    });
+  });
+  // Lucro = Faturamento, Total de Saídas do período. Pode ficar negativo em
+  // meses só de despesa (sem faturamento): mostra prejuízo real, não zero
+  // "educado". Margem só é calculada quando há faturamento (evita divisão por 0).
+  var lucro = faturamento - totalS;
+
+  document.getElementById('kpiFaturamento').textContent = Op.fmtMoeda(faturamento);
+  document.getElementById('kpiFaturamentoSub').textContent = vendasPeriodo.length + (vendasPeriodo.length === 1 ? ' venda' : ' vendas') + ' no período';
+  document.getElementById('kpiEntradas').textContent = Op.fmtMoeda(totalE);
+  document.getElementById('kpiEntradasSub').textContent = 'Parcelas recebidas';
+  document.getElementById('kpiSaidas').textContent = Op.fmtMoeda(totalS);
+  document.getElementById('kpiSaidasSub').textContent = saidasOp.length + (saidasOp.length === 1 ? ' saída' : ' saídas');
+  document.getElementById('kpiSocios').textContent = Op.fmtMoeda(totalSocios);
+  // Percentual escondido no card "A receber" (não faz sentido mostrar % de lucro).
+  document.getElementById('kpiSociosPct').textContent = '';
+  // Conta de parcelas futuras no cartão (data > dataCorte) pra sublinha.
+  var qtdFuturas = 0;
+  ENTRADAS_CACHE.forEach(function (it) {
+    _expandirParcelas(it).forEach(function (p) { if (p.data && p.data > dataCorteKpi) qtdFuturas++; });
+  });
+  document.getElementById('kpiSociosSub').textContent = qtdFuturas + (qtdFuturas === 1 ? ' parcela do cartão' : ' parcelas do cartão') + ' pendente';
+
+  // ─── Saldo no caixa ───────────────────────────────────────────────────
+  // Parte da âncora e projeta pro FIM do período filtrado (ou hoje se sem
+  // filtro). Soma todas as PARCELAS que caíram entre âncora+1 e dataCorte,
+  // de qualquer lançamento (inclusive os pré-âncora, que podem ter parcelas
+  // caindo depois da âncora). Se o filtro é anterior à âncora, calcula do
+  // zero (histórico puro, parcelas desde o começo até dataCorte).
+  var entradasAteCorte = 0;
+  ENTRADAS_CACHE.forEach(function (it) {
+    // Só confirmados entram no caixa. Aguardando e nao_entrou ficam de fora.
+    if (!_confirmado(it)) return;
+    _expandirParcelas(it).forEach(function (p) {
+      if (!p.data) return;
+      if (usaAncora && p.data <= ancoraData) return;
+      if (p.data > dataCorteKpi) return;
+      entradasAteCorte += p.valor;
+    });
+  });
+  var saidasAteCorte = 0;
+  SAIDAS_CACHE.forEach(function (it) {
+    _expandirParcelasSaida(it).forEach(function (p) {
+      if (!p.data) return;
+      if (usaAncora && p.data <= ancoraData) return;
+      if (p.data > dataCorteKpi) return;
+      saidasAteCorte += p.valor;
+    });
+  });
+  var saldoCaixa = (usaAncora ? ancoraCaixa : 0) + entradasAteCorte - saidasAteCorte;
+  // Subtexto reflete a data de corte (fim do filtro ou "hoje" se sem filtro)
+  var _dcDate = dataCorteKpi.split('-');
+  var saldoLabel = (ate && ate !== hojeKpi)
+    ? ('Projetado até ' + _dcDate[2] + '/' + _dcDate[1] + '/' + _dcDate[0])
+    : 'Acumulado até hoje';
+  document.getElementById('kpiSaldoSub').textContent = saldoLabel;
+  document.getElementById('kpiSaldo').textContent = Op.fmtMoeda(saldoCaixa);
+  document.getElementById('kpiSaldoBox').classList.toggle('negativo', saldoCaixa < 0);
+  document.getElementById('kpiLucro').textContent = Op.fmtMoeda(lucro);
+  document.getElementById('kpiLucroBox').classList.toggle('negativo', lucro < 0);
+  // Margem = (Lucro / Faturamento) × 100, % do lucro sobre o faturamento do período
+  var margem = faturamento > 0 ? (lucro / faturamento) * 100 : 0;
+  document.getElementById('kpiMargem').textContent =
+    faturamento > 0 ? margem.toFixed(1).replace('.', ',') + '%' : '';
+
+  renderEntradas();
+  // Lista mostra só as saídas OPERACIONAIS pra bater com o KPI "Total de
+  // Saídas" (retiradas de sócios têm KPI próprio e ficam fora da conta).
+  renderSaidas(saidasOp);
+}
+
+// Visão da lista de Entradas, 'faturamento' (default) mostra vendas do período
+// (mesmo escopo do KPI Faturamento), 'caixa' mostra parcelas caídas no período
+// (mesmo escopo do KPI Total de Entradas). O toggle na UI alterna as duas.
+var visaoEntradas = 'faturamento';
+
+function _mkTh(label, cls) {
+  var th = document.createElement('th');
+  if (cls) th.className = cls;
+  th.textContent = label;
+  return th;
+}
+
+function renderEntradas() {
+  var tbody = document.getElementById('tbEntradas');
+  var thead = document.getElementById('thEntradas');
+  var de = filtroPeriodo.de || '', ate = filtroPeriodo.ate || '';
+  var busca = document.getElementById('buscaEntradas').value.trim();
+  var f = busca ? Op.normalizar(busca) : '';
+  var itens, colspan;
+
+  while (thead.firstChild) thead.removeChild(thead.firstChild);
+  var trH = document.createElement('tr');
+
+  if (visaoEntradas === 'caixa') {
+    itens = [];
+    ENTRADAS_CACHE.forEach(function (rc) {
+      _expandirParcelas(rc).forEach(function (p) {
+        if (!dentroDoPeriodo({ data: p.data }, de, ate)) return;
+        if (f && Op.normalizar(rc.nome || '').indexOf(f) < 0) return;
+        itens.push({
+          data: p.data,
+          nome: rc.nome || '',
+          formaPagamento: rc.formaPagamento || '',
+          parcelaAtual: p.parcelaAtual,
+          parcelas: p.parcelas,
+          valor: p.valor,
+        });
+      });
+    });
+    trH.appendChild(_mkTh('Data', 'col-data'));
+    trH.appendChild(_mkTh('Paciente'));
+    trH.appendChild(_mkTh('Forma pagamento'));
+    trH.appendChild(_mkTh('Parcela', 'col-parc'));
+    trH.appendChild(_mkTh('Valor', 'th-valor'));
+    colspan = 5;
+  } else {
+    itens = VENDAS_CACHE.filter(function (v) {
+      if (!dentroDoPeriodo(v, de, ate)) return false;
+      if (f && Op.normalizar(v.nome || '').indexOf(f) < 0) return false;
+      return true;
+    });
+    trH.appendChild(_mkTh('Data', 'col-data'));
+    trH.appendChild(_mkTh('Paciente'));
+    trH.appendChild(_mkTh('Origem'));
+    trH.appendChild(_mkTh('Valor', 'th-valor'));
+    colspan = 4;
+  }
+  thead.appendChild(trH);
+
+  var soma = itens.reduce(function (s, it) { return s + (Number(it.valor) || 0); }, 0);
+  document.getElementById('contEntradas').textContent = itens.length + (itens.length === 1 ? ' item' : ' itens');
+  document.getElementById('somaEntradas').textContent = Op.fmtMoeda(soma);
+
+  while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+  if (!itens.length) {
+    var emptyMsg = busca
+      ? 'Nada pra essa busca.'
+      : (visaoEntradas === 'caixa' ? 'Nenhuma parcela caiu no período.' : 'Nenhuma venda no período.');
+    var trE = document.createElement('tr');
+    var tdE = document.createElement('td');
+    tdE.colSpan = colspan; tdE.className = 'empty-state'; tdE.textContent = emptyMsg;
+    trE.appendChild(tdE); tbody.appendChild(trE);
+    return;
+  }
+
+  itens.slice().sort(function (a, b) { return String(b.data || '').localeCompare(String(a.data || '')); })
+    .forEach(function (it) {
+      var tr = document.createElement('tr');
+      var tdD = document.createElement('td'); tdD.className = 'col-data'; tdD.textContent = Op.fmtData(it.data); tr.appendChild(tdD);
+      var tdP = document.createElement('td'); tdP.textContent = Op.titleCase(it.nome) || ','; tr.appendChild(tdP);
+      if (visaoEntradas === 'caixa') {
+        var tdF = document.createElement('td'); tdF.textContent = it.formaPagamento || ','; tr.appendChild(tdF);
+        var tdParc = document.createElement('td'); tdParc.className = 'col-parc';
+        tdParc.textContent = it.parcelas > 1 ? (it.parcelaAtual + '/' + it.parcelas) : 'À vista';
+        tr.appendChild(tdParc);
+      } else {
+        var tdOr = document.createElement('td'); tdOr.textContent = it.origem || ','; tr.appendChild(tdOr);
+      }
+      var tdV = document.createElement('td'); tdV.className = 'col-valor'; tdV.textContent = Op.fmtMoeda(it.valor); tr.appendChild(tdV);
+      tbody.appendChild(tr);
+    });
+}
+
+function renderSaidas(saidasPeriodo) {
+  var tbody = document.getElementById('tbSaidas');
+  var busca = document.getElementById('buscaSaidas').value.trim();
+  var itens = saidasPeriodo;
+  if (busca) {
+    var f = Op.normalizar(busca);
+    itens = itens.filter(function (it) {
+      return Op.normalizar(it.descricao || '').indexOf(f) >= 0
+          || Op.normalizar(it.subcategoria || '').indexOf(f) >= 0;
+    });
+  }
+  var soma = itens.reduce(function (s, it) { return s + (Number(it.valor) || 0); }, 0);
+  document.getElementById('contSaidas').textContent = itens.length + (itens.length === 1 ? ' item' : ' itens');
+  document.getElementById('somaSaidas').textContent = Op.fmtMoeda(soma);
+
+  while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+  if (!itens.length) { setTbodyMsg(tbody, busca ? 'Nenhuma saída pra essa busca.' : 'Nenhuma saída no período.'); return; }
+  itens.slice().sort(function (a, b) { return dataISO(b).localeCompare(dataISO(a)); })
+    .forEach(function (it) {
+      var tr = document.createElement('tr');
+      var tdD = document.createElement('td'); tdD.className = 'col-data'; tdD.textContent = Op.fmtData(it.data); tr.appendChild(tdD);
+      var tdDe = document.createElement('td'); tdDe.textContent = it.descricao || ','; tr.appendChild(tdDe);
+      var tdSc = document.createElement('td'); tdSc.textContent = it.subcategoria || ','; tr.appendChild(tdSc);
+      var tdV = document.createElement('td'); tdV.className = 'col-valor'; tdV.textContent = Op.fmtMoeda(it.valor); tr.appendChild(tdV);
+      tbody.appendChild(tr);
+    });
+}
+
+// Buscas locais, re-renderizam a lista correspondente SEM nova chamada à API.
+// (Recalculam a partir do cache aplicando o período atual.)
+document.getElementById('buscaEntradas').addEventListener('input', function () {
+  renderEntradas();
+});
+
+// Toggle Faturamento / Fluxo de caixa da coluna Entradas
+Array.prototype.forEach.call(document.querySelectorAll('[data-visao-e]'), function (btn) {
+  btn.addEventListener('click', function () {
+    var nova = btn.getAttribute('data-visao-e');
+    if (nova === visaoEntradas) return;
+    visaoEntradas = nova;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-visao-e]'), function (b) {
+      var on = b.getAttribute('data-visao-e') === nova;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    document.getElementById('regimeHintE').textContent = nova === 'caixa'
+      ? 'Parcelas caídas no período, o que efetivamente entrou no caixa (regime de caixa).'
+      : 'Vendas realizadas no período, o que foi fechado/faturado (regime de competência).';
+    renderEntradas();
+  });
+});
+document.getElementById('buscaSaidas').addEventListener('input', function () {
+  var de = filtroPeriodo.de || '', ate = filtroPeriodo.ate || '';
+  var naoOp = _catNaoOp || (Op.CATEGORIAS_NAO_OPERACIONAIS || []);
+  renderSaidas(_parcelasSaidaPeriodo(de, ate).filter(function (it) {
+    return naoOp.indexOf(it.categoria || '') < 0;
+  }));
+});
+
+// ─── v2 (futuro): toggle "lançado / a lançar / previsto" ────────────────────
+// Depende da view operacao_saldo_servicos + definição da gestão sobre o que
+// conta como "previsto". Fora do escopo desta v1 (núcleo: KPIs + período +
+// listas + soma). Quando definido, filtrar ENTRADAS_CACHE por status/situação
+// aqui, antes de dentroDoPeriodo().
+
+// Só carrega se a sessão passou no gate.
+if (op.hash && op.nome) carregar();
+// Recarrega quando OUTRA aba faz mutação (edita RC, apaga fechamento etc)
+if (Op.onMutacaoExterna) Op.onMutacaoExterna(function () { if (op.hash && op.nome) carregar(); });
+</script>
+</body>
+</html>

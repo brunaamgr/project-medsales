@@ -1,59 +1,95 @@
 # Módulo Operação
 
-> **Cards:** OP01, OP02 (parcial) · 24/11/2026
+> **Cards:** MC01–MC12 (ADR 0012) · só a cópia da Operação do legado; a agenda e a ficha antigas saíram no MC12 · atualizado em 03/12/2026
+>
+> Mapeamento completo dos 8 clientes com Operação: `docs/plano/mapeamento-clientes-modulos.md` (seção 3.2) e anexos.
 
-## Análise do legado
+## Painel copiado do legado (MC01, ADR 0012)
 
-Fonte: interface pública de `operacaopinhabel.medsalesbr.com` e `operacao.mychelleamaral.com.br` (telas, rótulos, guia da operação).
-Nenhuma API foi chamada e nenhum dado de paciente foi lido. O painel da Vercel não foi acessado: o conector não tem acesso ao time.
+**OP10 (ADR 0018):** a Operação tem duas linhas: Mychelle (esta) e Pinhabel (`docs/modulos/operacao-pinhabel.md`). Na linha Mychelle, `operacao.painel` é a base, e cada card é a funcionalidade `operacao.<tela>` (com `operacao.<tela>.view`), (Acompanhamento e Pré-anamnese viraram módulos próprios: ADRs 0019 e 0020). Card desligado some do hub e a página dá 404.
 
-| Área | Pinhabel | Mychelle | No SaaS |
-|---|---|---|---|
-| Agenda de consultas | sim | sim | **pronta** |
-| Pacientes (cadastro na hora) | sim | sim | **pronto** |
-| Cadastros (médicos, locais, tipos) | 15 listas | 12 listas | **6 listas da agenda** |
-| Operadoras e permissões | 18 chaves por pessoa | sim | perfis e Equipe no próprio cliente (ADR 0007) |
-| Auditoria | sim | — | core |
-| Agenda cirúrgica + Google Calendar | sim | — | em breve |
-| Fechamento de cirurgia | sim | dentro do painel | em breve |
-| Venda de produto / protocolo | sim | no painel central | em breve |
-| Injetáveis e estoque por lote | sim | sim | em breve |
-| Entradas, saídas, parcelas, NF | sim | sim | em breve |
-| Orçamentos | — | sim | em breve |
-| Exames | — | sim | em breve |
-| Painel central e resumo financeiro | sim | sim | em breve |
-| Contratos (ZapSign) | sim | — | em breve |
+Funcionalidade `operacao.painel` (antes do OP10: única da Operação, padrão e essencial). Com ela, `/operacao` é o hub "Gestão Operacional" da Mychelle, igual ao de produção, com a marca e a cor do cliente. As telas entram uma por card (fila em `docs/plano/mychelle-operacao-legado.md`, seção 9); a que ainda não entrou abre um aviso com o card.
 
-### Por que os campos precisam ser do cliente
+| O quê | Onde |
+|---|---|
+| Páginas copiadas | `app/Modules/Operacao/Legado/Paginas/` (tokens `%%…%%` preenchidos por `PaginaLegado`) |
+| JS, CSS e fontes do legado | `public/legado-operacao/shared/` (`operacao.js` adaptado: sessão, permissões e `callApi`) |
+| Porta do `Op.callApi` | `POST /operacao/api` → `Legado\Despachante` → `Legado\Acoes\*` |
+| Tabelas | `op_catalogos`, `op_categorias_despesa`, `op_subcategorias_despesa`, `op_configuracoes` |
 
-| Campo da agenda | Pinhabel | Mychelle |
-|---|---|---|
-| Paciente, data da consulta, tipo de atendimento | sim | sim |
-| Data do agendamento | obrigatória | opcional |
-| Horário, duração | não tem | sim |
-| Consultora | obrigatória | não tem |
-| Profissional | obrigatório | opcional |
-| Local de atendimento | sim | não tem |
-| Procedimento | não tem | sim |
-| Valor | obrigatório | opcional |
-| Reserva | opcional, com valor e origem | obrigatória |
-| Nota fiscal e status da NF | não tem | obrigatória |
-| Pacote vinculado | não tem | sim |
-| Observação | não tem | sim |
+**Permissões:** `operacao.<tela>.view` para cada tela de `Op.TELAS` (agendamentos, orcamentos, orcamentos_abertos, entradas, saidas, painel_central, exames, resumo_financeiro, manual, estoque, estoque_lotes) e `operacao.configuracoes.manage` (engrenagem: catálogos, categorias de despesa, regras financeiras, agenda). Sem ela a engrenagem some e as ações de gravar respondem 403.
 
-## Como a personalização funciona
+**Ações prontas (MC01):** `listarServicos`, `servicoAdicionarItem`, `servicoRemoverItem`, `servicoRenomearItem`, `listarCatalogoDespesa`, `cadastrar|atualizar|removerCategoriaDespesa`, `cadastrar|atualizar|removerSubcategoriaDespesa`, `getConfig`, `setConfig` (chaves `dia_corte_cartao`, `agenda_emails`, `link_preanamnese`). `alertasEstoque` e `listarRecebimentos` respondem vazio até o MC07 e o MC04.
 
-1. **Campos padrão** (13): o cliente mostra, oculta, renomeia, ordena e torna obrigatório.
-2. **Campos criados**: até 30, de 8 tipos. O tipo não muda depois.
-3. **Listas**: cada cliente tem os próprios profissionais, tipos, locais, convênios e procedimentos.
-4. **Modelos**: Essencial, Consulta com reserva (base Pinhabel) e Agenda com horário e duração (base Mychelle).
+**Agendamentos (MC02):** `form-nova-consulta` copiada, com a agenda semanal e o cadastro de paciente na hora. Ações `listarPacientes`, `cadastrarPaciente` (P####, não duplica nome escrito sem acento ou com outra caixa), `listarAgendamentos`, `novaConsulta` (CONS/SA/SP/SC), `atualizarAgendamento` (cancelado, faltou ou remarcado zera o valor), `recebimento` (RC; crédito entra confirmado, outra forma com data futura entra aguardando) e `removerRecebimento`; `listarFechamentos` responde vazio até o MC03, então Acompanhamento, Protocolo e Cirurgia só agendam depois dele. Tabelas `op_pacientes` (dados pessoais cifrados, `cpf_hash`), `op_consultas` e `op_entradas`. Códigos por cliente, continuando do maior já gravado (contador travado na transação). Consultora e operador = quem está logado.
 
-Pode ser feito pela plataforma (`/clientes/{id}/operacao/campos`) ou pelo cliente (`/operacao/campos`, permissões `operacao.campo.*`).
-Excluir campo: só Super Adm do cliente (`operacao.campo.delete`, reservada no manifesto) e administração da plataforma. Sai do formulário, os valores ficam e pode ser restaurado em "Campos excluídos". Apagar de vez só vale para campo criado que nunca foi preenchido. Modelos prontos não trazem campo excluído de volta.
-Campos fixos: paciente, data e status. Nenhuma regra depende de qual é o cliente.
+**Orçamentos (MC03):** `form-orcamento` e `form-orcamentos-abertos` copiadas. Ações `orcamento` (código AC/PR/PC/CR, mesma sequência do orçamento e do pacote), `listarOrcamentosAbertos` (com o celular da paciente para o WhatsApp), `atualizarStatusOrcamento` (Fechado cria o pacote uma vez só; outro status apaga o pacote, recusado se já houver pagamento; pacote sem orçamento recria o orçamento), `removerOrcamento` (recusado com pacote ou recebimento) e `listarFechamentos` (pacotes por categoria, usados pela agenda). Pacotes nos destinos do legado: `op_fechamentos` (Acompanhamento, Procedimento), `op_vendas_servicos` (Protocolo, com `data` e `servico`) e `op_fechamentos_cirurgia`. Consultora = quem fechou. Link "Termos" = configuração `link_termos` (sem link, não aparece).
 
-Garantias: campo oculto é ignorado no envio e mantém o valor gravado; opção ou item desativado continua válido no que já existe.
+**Entradas (MC04):** `form-entradas` e `form-historico-entradas` copiadas. Ações `listarRecebimentos` (o hub passa a mostrar o alerta de pagamentos vencidos), `atualizarRecebimento`, `confirmarRecebimento` (entrou / não entrou), `listarServicosPaciente` (saldo de pacotes fechados, consultas com valor e produtos, descontando os recebimentos; cancelado, faltou e remarcado não cobram), `listarServicosIndex`, `atualizarFechamento`, `vendaProduto` (VP, sem baixa de estoque), `listarVendaProdutos` e `atualizarVendaProduto`. Tabela `op_venda_produtos`. Quem tem Entradas também cria consulta, orçamento e paciente na hora, como no legado.
 
-## Ainda não migrado do legado
+**Saídas (MC05):** `form-saidas`, `form-historico-saidas` e `form-despesas-fixas` copiadas (tela Saídas). Ações `despesa`, `listarDespesas`, `atualizarDespesa`, `removerDespesa` (pendente de despesa fixa fica descartada, não é apagada, para não ser gerada de novo), `antecipacao` (RC do valor bruto e saída da taxa, juntos), as quatro de despesa fixa (`atualizarDespesaFixa` leva o valor novo às pendentes; `removerDespesaFixa` só solta o vínculo das saídas), `gerarPendentesDespesasFixas` (vencimentos dos últimos 60 dias: semanal, mensal, semestral, anual) e as quatro de beneficiário. Tabelas `op_saidas`, `op_despesas_fixas`, `op_beneficiarios`. Permissão própria `operacao.saidas_socios.view`: sem ela, a categoria "Sócios e distribuição de lucros" não aparece nem pode ser lançada (filtrado no servidor). Textos que citavam o banco da clínica dizem "o banco".
 
-Consultora, nota fiscal, pacote, origem do pagamento e divisão em várias formas podem ser criados como campos simples hoje. As **regras** deles (gerar entrada, parcelas, comissão) chegam com o financeiro.
+**Exames (MC06):** `form-laboratorio` e `form-historico-laboratorio` copiadas. Ações `laboratorio` (situação "Enviado", entrega hoje se vazia, ligado ao P#### da paciente), `listarLaboratorios`, `atualizarLaboratorio`, `removerLaboratorio`. Tabela `op_laboratorio`. Quem tem a tela também cadastra paciente nela.
+
+**Estoque (MC07):** `form-aplicacoes` (Baixa de estoque, tela `estoque`) e `form-estoque` (lotes, tela `estoque_lotes`) copiadas. Ações de catálogo (produto, insumo, injetável; nome único por categoria entre os ativos; remover só desativa), `entrarEstoque`, `saidaEstoque`, `listarSaldoEstoque` (por produto + lote + validade: entradas menos saídas, com o catálogo ativo e o custo mínimo e máximo das entradas, como a view do legado), `aplicarInjetavel` (baixa FIFO por validade, lote sem validade por último, tudo ou nada) e `alertasEstoque` (badge do hub: vermelho zerado ou vencido, amarelo vencendo em 60 dias ou abaixo do mínimo). Tabelas `op_estoque_catalogo` e `op_estoque_movimentos`. A venda de produto não baixa estoque (a tela que fazia isso ficou fora da cópia).
+
+**Painel Central (MC08a):** `form-dashboard` copiada (6 abas, modos Agenda e Financeiro). Ações `fichaPaciente` (ficha completa: pacotes de todos os status, orçamentos, consultas, produtos e recebimentos da paciente), `listarServicosComExcesso`, `listarOrcamentosFechadosSemFechamento`, `reabrirOrcamento`, `ajustarValorServico`, `removerAgendamento`, `removerFechamento` (as sessões do pacote perdem o vínculo) e `removerVendaProduto`; excluir serviço com pagamento só com "remover pagamentos junto". O nome curto da profissional é o gravado no agendamento. **MC08b:** `moverConsultaParaFechamento`, `moverFechamento` (pagamentos e sessões vão para o código novo), `moverProdutoPara` (consulta ou pacote fechado pelo fluxo de orçamento), `separarExcessoEmNovoServico` (divide o maior recebimento que cobre o valor) e `cancelarFechamentoComReembolso` (pacote "Reembolsado" e saída "Reembolso a paciente"). Cada uma é uma transação só: se um passo falha, nada fica gravado, nem o código reservado.
+
+**Resumo Financeiro (MC09):** `form-resumo-financeiro` copiada; só leitura, com as contas da produção no navegador (parcelas do cartão caindo mês a mês, fatura pelo dia de corte, categorias não operacionais fora do total). A permissão `operacao.resumo_financeiro.view` libera só as cinco leituras (`listarRecebimentos`, `listarDespesas`, `listarAgendamentos`, `listarFechamentos`, `listarVendaProdutos`); as saídas dos sócios seguem `operacao.saidas_socios.view`. A senha própria do legado (fixa no JavaScript, legível por qualquer um) saiu; por decisão da PO (03/12/2026), o acesso ao Resumo é só o perfil, sem segunda senha.
+
+**Manual (MC10):** `form-manual` copiada. Texto da produção, com os ajustes aprovados: login do SaaS (Equipe e Perfis) no lugar da senha por operadora, "sistema" no lugar da planilha, nome do cliente, "suporte" no lugar de nome de pessoa e o atalho quebrado "Fechamento" levando a Orçamentos. Com o MC10, todas as telas do hub estão copiadas; o aviso de "tela ainda não copiada" fica só como proteção.
+
+**Agenda do Google (MC11):** a plataforma configura, por cliente, o endereço e a chave do script do Google (Apps Script) da clínica em *Clientes › Operação › Agenda do Google* (chave criptografada, nunca mostrada; só `script.google.com`, ajustável em `OPERACAO_GOOGLE_HOSTS`). Com o script e os e-mails da aba Agenda, toda consulta nova vira evento "Paciente | Tipo" com convite (formato do `calendar.gs` do legado) e consulta apagada tira o evento. Falha não impede a consulta: o envio fica em `op_google_fila` e `operacao:google-reenviar` tenta de novo a cada 5 minutos (agendador do Laravel: cron em produção; no Docker, laço no entrypoint, desligável com `SCHEDULER=false`).
+
+**Regras da agenda por cliente** (`op_configuracoes`, chave `agenda_regras`, JSON): `tiposPorProfissional` (profissionais do Acompanhamento e os tipos de cada um), `profissionalPadrao` (quem atende as outras categorias), `valorConsulta`, `valorCheckup`, `valorReserva`. No legado eram fixos no código da clínica; sem configuração, a lista de profissionais fica vazia e não há valor sugerido. Ainda não há tela para editar: é gravada por `setConfig`.
+
+**O que mudou na cópia:** login e sair são do SaaS; a aba Operadoras aponta para Equipe (só aparece para quem vê a Equipe); o card "Respostas Pré-anamnese" usa o link configurado em `link_preanamnese` e some sem ele; "," que aparecia no lugar de "—" foi trocada.
+
+## Acompanhamento copiado (AC01, ADR 0013)
+
+> **AC09 (ADR 0019):** esta seção é histórica. O Acompanhamento é agora o módulo `acompanhamento` (`app/Modules/Acompanhamento`), com a linha Mychelle e 5 submódulos: Início e agenda (base, exige Operação: Painel e Agendamentos), Pacientes, Novo atendimento, Ficha da paciente e Configurações. Leia `operacao.acompanhamento.view` como `acompanhamento.painel.view`, `operacao.acompanhamento_pacientes.manage` como `acompanhamento.pacientes.manage`, `operacao.acompanhamento_atendimento.manage` como `acompanhamento.atendimento.manage` e `operacao.acompanhamento_config.manage` como `acompanhamento.configuracoes.manage`. A view é `acompanhamento::pagina`, e as rotas são `acompanhamento.*`, no mesmo endereço.
+
+Funcionalidade `operacao.acompanhamento` (requer `operacao.painel`), desligada por padrão. Permissão `operacao.acompanhamento.view` (Administração, Gestão, Médico(a), Enfermagem e Recepção; Super Adm tem tudo).
+
+- **Telas:** o código React de produção fica em `resources/acompanhamento/src` (mesmos caminhos do `src/` do Next). `next/link`, `next/navigation`, `next/image` e `@supabase/supabase-js` viram adaptadores em `resources/acompanhamento/adaptadores` (aliases no `vite.config.js` e no `tsconfig`). `/painel/...` do legado = `/operacao/acompanhamento/painel/...`; toda rota abre a mesma página Blade (`operacao::acompanhamento.pagina`), com `window.AC_CONTEXTO` (marca, logo, nome, URLs) e CSP por nonce.
+- **Dados:** `lib/dados/*` mantém as funções do legado, mas chama `sb.chamar(acao, dados)` → `POST /operacao/acompanhamento/api`. O `Acompanhamento\Despachante` tem a lista de ações e a permissão de cada uma, e roda tudo em transação. AC01: `inicio.carregar`, `plano.marcasAntigas`, `agenda.carregar`, `molde.carregar`, `pacientes.lista`, `mensagens.carregar`, `mensagens.ler` (só leitura).
+- **Tabelas `ac_*`** (migration `2026_12_08_100001_create_ac_inicio_tables`): as `nutri_*` do Início, com ULID no lugar do uuid e `tenant_id` nas FKs compostas. E-mail, WhatsApp e nascimento da paciente cifrados; `email_hash` não deixa repetir e-mail no cliente.
+- **Ligação com a Operação:** a agenda lê `op_consultas` (id = `public_id`) e o e-mail de `op_pacientes` pelo código P####. O "Novo agendamento" abre `/operacao/form-nova-consulta?embed=1` num iframe; só essa página, e só com `embed=1`, aceita ser embutida, e só pela mesma origem (`frame-ancestors 'self'`, `X-Frame-Options: SAMEORIGIN`). O aviso de salvo/altura vai por `postMessage` só para a própria origem.
+- **Pacientes (AC02a):** lista (`/painel/pacientes`) e Cadastrar paciente (`/painel/pacientes/nova`) iguais às de produção (arquivos conferidos por hash). Ações `pacientes.inserir` (mesmas validações da tela, e-mail único por cliente pelo `email_hash` em HMAC, acesso ao app bloqueado), `pacientes.arquivar`, `pacientes.reativar` e `tiposAcompanhamento.carregar`. Gravar pede `operacao.acompanhamento_pacientes.manage` (Administração, Gestão, Médico(a), Recepção); Enfermagem só vê. Tudo auditado.
+- **Configurações (AC03a):** `/painel/configuracoes` com a barra de seções da produção. Tipos de atendimento, Tipos de acompanhamento, Protocolos e Molde da agenda copiados (arquivos conferidos por hash). Ações `tiposAtendimento.*`, `tiposAcompanhamento.*`, `protocolos.*` e `molde.*`; ler pede `operacao.acompanhamento.view` (o Novo atendimento usa os catálogos), gravar pede `operacao.acompanhamento_config.manage` (Administração, Gestão, Médico(a)). As regras que o banco do legado garantia (SQL 09: um tipo ativo por duração, duração travada depois de usada) ficam nas ações, com as mesmas mensagens. "Salvar nos dias certos" do molde é uma ação só, numa transação. Tudo auditado.
+- **Tipos de consulta e Formulários da paciente (AC03b):** editores copiados de produção (conferidos por hash), com a prévia no celular e as Principais queixas. Ações `modelos.*` com `especie` (`consulta`, `anamnese` ou `formulario`): `carregar` pede `operacao.acompanhamento.view`; `criar`, `duplicar`, `renomear`, `arquivar`, `reordenar`, `excluir`, `rascunho`, `salvarRascunho`, `publicar` e `descartar` pedem `operacao.acompanhamento_config.manage`. Um rascunho por modelo (trava no modelo); publicar confere o modelo no servidor (`Formularios\Conferencia`, a mesma conferência do legado) e numera = última publicada + 1; a versão publicada é recusada pelo model se alguém tentar mudar (a trava do banco do legado). O form vai como texto JSON e é recusado se não tiver seções/abas ou se o formulário da paciente tiver "só da equipe". Excluir arquiva quando uma versão já está num atendimento. Tudo auditado, menos o salvamento automático do rascunho.
+- **Gerais (AC03c):** Usuários (cartão que abre a Equipe do SaaS: usuários, perfis e senhas são do core), Receituário e Mensagens para as pacientes, copiados de produção (conferidos por hash). Ações `receituario.carregar` (ver) e `receituario.salvar`, `mensagens.salvar` e `mensagens.restaurar` (Configurações). O papel timbrado vai por `POST/GET/DELETE /operacao/acompanhamento/receituario/modelo[/{arquivo}]`: enviar e apagar pedem `operacao.acompanhamento_config.manage`, abrir pede `operacao.acompanhamento.view` (a receita da consulta usa o modelo). O arquivo fica no disco privado (`tenants/{public_id}/acompanhamento/receituario/modelo-{ulid}.{ext}`); no banco e nas telas vai só o nome, conferido por padrão fixo. Tipo pelos bytes (PDF, PNG, JPG), até 10 MB; arquivo em uso não é apagado pela rota; trocar ou voltar ao padrão apaga o antigo no salvar. As mensagens repetem no servidor o que cada uma aceita (título, horário, desligar, palavras automáticas, `{link}` no convite); gravar só o que mudou e, sem mudança, voltar ao padrão. Quem salvou vem da sessão. O PDF da receita é montado no navegador (`pdf-lib`). **Produção (ValueHost):** o PHP precisa aceitar upload de pelo menos 52 MB (`upload_max_filesize=52M`, `post_max_size=56M`, por causa da pré-anamnese).
+- **Novo atendimento (AC02b):** página única copiada de produção, aberta pelo botão "Novo atendimento" no lugar da ficha. Leitura: `novoAtendimento.base` (ficha parcial, plano ativo, tipos, respostas das anamneses e queixas ativas; a escolha do atendimento de origem fica na tela, como no legado), `ficha.carregar` (só paciente e atendimentos até o AC04) e `anamnese.versaoPublicada`, todas com `operacao.acompanhamento.view`. Gravação: `novoAtendimento.executar` com `operacao.acompanhamento_atendimento.manage`, numa transação; tudo é conferido antes (sobreposição com a paciente travada, modalidade do tipo, versão publicada atual, limites) e a recusa volta como `falha` (etapa e mensagem do legado) sem nada gravado. As abas do formulário entram no plano com a frequência configurada (bloco sem frequência: "quando acontecer") e as rotinas fixas do formulário entram ou atualizam a mesma conduta (título sem acento). Autora da observação e quem respondeu a anamnese vêm da sessão. Paciente nova continua pelo cadastro do AC02a; convite no AC04/AC07. Respostas e anotações ficam em JSON/texto sem cifra, como as respostas das abas.
+- **Ficha da paciente (AC04a):** `/painel/pacientes/{id}` copiada de produção. Leituras com `operacao.acompanhamento.view`: `ficha.carregar` (paciente com `conta_ativa`, atendimentos, plano, registros, respostas, passos, exames e consultas), `ficha.queixas`, `ficha.queixasLigadas`, `ficha.respostas` (sem link de imagem até o AC07), `ficha.horarios` (linhas da `op_consultas` pelo P#### do cadastro da Operação achado pelo e-mail, mais as sem código com o mesmo nome), `formulario.atual`, `formulario.previa` e `tiposAcomp.doAtendimento`. Gravações com `operacao.acompanhamento_atendimento.manage`: `formulario.trocar`, `tiposAcomp.definir`, `atendimento.encerrar`, `atendimento.transformar` (idempotente; dados diferentes pedem recarregar), `atendimento.corrigirData` (também a data do registro em `ac_consultas`), `queixas.criar`/`definirInicial`/`mudarAtiva` e `convite.gerar` (token devolvido uma vez, banco só com sha256, 14 dias, invalida o anterior). `pacientes.excluir` e `pacientes.acessoApp` pedem `operacao.acompanhamento_pacientes.manage`. Tudo auditado sem conteúdo clínico nem token.
+- **Ainda não copiado:** seções Consultas, Acompanhamentos e Respostas da ficha (AC04b), nova consulta, exames e app da paciente mostram em qual card entram (AC02–AC08).
+
+## Pré-anamnese copiada (PN01, ADR 0014)
+
+> Desde o PN02 (ADR 0020), a Pré-anamnese é o módulo `preanamnese` (`app/Modules/PreAnamnese`, `docs/modulos/preanamnese.md`). Funcionalidade e permissões abaixo são as de antes: hoje `preanamnese.formulario`/`.respostas`/`.editor`, `preanamnese.respostas.view` e `preanamnese.editor.manage`.
+
+Funcionalidade `operacao.preanamnese` (requer `operacao.painel`), desligada por padrão. Permissões `operacao.preanamnese.view` (Administração, Gestão, Médico(a), Enfermagem) e `operacao.preanamnese.manage` (editar as perguntas: Administração e Médico(a)); Recepção não vê. Super Adm tem tudo. Mapa do legado em `docs/plano/mychelle-preanamnese-legado.md`.
+
+- **Formulário público:** `https://<cliente>/pre-anamnese`, sem login; o cliente vem do endereço. `Routes/public.php` do módulo (registrado pelo `ModuleServiceProvider` com `web` e `module:`), limites por rota (`preanamnese-pagina` 60/min, `preanamnese-arquivo` 60/min, `preanamnese-envio` 10/min, por endereço e IP). Página copiada de produção (`PreAnamnese/Paginas/formulario.html` e `public/legado-preanamnese/form-render.js`); muda só a camada de dados: as perguntas vêm em `window.PA_CONTEXTO`, os anexos vão para `POST /pre-anamnese/arquivos` e o envio para `POST /pre-anamnese/enviar`. Logo, texto de abertura e rodapé (antes fixos no HTML) vêm da marca do cliente e de `dados.pagina` das perguntas. Fontes servidas daqui (`public/legado-preanamnese/fonts.css`).
+- **Envio assinado:** a página leva um `envio` (ULID + hora + HMAC com o cliente, válido por 24 h). Anexo só sobe e só entra na resposta com esse envio; os dados do anexo na resposta são remontados do banco.
+- **Conferência no servidor (`PreAnamnese\Conferencia`):** as mesmas mensagens da tela (nome e sobrenome, CPF incompleto ou inválido, "Preenche esse campo, por favor." ou o `erro_faltando` da pergunta). Correções aceitas pela PO: escolha obrigatória passa a ser exigida (também na tela), opção precisa existir, data não pode ser futura, detalhe de opção desmarcada e chave que não é pergunta não entram.
+- **Anexos (`PreAnamnese\Anexos`):** até 50 MB, 40 por envio; tipo lido do conteúdo (imagens, vídeos, PDF; nunca SVG/HTML) e conferido contra o "aceita" da categoria. Disco privado: `tenants/{public_id}/preanamnese/{envio}/{id}.{ext}`. Anexos que não entraram em resposta são apagados depois de 24 h pelo `operacao:preanamnese-limpar` (agendado às 03:30, roda e termina).
+- **Respostas:** `/operacao/pre-anamnese` (o card "Respostas Pré-anamnese" do hub abre aqui quando a funcionalidade está ligada; sem permissão, o card some). Página copiada de produção (`respostas.html`), sem o portão de senha: o login é o do sistema. `POST /operacao/pre-anamnese/api` com `lista` (busca no servidor pelo nome sem acento ou pelo CPF completo, 100 por página com "Carregar mais"), `ficha` (auditada), `config` e `config.salvar` (pede `manage`). Anexos abrem por `GET /operacao/pre-anamnese/arquivos/{id}` (inline ou `?baixar=1`, `nosniff`, CSP `sandbox`, auditado).
+- **Perguntas versionadas:** cada "Salvar alterações" grava uma nova linha em `op_preanamnese_versoes`; cada resposta guarda a versão em que foi dada. A ficha é montada com as perguntas atuais e o que não está mais nelas vai em "Arquivadas", como no legado. O editor ganhou o cartão "Cabeçalho e rodapé" (`pagina.intro`, `pagina.rodape`, `pagina.site`).
+- **Tabelas:** `op_preanamnese_versoes`, `op_preanamnese_respostas` (nome, CPF e respostas; CPF e respostas cifrados, `cpf_hash` HMAC e `nome_busca` para a busca) e `op_preanamnese_arquivos`.
+- **Importar as perguntas de um cliente:** `php artisan operacao:preanamnese-importar {slug} {arquivo.json}` (as da Mychelle em `docs/plano/legado-fonte/mychelle-preanamnese/perguntas.json`).
+- **Fica como no legado:** consentimento LGPD (só o aviso de sigilo da revisão) e rascunho no aparelho da paciente. As respostas reais de produção não são migradas.
+
+## Entrada pelo painel do cliente (PC01)
+
+O painel do cliente (`components/layouts/app.blade.php`) monta o menu e o Início a partir de partes de cada módulo; a Operação fornece as dela, sempre checando funcionalidade e permissão:
+
+- **Menu (`Views/menu.blade.php`):** "Gestão Operacional" (quando `PaginaLegado::temAcesso`). "Pré-anamnese" vem do módulo Pré-anamnese (ADR 0020). "Acompanhamento" vem do menu do módulo Acompanhamento (`acompanhamento.painel` + `acompanhamento.painel.view`, ADR 0019).
+- **Acesso rápido (`Views/dashboard/atalhos.blade.php`):** um atalho por tela de `PaginaLegado::telas()` (com `operacao.painel`), direto para `/operacao/form-...`. Só aparece com `core.inicio_atalhos`.
+- **Cards (`Views/dashboard/cards.blade.php`):** Gestão Operacional e Acompanhamento.
+- **Volta ao painel:** o hub copiado tem "← Painel" e a marca clicável (`%%INICIO_URL%%`); o Acompanhamento recebe `inicioUrl` no contexto e mostra "← Painel" no topo (`CabecalhoPainel`, pede confirmação se há rascunho) e "Painel principal" no menu da conta. As telas copiadas em si não mudaram.
+
+## Agenda e ficha antigas (retiradas no MC12)
+
+A agenda própria do SaaS (OP01–OP07: consultas, campos personalizáveis, cadastros, modelos da plataforma, calendário da semana, resumo no Início) e o módulo Pacientes (PA01, ficha por seções) foram substituídos pela cópia e saíram do código. As tabelas `operacao_appointments`, `operacao_catalog_items`, `operacao_form_fields`, `operacao_form_templates`, `operacao_settings` e `pacientes_patients` são apagadas pela migration `2026_12_07_100001_drop_agenda_e_ficha_antigas` (sem volta: o `down` não recria). O contador `operacao_counters` fica, porque os códigos da cópia usam ele. Decisões antigas: ADR 0006, 0008, 0009 (parte da agenda) e 0011, todas substituídas pelo ADR 0012.
+
+A análise do legado que embasou a agenda própria continua em `docs/plano/mapeamento-clientes-modulos.md`.

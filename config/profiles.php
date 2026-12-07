@@ -7,7 +7,7 @@
 return [
     // Nunca vão para Adm ou Comum.
     'super_only' => [
-        'core.role.view', 'core.role.manage', 'core.security.manage', 'core.billing.manage', 'core.audit.export',
+        'core.role.view', 'core.role.manage', 'core.branding.manage', 'core.security.manage', 'core.billing.manage', 'core.audit.export',
         'core.usuario.reset_mfa', 'core.tenant.manage', 'core.module.manage',
     ],
 
@@ -22,9 +22,11 @@ return [
         ],
         'comum' => [
             'scope' => 'unit',
+            // Operação copiada (ADR 0012): telas do atendimento.
             'permissions' => [
-                'operacao.agenda.view', 'operacao.agenda.create', 'operacao.agenda.update',
-                'operacao.paciente.view', 'operacao.paciente.create',
+                'operacao.agendamentos.view', 'operacao.orcamentos.view', 'operacao.orcamentos_abertos.view', 'operacao.exames.view', 'operacao.manual.view',
+                // Operação da Pinhabel (ADR 0015): agenda e guia, como o perfil "só agenda + guia" do legado.
+                'operacao.pinhabel_agendamento.view', 'operacao.pinhabel_guia.view',
             ],
         ],
     ],
