@@ -10,6 +10,7 @@ use App\Core\Modules\ModuleRegistry;
 use App\Core\Platform\ProvisionTenant;
 use App\Core\Platform\SupportAccess;
 use App\Core\Platform\SyncEntitlements;
+use App\Core\Platform\TenantOverview;
 use App\Core\Roles\Models\Role;
 use App\Core\Tenancy\Models\Tenant;
 use App\Core\Tenancy\Subdomain;
@@ -32,15 +33,29 @@ final readonly class TenantController
         private InvitationService $invitations,
     ) {}
 
-    public function index(Request $request): View
+    public function index(Request $request, TenantOverview $overview): View
     {
         $search = trim($request->string('busca')->toString());
+        // PL02: filtro por situação (todos, ativos ou suspensos).
+        $situacao = $request->string('situacao')->toString();
+        $status = ['ativos' => 'active', 'suspensos' => 'suspended'][$situacao] ?? null;
+
+        $tenants = Tenant::query()
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->whereLike('name', "%{$search}%")->orWhereLike('subdomain', "%{$search}%")))
+            ->when($status !== null, fn ($q) => $q->where('status', $status))
+            ->orderBy('name')->paginate(20)->withQueryString();
 
         return view('platform.tenants.index', [
             'search' => $search,
-            'tenants' => Tenant::query()
-                ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->whereLike('name', "%{$search}%")->orWhereLike('subdomain', "%{$search}%")))
-                ->orderBy('name')->paginate(20)->withQueryString(),
+            'situacao' => $status === null ? 'todos' : $situacao,
+            'counts' => [
+                'todos' => Tenant::query()->count(),
+                'ativos' => Tenant::query()->where('status', 'active')->count(),
+                'suspensos' => Tenant::query()->where('status', 'suspended')->count(),
+            ],
+            'tenants' => $tenants,
+            'resumo' => $overview->many($tenants),
+            'modulesTotal' => $overview->modulesTotal(),
         ]);
     }
 
@@ -124,7 +139,8 @@ final readonly class TenantController
         $tenant->update(['status' => $data['status']]);
         $this->audit->record('platform.tenant.status', $tenant, ['status' => $before], ['status' => $data['status'], 'reason' => $data['reason']]);
 
-        return back()->with('status', $data['status'] === 'active' ? 'Cliente reativado.' : 'Cliente suspenso. O acesso foi bloqueado.');
+        // PL02: volta na aba de onde veio.
+        return back()->with('status', $data['status'] === 'active' ? 'Cliente reativado.' : 'Cliente suspenso. O acesso foi bloqueado.')->with('aba', 'configuracoes');
     }
 
     public function invite(Request $request, Tenant $tenant): RedirectResponse
@@ -133,7 +149,7 @@ final readonly class TenantController
         $issued = $this->context->run($tenant, fn (): IssuedInvitation => $this->invitations->issue($data['email'], Role::system('tenant_owner'), $this->actor($request)));
         $this->audit->record('platform.tenant.owner_invited', $tenant);
 
-        return $this->deliver($tenant, $issued, 'Convite gerado.');
+        return $this->deliver($tenant, $issued, 'Convite gerado.')->with('aba', 'convites');
     }
 
     /** ADR 0017: tira o acesso de suporte da MedSales deste cliente. */
@@ -141,7 +157,7 @@ final readonly class TenantController
     {
         $support->revoke($tenant, $membership);
 
-        return back()->with('status', 'Acesso de suporte removido deste cliente.');
+        return back()->with('status', 'Acesso de suporte removido deste cliente.')->with('aba', 'pessoas');
     }
 
     private function deliver(Tenant $tenant, IssuedInvitation $issued, string $message): RedirectResponse

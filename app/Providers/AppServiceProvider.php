@@ -11,6 +11,7 @@ use App\Core\Platform\GrantSupportAccessCommand;
 use App\Core\Tenancy\QueueTenancy;
 use App\Core\Tenancy\TenantContext;
 use App\Core\Users\Models\User;
+use App\Modules\Operacao\Pinhabel\Importacao\ImportarCommand;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Database\Eloquent\Model;
@@ -40,7 +41,7 @@ class AppServiceProvider extends ServiceProvider
         }
 
         if ($this->app->runningInConsole()) {
-            $this->commands([SyncAccessCommand::class, CreatePlatformAdminCommand::class, GrantSupportAccessCommand::class]);
+            $this->commands([SyncAccessCommand::class, CreatePlatformAdminCommand::class, GrantSupportAccessCommand::class, ImportarCommand::class]);
         }
 
         View::composer('components.layouts.app', function (ViewContract $view): void {

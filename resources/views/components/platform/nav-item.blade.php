@@ -1,13 +1,13 @@
-@props(['href', 'icon', 'active' => false])
-{{-- Item do menu da plataforma (PL01): ícone, texto e marca do item atual. --}}
-<a href="{{ $href }}" @if ($active) aria-current="page" @endif {{ $attributes->class([
-    'group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition',
-    'bg-white/10 font-medium text-white' => $active,
-    'text-stone-400 hover:bg-white/5 hover:text-white' => ! $active,
+@props(['href', 'icon', 'active' => false, 'count' => null])
+{{-- Item do menu da plataforma (PL02): ícone, texto, contador e marca do item atual. Com o menu recolhido, só o ícone (o texto vira dica). --}}
+<a href="{{ $href }}" title="{{ trim($slot) }}" @if ($active) aria-current="page" @endif {{ $attributes->class([
+    'nav-item group flex h-10 items-center gap-3 rounded-lg px-3 text-[13.5px] transition',
+    'bg-[#f3f1ef] font-semibold text-tinta' => $active,
+    'font-medium text-suave hover:bg-[#f6f5f3] hover:text-tinta' => ! $active,
 ]) }}>
-    @if ($active)
-        <span aria-hidden="true" class="absolute inset-y-1.5 -left-3 w-1 rounded-r-full bg-brand-600"></span>
+    <x-icon :name="$icon" @class(['h-[18px] w-[18px] shrink-0', 'text-terra' => $active]) />
+    <span class="so-aberto flex-1 truncate">{{ $slot }}</span>
+    @if ($count !== null)
+        <span @class(['so-aberto rounded-full px-2 py-px text-[11px] font-bold', 'bg-white text-suave' => $active, 'bg-[#e9e6e3] text-suave' => ! $active])>{{ $count }}</span>
     @endif
-    <x-icon :name="$icon" @class(['h-[18px] w-[18px] shrink-0', 'text-brand-100' => $active, 'text-stone-500 group-hover:text-stone-300' => ! $active]) />
-    <span class="truncate">{{ $slot }}</span>
 </a>

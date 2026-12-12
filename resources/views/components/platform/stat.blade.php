@@ -1,15 +1,10 @@
 @props(['label', 'value', 'suffix' => null, 'icon', 'tone' => 'brand', 'hint' => null])
-{{-- Número da Visão geral (PL01). --}}
-<div {{ $attributes->class('flex items-start gap-4 rounded-2xl border border-stone-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,.04)]') }}>
-    <span @class([
-        'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl',
-        'bg-brand-50 text-brand-700' => $tone === 'brand',
-        'bg-amber-50 text-amber-700' => $tone === 'amber',
-        'bg-sky-50 text-sky-700' => $tone === 'sky',
-    ])><x-icon :name="$icon" class="h-5 w-5" /></span>
-    <div class="min-w-0">
-        <dt class="text-sm font-medium text-stone-500">{{ $label }}</dt>
-        <dd class="mt-1 text-3xl font-semibold tracking-tight text-stone-900">{{ $value }}@if ($suffix)<span class="ml-1 text-base font-normal text-stone-500">{{ $suffix }}</span>@endif</dd>
-        @if ($hint)<p class="mt-1 text-xs text-stone-500">{{ $hint }}</p>@endif
-    </div>
+{{-- Número da Visão geral (PL02): rótulo com ícone discreto e valor grande. --}}
+<div {{ $attributes->class('flex flex-col gap-1.5 rounded-[14px] border border-linha bg-white px-[18px] py-4') }}>
+    <dt class="flex items-center gap-2.5 text-[12.5px] font-medium text-suave">
+        <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f3f1ef] text-suave"><x-icon :name="$icon" class="h-[15px] w-[15px]" /></span>
+        {{ $label }}
+    </dt>
+    <dd class="whitespace-nowrap text-2xl font-bold tracking-[-0.5px]">{{ $value }}@if ($suffix)<span class="ml-1 text-sm font-medium text-suave">{{ $suffix }}</span>@endif</dd>
+    @if ($hint)<p class="text-[11.5px] font-medium text-suave">{{ $hint }}</p>@endif
 </div>

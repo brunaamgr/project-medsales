@@ -59,7 +59,8 @@ it('lista os módulos com situação e uso', function () {
     ($this->admin)();
     $this->get('http://admin.localhost/')->assertSee('Módulos');
     $this->get(CATALOGO)->assertOk()->assertSee('Operação')->assertSee('30 de 30 funcionalidades prontas')->assertSee('5 de 5 funcionalidades prontas')->assertSee('Pré-anamnese')->assertSee('1 cliente ·')
-        ->assertDontSee('Núcleo')->assertDontSee('Pacientes')->assertSee('Acompanhamento')
+        // PL02: o cartão lista as funcionalidades ("Pacientes" é uma delas); o que não pode aparecer é o módulo.
+        ->assertDontSee('Núcleo')->assertDontSee('/modulos/pacientes', false)->assertDontSee('/modulos/core', false)->assertSee('Acompanhamento')
         ->assertSee('Extra')->assertSee('3 de 4 funcionalidades prontas')->assertSee('Previsto')->assertSee('0 de 2');
 });
 
