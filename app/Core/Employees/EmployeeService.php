@@ -12,6 +12,7 @@ use App\Core\Users\Models\User;
 use App\Shared\Support\Cpf;
 use App\Shared\Support\Transaction;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 final readonly class EmployeeService
@@ -21,6 +22,7 @@ final readonly class EmployeeService
         private AccessResolver $access,
         private SessionRevoker $sessions,
         private AuditLogger $audit,
+        private FirstAccess $firstAccess,
     ) {}
 
     /**
@@ -42,6 +44,29 @@ final readonly class EmployeeService
             $membership->replaceUnits($units);
             $this->fill(new Employee(['membership_id' => $membership->id, 'created_by' => $actor->id]), $data);
             $this->audit->record('funcionario.created', $membership, after: ['perfil' => $profile->value]);
+
+            return $membership;
+        });
+    }
+
+    /**
+     * PB13: conta criada pelo sistema (importação), sem senha conhecida e sem CPF. A pessoa cria a senha
+     * pelo link de primeiro acesso. Sem ator: não passa pelas travas de quem cadastra pela tela.
+     *
+     * @param  Collection<int, Unit>  $units
+     */
+    public function createPending(string $name, string $login, Profile $profile, Collection $units): Membership
+    {
+        return Transaction::run(function () use ($name, $login, $profile, $units): Membership {
+            // Senha aleatória que ninguém conhece: a conta não entra até o primeiro acesso.
+            $user = User::query()->create(['name' => $name, 'password' => Str::random(64)]);
+            $membership = new Membership(['user_id' => $user->id, 'status' => 'active', 'joined_at' => now()]);
+            $membership->login = $login;
+            $membership->save();
+            $membership->replaceRole($this->profiles->role($profile));
+            $membership->replaceUnits($units);
+            Employee::query()->create(['membership_id' => $membership->id, 'name' => $name]);
+            $this->audit->record('funcionario.created', $membership, after: ['perfil' => $profile->value, 'origem' => 'importacao']);
 
             return $membership;
         });
@@ -119,6 +144,7 @@ final readonly class EmployeeService
 
         Transaction::run(function () use ($target, $password): void {
             $target->user?->update(['password' => $password]);
+            $this->firstAccess->revoke($target);
             $this->revoke($target);
             $this->audit->record('funcionario.password_reset', $target);
         });

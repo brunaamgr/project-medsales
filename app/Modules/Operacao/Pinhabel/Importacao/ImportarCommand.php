@@ -3,6 +3,7 @@
 namespace App\Modules\Operacao\Pinhabel\Importacao;
 
 use App\Core\Audit\AuditLogger;
+use App\Core\Employees\FirstAccess;
 use App\Core\Tenancy\Models\Tenant;
 use App\Core\Tenancy\TenantContext;
 use App\Shared\Support\Transaction;
@@ -20,7 +21,8 @@ final class ImportarCommand extends Command
         {arquivos* : CSVs do export do Supabase (colunas tabela e dados)}
         {--gravar : grava de verdade (sem isso, só simula)}
         {--substituir : apaga a Operação da Pinhabel desse cliente antes de importar}
-        {--com-google : mantém eventos e e-mails do Google Agenda (só na migração definitiva)}';
+        {--com-google : mantém eventos e e-mails do Google Agenda (só na migração definitiva)}
+        {--equipe : importa só as operadoras (PB13): funcionárias sem senha, com link de primeiro acesso}';
 
     protected $description = 'Importa a Operação da Pinhabel a partir do export do Supabase';
 
@@ -44,6 +46,10 @@ final class ImportarCommand extends Command
         }
 
         $gravar = (bool) $this->option('gravar');
+        if ((bool) $this->option('equipe')) {
+            return $this->equipe($context, $tenant, $tabelas['operadores'] ?? null, $gravar);
+        }
+
         $substituir = (bool) $this->option('substituir');
         $comGoogle = (bool) $this->option('com-google');
         $this->info(($gravar ? 'IMPORTAÇÃO' : 'SIMULAÇÃO (nada é gravado)')." no cliente {$tenant->name} ({$tenant->subdomain}).");
@@ -73,6 +79,7 @@ final class ImportarCommand extends Command
                     return $resultado;
                 });
             } catch (SimulacaoDesfeita $s) {
+                /** @var array{gravados: array<string, int>, avisos: list<string>} $resultado */
                 $resultado = $s->resultado;
             } catch (Throwable $e) {
                 $this->error('Nada foi gravado. '.$e->getMessage());
@@ -84,6 +91,61 @@ final class ImportarCommand extends Command
             $gravar
                 ? $this->info('Importação concluída.')
                 : $this->warn('Simulação concluída: nada foi gravado. Rode de novo com --gravar para importar.');
+
+            return self::SUCCESS;
+        });
+    }
+
+    /**
+     * PB13: só a Equipe, em transação; na simulação nada fica gravado e nenhum link é gerado.
+     *
+     * @param  list<array<string, mixed>>|null  $operadores
+     */
+    private function equipe(TenantContext $context, Tenant $tenant, ?array $operadores, bool $gravar): int
+    {
+        if ($operadores === null) {
+            $this->error('A tabela operadores não veio no arquivo.');
+
+            return self::FAILURE;
+        }
+        $this->info(($gravar ? 'EQUIPE' : 'SIMULAÇÃO DA EQUIPE (nada é gravado)')." no cliente {$tenant->name} ({$tenant->subdomain}).");
+
+        return $context->run($tenant, function () use ($operadores, $gravar): int {
+            try {
+                $pessoas = Transaction::run(function () use ($operadores, $gravar): array {
+                    $pessoas = app(Equipe::class)->importar($operadores, $gravar);
+                    if (! $gravar) {
+                        throw new SimulacaoDesfeita(['equipe' => $pessoas]);
+                    }
+
+                    return $pessoas;
+                });
+            } catch (SimulacaoDesfeita $s) {
+                /** @var list<array{nome: string, login: string, perfil: string, consultora: bool, situacao: string, link: string|null}> $pessoas */
+                $pessoas = $s->resultado['equipe'];
+            } catch (Throwable $e) {
+                $this->error('Nada foi gravado. '.$e->getMessage());
+
+                return self::FAILURE;
+            }
+
+            $this->table(['Nome', 'Login', 'Perfil', 'Consultora', 'Situação'], array_map(
+                fn (array $p): array => [$p['nome'], $p['login'], $p['perfil'], $p['consultora'] ? 'sim' : 'não', $p['situacao']], $pessoas));
+            $this->line('A senha e as permissões por pessoa do legado não vêm: cada uma cria a senha pelo link e acessa o que o perfil libera em Perfis.');
+
+            if (! $gravar) {
+                $this->warn('Simulação concluída: nada foi gravado. Rode de novo com --gravar para criar as contas e os links.');
+
+                return self::SUCCESS;
+            }
+
+            $this->info('Links de primeiro acesso (valem uma vez, por '.FirstAccess::DAYS.' dias). Envie cada um só para a pessoa:');
+            foreach ($pessoas as $p) {
+                if ($p['link'] !== null) {
+                    $this->line("{$p['nome']} ({$p['login']}): {$p['link']}");
+                }
+            }
+            $this->info('Equipe concluída. Se um link vencer ou se perder, gere outro em Equipe.');
 
             return self::SUCCESS;
         });

@@ -21,3 +21,7 @@
 - Excluir funcionário apaga documentos e contatos e mantém o nome, para o histórico. Prazo de retenção a validar com o jurídico.
 - A migration não reverte se já houver conta sem e-mail.
 - `'essential' => true` liga a funcionalidade nova em quem já tem o módulo; permissão fora dos manifestos é removida no `access:sync`.
+
+## Link de primeiro acesso (PB13, 12/12/2026)
+
+Conta criada pelo sistema (importação de operadoras) nasce com senha aleatória que ninguém conhece e sem CPF. A pessoa cria a senha por um link de primeiro acesso: token de 64 caracteres, só o hash em `first_access_tokens` (com `tenant_id`), uso único, 7 dias. O escopo do tenant recusa o link em outro cliente; conta suspensa ou removida não usa o link. Gerar outro link, ou a administração trocar a senha, cancela os abertos. Tudo vai para a auditoria (`funcionario.primeiro_acesso.gerado` e `.concluido`). Senha em branco aberta foi descartada: quem soubesse o login criaria a senha no lugar da pessoa. O CPF fica para a administração completar ao editar o cadastro.

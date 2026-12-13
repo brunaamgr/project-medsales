@@ -2,6 +2,7 @@
 
 use App\Core\Audit\Http\AuditController;
 use App\Core\Employees\Http\EmployeeController;
+use App\Core\Employees\Http\FirstAccessController;
 use App\Core\Employees\Http\OwnPasswordController;
 use App\Core\Employees\Http\ProfileController;
 use App\Core\Invitations\Http\InvitationController;
@@ -15,6 +16,8 @@ Route::get('/marca/tema.css', [BrandingAssetController::class, 'theme'])->name('
 Route::middleware('throttle:20,1')->group(function (): void {
     Route::get('/convite/{token}', [InvitationController::class, 'show'])->name('invitation.show');
     Route::post('/convite/{token}', [InvitationController::class, 'store'])->name('invitation.store');
+    Route::get('/primeiro-acesso/{token}', [FirstAccessController::class, 'show'])->name('first-access.show');
+    Route::post('/primeiro-acesso/{token}', [FirstAccessController::class, 'store'])->name('first-access.store');
 });
 
 Route::middleware(['auth', 'tenant.member'])->group(function (): void {
@@ -42,6 +45,7 @@ Route::middleware(['auth', 'tenant.member'])->group(function (): void {
         Route::put('/{member}', [EmployeeController::class, 'update'])->middleware('permission:core.usuario.update')->name('update');
         Route::put('/{member}/status', [EmployeeController::class, 'status'])->middleware('permission:core.usuario.suspend')->name('status');
         Route::put('/{member}/senha', [EmployeeController::class, 'password'])->middleware('permission:core.usuario.reset_password')->name('password');
+        Route::post('/{member}/primeiro-acesso', [FirstAccessController::class, 'issue'])->middleware('permission:core.usuario.reset_password')->name('first-access');
         Route::delete('/{member}', [EmployeeController::class, 'destroy'])->middleware('permission:core.usuario.delete')->name('destroy');
     });
 });

@@ -66,6 +66,21 @@
                         <p class="text-sm text-stone-600">Esta conta usa e-mail próprio; a pessoa troca a senha por "Esqueci minha senha".</p>
                     @endif
                 </x-card>
+                @if ($managed && $member->status === 'active')
+                    <x-card title="Link de primeiro acesso">
+                        <p class="mb-3 text-sm text-stone-600">A pessoa abre o link e cria a própria senha. Vale uma vez, por {{ \App\Core\Employees\FirstAccess::DAYS }} dias. Gerar outro cancela o anterior.</p>
+                        @if (session('first_access_url'))
+                            <label class="mb-3 block text-sm">
+                                <span class="mb-1 block font-medium">Copie e envie só para essa pessoa:</span>
+                                <input type="text" readonly value="{{ session('first_access_url') }}" class="w-full rounded border border-stone-300 px-3 py-2 font-mono text-xs">
+                            </label>
+                        @endif
+                        <form method="POST" action="{{ route('employees.first-access', $member) }}">
+                            @csrf
+                            <x-button>Gerar link de primeiro acesso</x-button>
+                        </form>
+                    </x-card>
+                @endif
             @endcan
             @can('core.usuario.suspend')
                 <x-card :title="$member->status === 'active' ? 'Suspender acesso' : 'Reativar acesso'">
