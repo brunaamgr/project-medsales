@@ -4,9 +4,9 @@
         <div class="grid gap-4 md:grid-cols-2">
             <div>
                 <label for="color" class="mb-1 block text-sm font-medium">Cor principal</label>
-                <div class="flex gap-2">
-                    <input type="color" value="{{ old('color', $branding->chosenColor) }}" aria-label="Escolher cor" data-color-picker class="h-10 w-14 rounded-md border border-stone-300 bg-white">
-                    <input id="color" name="color" value="{{ old('color', $branding->chosenColor) }}" required maxlength="7" data-color-text class="w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm">
+                <div class="flex gap-2" x-data="corMarca">
+                    <input type="color" value="{{ old('color', $branding->chosenColor) }}" aria-label="Escolher cor" x-ref="seletor" @input="doSeletor" class="h-10 w-14 rounded-md border border-stone-300 bg-white">
+                    <input id="color" name="color" value="{{ old('color', $branding->chosenColor) }}" required maxlength="7" x-ref="texto" @input="doTexto" class="w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm">
                 </div>
                 @error('color')<p class="mt-1 text-sm text-red-700">{{ $message }}</p>@enderror
                 @if ($branding->adjusted())

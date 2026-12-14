@@ -154,4 +154,17 @@ Alpine.data('previaCliente', () => ({
     },
 }));
 
+// Identidade visual: o seletor de cor e o campo de texto (que é o enviado) andam juntos.
+Alpine.data('corMarca', () => ({
+    doSeletor(event) {
+        this.$refs.texto.value = event.target.value;
+    },
+    doTexto(event) {
+        const valor = event.target.value.trim();
+        if (/^#[0-9a-fA-F]{6}$/.test(valor)) {
+            this.$refs.seletor.value = valor.toLowerCase();
+        }
+    },
+}));
+
 Alpine.start();

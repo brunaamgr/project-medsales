@@ -57,6 +57,15 @@ it('Super Adm troca cor, nome curto e logo; o tema e o login mudam', function ()
     $this->get($this->url($this->a, '/login'))->assertOk()->assertSee('/marca/logo', false)->assertSee('Alfa');
 });
 
+it('o seletor de cor alimenta o campo enviado', function () {
+    $this->login($this->a, $this->owner);
+
+    // O seletor não tem name: sem o corMarca, salvar mandava a cor antiga.
+    $this->get($this->url($this->a, '/identidade'))->assertOk()
+        ->assertSee('x-data="corMarca"', false)->assertSee('x-ref="seletor" @input="doSeletor"', false)
+        ->assertSee('name="color"', false)->assertSee('x-ref="texto"', false);
+});
+
 it('o logo é regravado como PNG e reduzido', function () {
     $this->login($this->a, $this->owner);
     ($this->save)(['logo' => UploadedFile::fake()->image('grande.jpg', 2000, 1000)])->assertSessionHasNoErrors();

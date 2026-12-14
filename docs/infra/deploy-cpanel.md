@@ -92,6 +92,7 @@ APP_NAME=MedSales
 APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://admin.medsalesbr.com
+# Sem porta: os links dos clientes (endereço, convite, primeiro acesso) copiam esquema e porta do APP_URL. Com :8000 todos quebram.
 
 TENANCY_BASE_DOMAIN=medsalesbr.com
 PLATFORM_HOST=admin.medsalesbr.com
