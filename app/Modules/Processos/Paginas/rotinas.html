@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+%%CABECALHO%%
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<script>
+ if (new URLSearchParams(location.search).get('embedded') === '1') {
+   document.documentElement.classList.add('embedded');
+ }
+</script>
+<title>Rotinas · %%MARCA%%</title>
+<style>
+ *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+ :root{
+   --accent:#1E3A6B;--accent-dark:#142C52;--accent-light:#3B6FC9;--accent-soft:rgba(30,58,107,.08);--accent-border:rgba(30,58,107,.22);
+   --accent-royal:#2A52A8;
+   --bg:#ffffff;--surface:#ffffff;--surface-2:#fafbfc;--surface-3:#f0f2f5;
+   --text:#1F2937;--text-2:#4A5568;--muted:#8a94a3;
+   --border:#e4e7ec;--border-strong:#cfd5de;
+   --danger:#c0392b;--success:#3a8c5f;--warning:#a87332;
+ }
+ html,body{background:var(--bg);color:var(--text-2);font-family:'Poppins','Arial',sans-serif;font-size:14px;line-height:1.5;font-weight:400}
+ h1,h2,h3,h4{font-family:'Poppins','Arial',sans-serif;font-weight:600;letter-spacing:0;color:var(--accent)}
+
+ .header{background:var(--surface);border-bottom:1px solid var(--border);padding:24px 32px;position:relative;overflow:hidden}
+ .header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--accent) 0%,var(--accent-royal) 50%,var(--accent-light) 100%)}
+ .header-row{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+ .brand h1{font-size:26px;color:var(--accent);font-weight:700;letter-spacing:-.01em}
+ .header-meta{font-size:12px;color:var(--muted);text-align:right}
+ .header-meta strong{color:var(--text-2);font-weight:500}
+
+ .container{max-width:1480px;margin:0 auto;padding:24px 32px}
+
+ .toolbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:24px}
+ .search-wrap{position:relative;flex:1;min-width:260px}
+ .search-input{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:13px 16px;color:var(--text);font-family:inherit;font-size:14px;transition:border-color .2s,box-shadow .2s}
+ .search-input::placeholder{color:var(--muted)}
+ .search-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+ .search-clear{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;padding:4px 8px;border-radius:6px;display:none}
+ .search-clear:hover{color:var(--accent);background:var(--accent-soft)}
+ .search-clear.show{display:block}
+
+ .btn-primary{background:var(--accent);color:#fff;border:none;padding:12px 20px;border-radius:10px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:600;letter-spacing:.03em;display:inline-flex;align-items:center;gap:8px;transition:all .15s;white-space:nowrap}
+ .btn-primary:hover{background:var(--accent-dark)}
+ .btn-ghost{background:var(--surface);color:var(--text-2);border:1px solid var(--border);padding:11px 18px;border-radius:10px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:500;transition:all .15s}
+ .btn-ghost:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+
+ /* TIMELINE DE PESSOAS (estilo Jornada — cards inline, sem popup) */
+ .rot-timeline{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:22px;padding-bottom:32px}
+ .rot-pessoa-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px 24px;position:relative;overflow:hidden;box-shadow:0 2px 8px rgba(30,41,59,.04);transition:box-shadow .2s}
+ .rot-pessoa-card:hover{box-shadow:0 6px 20px rgba(30,58,107,.08)}
+ .rot-pessoa-card::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent) 0%,var(--accent-royal) 50%,var(--accent-light) 100%)}
+
+ .rot-pessoa-head{display:flex;align-items:center;gap:14px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--surface-3)}
+ .rot-avatar{width:46px;height:46px;border-radius:50%;background:var(--accent-soft);border:1px solid var(--accent-border);color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex-shrink:0;text-transform:uppercase}
+ .rot-pessoa-info{flex:1;min-width:0}
+ .rot-pessoa-nome{font-size:18px;font-weight:700;color:var(--accent);line-height:1.2;letter-spacing:-.01em}
+ .rot-pessoa-cargo{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;font-weight:600;margin-top:4px}
+ .rot-pessoa-total{font-size:12px;color:var(--text-2);white-space:nowrap;background:var(--accent-soft);color:var(--accent);padding:5px 12px;border-radius:999px;font-weight:600;flex-shrink:0;font-variant-numeric:tabular-nums}
+
+ /* Botões admin no canto do card (só em modo gestor) */
+ .rot-pessoa-admin{position:absolute;top:14px;right:14px;display:none;gap:6px;z-index:2}
+ .admin-mode .rot-pessoa-admin{display:flex}
+ .admin-mode .rot-pessoa-card{padding-right:110px}
+ .icon-btn{background:var(--surface);border:1px solid var(--border);color:var(--text-2);height:30px;padding:0 12px;border-radius:7px;cursor:pointer;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;transition:all .15s;font-family:inherit;box-shadow:0 1px 2px rgba(30,41,59,.05)}
+ .icon-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+ @media(max-width:640px){
+  .admin-mode .rot-pessoa-card{padding-right:24px;padding-top:56px}
+  .rot-pessoa-admin{top:12px;right:12px}
+ }
+
+ /* EMPTY STATE */
+ .empty{text-align:center;padding:60px 20px;color:var(--muted)}
+ .empty-title{font-size:16px;color:var(--text-2);margin-bottom:6px;font-weight:600}
+ .empty-sub{font-size:13px}
+
+ /* MODAL */
+ .rot-modal-overlay{position:fixed;inset:0;background:rgba(20,44,82,.45);display:none;align-items:center;justify-content:center;z-index:9999;padding:20px;backdrop-filter:blur(2px)}
+ .rot-modal-overlay.open{display:flex}
+ .rot-modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;max-width:680px;width:100%;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(20,44,82,.18)}
+ .rot-modal-head{display:flex;justify-content:space-between;align-items:flex-start;padding:22px 26px;border-bottom:1px solid var(--border);gap:16px}
+ .rot-modal-head-text{flex:1;min-width:0;display:flex;align-items:center;gap:14px}
+ .rot-modal-avatar{width:48px;height:48px;border-radius:50%;background:var(--accent-soft);border:1px solid var(--accent-border);color:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex-shrink:0;text-transform:uppercase}
+ .rot-modal-title{font-size:20px;font-weight:700;color:var(--accent);line-height:1.2;letter-spacing:-.01em}
+ .rot-modal-cargo{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;font-weight:600;margin-top:2px}
+ .rot-modal-close{background:none;border:none;color:var(--muted);font-size:28px;cursor:pointer;padding:0 4px;line-height:1;flex-shrink:0;font-family:inherit}
+ .rot-modal-close:hover{color:var(--accent)}
+ .rot-modal-body{padding:18px 26px;overflow-y:auto;flex:1}
+
+ /* CHECKLIST (clean — sem bordas por linha; espaço + hover como contraste) */
+ .check-list{display:flex;flex-direction:column;gap:0}
+ .check-item{display:flex;align-items:flex-start;gap:12px;padding:9px 10px;border-radius:8px;cursor:pointer;transition:background .12s;user-select:none;position:relative;background:transparent;border:0}
+ .check-item:hover{background:var(--surface-2)}
+ .check-item.pending{opacity:.45;pointer-events:none}
+ .check-box{width:19px;height:19px;border:1.5px solid var(--border-strong);border-radius:5px;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:#fff;transition:all .12s;margin-top:2px}
+ .check-item:hover .check-box{border-color:var(--accent)}
+ .check-item.done .check-box{background:var(--accent);border-color:var(--accent)}
+ .check-box::after{content:"";display:block;width:5px;height:10px;border-right:2px solid #fff;border-bottom:2px solid #fff;transform:rotate(45deg) scale(0);transition:transform .12s;margin-top:-2px}
+ .check-item.done .check-box::after{transform:rotate(45deg) scale(1)}
+ .check-text{flex:1;font-size:14px;color:var(--text);line-height:1.45}
+ .check-item.done .check-text{text-decoration:line-through;color:var(--muted)}
+ .check-meta{display:flex;align-items:center;gap:6px;margin-top:3px;min-height:0}
+ /* Diária é o padrão — vira ruído se aparecer em toda linha; só semanal/mensal chamam atenção */
+ .check-freq{font-size:9.5px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;padding:1px 6px;border-radius:4px}
+ .check-freq.diaria{display:none}
+ .check-freq.semanal{background:rgba(168,115,50,.1);color:var(--warning)}
+ .check-freq.mensal{background:rgba(58,140,95,.1);color:var(--success)}
+ .check-time{font-size:11px;color:var(--muted)}
+
+ /* Cabeçalho de categoria — label + contador; sem bordas, separação por espaço */
+ .check-cat{display:flex;justify-content:space-between;align-items:baseline;margin:20px 0 4px;padding:0 4px}
+ .check-cat:first-child{margin-top:0}
+ .check-cat-nome{font-size:10.5px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.16em}
+ .check-cat-contador{font-size:11px;color:var(--muted);font-weight:500;font-variant-numeric:tabular-nums}
+
+ .rot-modal-foot{display:flex;gap:10px;justify-content:flex-end;align-items:center;padding:16px 26px;border-top:1px solid var(--border);background:var(--surface-2);flex-wrap:wrap}
+ .rot-modal-actions{display:flex;gap:8px}
+
+ /* EDITOR */
+ .editor-field{margin-bottom:16px}
+ .editor-field label{display:block;font-size:11px;text-transform:uppercase;color:var(--accent);font-weight:600;letter-spacing:.1em;margin-bottom:8px}
+ .editor-field input,.editor-field textarea,.editor-field select{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:11px 13px;color:var(--text);font-family:inherit;font-size:14px;line-height:1.5}
+ .editor-field input:focus,.editor-field textarea:focus,.editor-field select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+ .editor-row{display:flex;gap:10px;flex-wrap:wrap}
+ .editor-row > *{flex:1;min-width:160px}
+
+ .editor-items-list{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+ .editor-item-row{display:flex;gap:8px;align-items:center}
+ .editor-item-row > .cat-combo{flex:0 0 180px}
+ .editor-item-row > input[type=text]{flex:1;min-width:0}
+ .editor-item-row select{width:130px;flex-shrink:0}
+
+ /* Combo de categoria — escolhe existente ou digita nova */
+ .cat-combo{position:relative;font-family:inherit}
+ .cat-combo-btn{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:11px 32px 11px 13px;color:var(--text);font-family:inherit;font-size:14px;line-height:1.5;cursor:pointer;text-align:left;position:relative;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:border-color .15s,box-shadow .15s}
+ .cat-combo-btn:hover{border-color:var(--accent-border)}
+ .cat-combo.open .cat-combo-btn{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+ .cat-combo-btn.empty{color:var(--muted)}
+ .cat-combo-btn::after{content:"";position:absolute;right:13px;top:50%;width:8px;height:8px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:translateY(-70%) rotate(45deg);transition:transform .15s}
+ .cat-combo.open .cat-combo-btn::after{transform:translateY(-30%) rotate(-135deg);border-color:var(--accent)}
+ .cat-combo-panel{position:absolute;top:calc(100% + 4px);left:0;right:0;min-width:220px;background:var(--surface);border:1px solid var(--border);border-radius:10px;box-shadow:0 12px 32px rgba(30,58,107,.14),0 2px 6px rgba(30,58,107,.05);z-index:100;padding:6px;display:none;max-height:280px;overflow-y:auto}
+ .cat-combo.open .cat-combo-panel{display:block}
+ .cat-combo-nova{display:flex;gap:6px;padding:4px 4px 6px}
+ .cat-combo-nova input{flex:1;background:var(--surface-2);border:1px solid var(--border);border-radius:6px;padding:7px 10px;font-size:13px;font-family:inherit;min-width:0;color:var(--text)}
+ .cat-combo-nova input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft);background:#fff}
+ .cat-combo-nova button{background:var(--accent);color:#fff;border:0;padding:0 12px;border-radius:6px;font-family:inherit;font-size:16px;font-weight:600;cursor:pointer;flex-shrink:0;line-height:1}
+ .cat-combo-nova button:disabled{opacity:.3;cursor:not-allowed}
+ .cat-combo-divisor{height:1px;background:var(--border);margin:2px 4px}
+ .cat-combo-opt{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--text);background:none;border:0;width:100%;text-align:left;font-family:inherit;transition:background .12s}
+ .cat-combo-opt:hover{background:var(--surface-3)}
+ .cat-combo-opt.selected{background:var(--accent-soft);color:var(--accent);font-weight:600}
+ .cat-combo-opt-check{width:12px;flex-shrink:0;color:var(--accent);opacity:0;font-weight:700}
+ .cat-combo-opt.selected .cat-combo-opt-check{opacity:1}
+ .cat-combo-vazio{padding:10px 12px;color:var(--muted);font-size:12px;text-align:center}
+ .editor-item-del{flex-shrink:0;background:var(--surface);border:1px solid var(--border);color:var(--muted);width:36px;height:42px;border-radius:7px;cursor:pointer;font-family:inherit}
+ .editor-item-del:hover{border-color:var(--danger);color:var(--danger)}
+
+ .modal-actions{display:flex;gap:10px;justify-content:flex-end;padding:18px 26px;border-top:1px solid var(--border);background:var(--surface-2);flex-wrap:wrap}
+ .btn-delete{color:var(--danger);border-color:rgba(192,57,43,.4)}
+ .btn-delete:hover{background:rgba(192,57,43,.06);border-color:var(--danger);color:var(--danger)}
+
+ .embedded .header{display:none !important}
+ /* Quando embutido, o pai já cuida do respiro lateral — evita padding duplicado */
+ .embedded .container{padding:14px 0 0 0}
+
+ /* TOAST */
+ .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--accent);border:1px solid var(--accent-dark);color:#fff;padding:12px 22px;border-radius:10px;font-size:13px;z-index:10000;transition:transform .25s;box-shadow:0 8px 24px rgba(30,58,107,.25)}
+ .toast.show{transform:translateX(-50%) translateY(0)}
+
+ /* Mobile */
+ @media(max-width:640px){
+   .container{padding:14px}
+   .header{padding:14px 16px}
+   .brand h1{font-size:20px}
+   .rot-pessoa-card{padding:18px}
+   .rot-modal{max-height:94vh}
+   .rot-modal-head,.rot-modal-body,.rot-modal-foot,.modal-actions{padding-left:18px;padding-right:18px}
+   .toolbar{flex-direction:column;align-items:stretch}
+   .btn-primary,.btn-ghost{width:100%;justify-content:center}
+   .editor-item-row{flex-wrap:wrap}
+   .editor-item-row select{width:100%}
+ }
+
+  /* === LIGHT THEME OVERRIDES === */
+  select, .filter-select, .field select { background-color:#ffffff !important; color:#1e293b !important; border:1px solid rgba(37,99,235,.20); padding:10px 36px 10px 14px; border-radius:8px; font-family:inherit; font-size:14px; cursor:pointer; -webkit-appearance:none; -moz-appearance:none; appearance:none; background-image:url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%231e293b' d='M0 0l6 8 6-8z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; background-size:10px; transition:border-color .15s,box-shadow .15s; }
+  select:focus, .filter-select:focus, .field select:focus { outline:none; border-color:#1e293b !important; box-shadow:0 0 0 3px rgba(30,41,59,.12); }
+  select option { background:#ffffff; color:#1e293b; }
+  .field input[type="text"], .field input[type="number"], .field input[type="date"], .field input[type="tel"], .field input[type="password"], .field input[type="email"], .field textarea { background-color:#ffffff !important; color:#1e293b !important; border:1px solid rgba(37,99,235,.20); }
+  .field input:focus, .field textarea:focus { border-color:#1e293b !important; box-shadow:0 0 0 3px rgba(30,41,59,.12) !important; }
+
+</style>
+<style>
+:root, html, body { color-scheme: light !important; }
+select, .filter-select { color-scheme: light !important; background-color: #ffffff !important; color: #1e293b !important; }
+select option, select optgroup { background-color: #ffffff !important; color: #1e293b !important; }
+</style>
+<script defer src="%%PUBLICO:legado-processos/custom-select.js%%"></script>
+</head>
+<body>
+
+<div id="dashboard">
+ <header class="header">
+  <div class="header-row">
+   <div class="brand"><h1>Rotinas da equipe</h1></div>
+   <div class="header-meta">
+    <div>Última atualização <strong id="lastUpdate">—</strong></div>
+    <div style="margin-top:4px">Lista de tarefas de cada pessoa, por função</div>
+   </div>
+  </div>
+ </header>
+
+ <div class="container">
+  <div class="toolbar">
+   <div class="search-wrap">
+    <input id="searchInput" class="search-input" type="text" placeholder="Buscar por pessoa, cargo ou item da rotina…" autocomplete="off">
+    <button id="searchClear" class="search-clear" type="button" aria-label="Limpar busca">×</button>
+   </div>
+   <button id="btnNew" class="btn-primary" style="display:none">+ Nova pessoa</button>
+   <button id="btnAdminToggle" class="btn-ghost" title="Modo edição" style="display:none">Editar</button>
+  </div>
+
+  <div class="rot-timeline" id="rotGrid"></div>
+
+  <div class="empty" id="emptyState" style="display:none">
+   <div class="empty-title">Nenhuma rotina encontrada</div>
+   <div class="empty-sub">Tente outra palavra-chave ou cadastre uma nova pessoa.</div>
+  </div>
+ </div>
+</div>
+
+<!-- Modal de visualização removido: rotinas agora renderizam inline (estilo Jornada) -->
+
+<!-- Modal de edição (admin) -->
+<div class="rot-modal-overlay" id="modalEdit">
+ <div class="rot-modal">
+  <div class="rot-modal-head">
+   <div class="rot-modal-head-text"><div class="rot-modal-title" id="editTitle">Nova pessoa</div></div>
+   <button class="rot-modal-close" id="editClose" aria-label="Fechar">×</button>
+  </div>
+  <div class="rot-modal-body">
+   <div class="editor-row">
+    <div class="editor-field">
+     <label>Nome</label>
+     <input type="text" id="fPessoa" placeholder="Ex.: Maria Silva">
+    </div>
+    <div class="editor-field">
+     <label>Cargo (opcional)</label>
+     <input type="text" id="fCargo" placeholder="Ex.: Recepção">
+    </div>
+   </div>
+   <div class="editor-field">
+    <label>Itens da rotina</label>
+    <div id="itemsList" class="editor-items-list"></div>
+    <button type="button" id="btnAddItem" class="btn-ghost" style="font-size:12px;padding:8px 14px">+ Adicionar item</button>
+   </div>
+  </div>
+  <div class="modal-actions">
+   <button type="button" class="btn-ghost" id="btnEditCancel">Cancelar</button>
+   <button type="button" class="btn-ghost btn-delete" id="btnEditDelete" style="display:none">Excluir pessoa</button>
+   <button type="button" class="btn-primary" id="btnEditSave">Salvar</button>
+  </div>
+ </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+
+
+// ===== CAMADA DE API (mesma ponte da página principal) =====
+const API_URL = window.MS_CONTEXTO.apiUrl;
+let modoOffline = false;
+
+async function apiListar(tipo) {
+ const r = await fetch(API_URL + '?tipo=' + tipo, { cache: 'no-store' });
+ if (!r.ok) throw new Error('http ' + r.status);
+ const j = await r.json();
+ if (!j.ok) throw new Error(j.erro || 'erro');
+ return j.dados || [];
+}
+async function apiEscrever(payload) {
+ const r = await fetch(API_URL, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': window.MS_CONTEXTO.csrf },
+  body: JSON.stringify(payload)
+ });
+ let j = null;
+ try { j = await r.json(); } catch (e) {}
+ if (!r.ok || !j || !j.ok) throw new Error((j && j.erro) || ('http ' + r.status));
+ return j;
+}
+if (new URLSearchParams(location.search).get('embedded') === '1') {
+ document.documentElement.classList.add('embedded');
+}
+
+const FREQUENCIAS = [
+ { id: 'diaria',    nome: 'Diária' },
+ { id: 'semanal',   nome: 'Semanal' },
+ { id: 'mensal',    nome: 'Mensal' },
+ { id: 'permanente',nome: 'Permanente' }
+];
+
+
+// ===== DOM HELPERS =====
+function el(tag, attrs, ...children) {
+ const node = document.createElement(tag);
+ if (attrs) for (const k in attrs) {
+  if (k === 'class') node.className = attrs[k];
+  else if (k === 'style') node.setAttribute('style', attrs[k]);
+  else if (k.startsWith('on')) node.addEventListener(k.slice(2), attrs[k]);
+  else node.setAttribute(k, attrs[k]);
+ }
+ for (const c of children) {
+  if (c == null || c === false) continue;
+  if (Array.isArray(c)) c.forEach(x => x && node.appendChild(typeof x === 'string' || typeof x === 'number' ? document.createTextNode(String(x)) : x));
+  else node.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c);
+ }
+ return node;
+}
+function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+function norm(s) { return s == null ? '' : String(s).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim(); }
+function newId(p) { return (p || 'rot') + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7); }
+function initials(name) {
+ if (!name) return '?';
+ const parts = String(name).trim().split(/\s+/);
+ return (parts[0]?.[0] || '') + (parts[1]?.[0] || '');
+}
+function toast(msg) {
+ const t = document.getElementById('toast'); t.textContent = msg;
+ t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ===== STATE =====
+let state = {
+ rotinas: [],
+ query: '',
+ admin: false,
+ editingId: null,
+ editingItens: [],
+ checksHoje: new Map(),          // rotinaId -> Set(item_texto marcados como feitos HOJE)
+ checksPendentes: new Set()      // 'rotinaId||item_texto' — em toggle (evita duplo clique)
+};
+
+// ===== CHECKS (checklist diária) — carregarChecksTodosHoje() está mais abaixo =====
+async function apiMarcar(payload) {
+ const r = await fetch(API_URL, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': window.MS_CONTEXTO.csrf },
+  body: JSON.stringify({ tipo: 'check', acao: 'marcar', dados: payload })
+ });
+ const j = await r.json().catch(() => ({ ok: false }));
+ if (!r.ok || !j.ok) throw new Error(j.erro || ('http ' + r.status));
+}
+async function apiDesmarcar(payload) {
+ const r = await fetch(API_URL, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': window.MS_CONTEXTO.csrf },
+  body: JSON.stringify({ tipo: 'check', acao: 'desmarcar', dados: payload })
+ });
+ const j = await r.json().catch(() => ({ ok: false }));
+ if (!r.ok || !j.ok) throw new Error(j.erro || ('http ' + r.status));
+}
+
+// ===== DADOS =====
+function saveRotinas() {
+ document.getElementById('lastUpdate').textContent = new Date().toLocaleString('pt-BR');
+}
+async function carregarRotinas() {
+ try { state.rotinas = await apiListar('rotina'); return true; }
+ catch (e) { toast('Não foi possível carregar as rotinas. Atualize a página.'); return false; }
+}
+
+// ===== FILTRO + RENDER =====
+function filterRotinas() {
+ const q = norm(state.query);
+ if (!q) return state.rotinas;
+ return state.rotinas.filter(r => {
+  const hay = norm([r.pessoa, r.cargo, ...(r.itens||[]).map(i => i.texto)].join(' '));
+  return hay.includes(q);
+ });
+}
+
+
+function renderGrid() {
+ const filtered = filterRotinas();
+ const grid = document.getElementById('rotGrid');
+ const empty = document.getElementById('emptyState');
+ clear(grid);
+ if (!filtered.length) { empty.style.display = 'block'; return; }
+ empty.style.display = 'none';
+
+ // Renderiza cada pessoa como um card inline (checklist direto, sem popup)
+ filtered.forEach(r => {
+  const checksSet = state.checksHoje.get(r.id) || new Set();
+
+  // Agrupa itens por categoria (preserva ordem de aparição)
+  const grupos = [];
+  const idx = new Map();
+  (r.itens || []).forEach(item => {
+   const cat = (item.categoria || '').trim() || 'Geral';
+   if (!idx.has(cat)) { idx.set(cat, grupos.length); grupos.push({ nome: cat, itens: [] }); }
+   grupos[idx.get(cat)].itens.push(item);
+  });
+
+  const totalItens = (r.itens || []).length;
+  const feitosTotal = (r.itens || []).filter(it => checksSet.has(it.texto || '')).length;
+
+  const card = el('div', { class: 'rot-pessoa-card' });
+
+  // Botões admin (só em modo gestor)
+  card.appendChild(el('div', { class: 'rot-pessoa-admin' },
+   el('button', {
+    class: 'icon-btn', title: 'Editar pessoa',
+    onclick: (e) => { e.stopPropagation(); openEditor(r.id); }
+   }, 'Editar')
+  ));
+
+  // Header: avatar + nome/cargo + total do dia
+  card.appendChild(el('div', { class: 'rot-pessoa-head' },
+   el('div', { class: 'rot-avatar' }, initials(r.pessoa)),
+   el('div', { class: 'rot-pessoa-info' },
+    el('div', { class: 'rot-pessoa-nome' }, r.pessoa || '(sem nome)'),
+    r.cargo ? el('div', { class: 'rot-pessoa-cargo' }, r.cargo) : null
+   ),
+   el('div', { class: 'rot-pessoa-total' }, feitosTotal + ' / ' + totalItens + ' hoje')
+  ));
+
+  // Lista de tarefas agrupada por categoria
+  const list = el('div', { class: 'check-list' });
+  grupos.forEach(grupo => {
+   if (grupos.length > 1 || grupo.nome !== 'Geral') {
+    const feitosGrupo = grupo.itens.filter(it => checksSet.has(it.texto || '')).length;
+    list.appendChild(el('div', { class: 'check-cat' },
+     el('span', { class: 'check-cat-nome' }, grupo.nome),
+     el('span', { class: 'check-cat-contador' }, feitosGrupo + ' / ' + grupo.itens.length)
+    ));
+   }
+   grupo.itens.forEach(item => {
+    const freq = FREQUENCIAS.find(f => f.id === item.frequencia) || FREQUENCIAS[0];
+    const texto = item.texto || '(sem descrição)';
+    const feito = checksSet.has(texto);
+    const pendKey = r.id + '||' + texto;
+    const pendente = state.checksPendentes.has(pendKey);
+    const cls = 'check-item' + (feito ? ' done' : '') + (pendente ? ' pending' : '');
+    const row = el('div', { class: cls, onclick: () => toggleCheck(r.id, texto) },
+     el('div', { class: 'check-box' }),
+     el('div', { class: 'check-text' },
+      texto,
+      el('div', { class: 'check-meta' },
+       el('span', { class: 'check-freq ' + (item.frequencia || 'diaria') }, freq.nome)
+      )
+     )
+    );
+    list.appendChild(row);
+   });
+  });
+  card.appendChild(list);
+
+  grid.appendChild(card);
+ });
+}
+
+// Toggle otimista: atualiza UI antes do servidor confirmar; reverte se falhar
+async function toggleCheck(rotinaId, itemTexto) {
+ const pendKey = rotinaId + '||' + itemTexto;
+ if (state.checksPendentes.has(pendKey)) return;
+ const r = state.rotinas.find(x => x.id === rotinaId);
+ if (!r) return;
+ state.checksPendentes.add(pendKey);
+ let set = state.checksHoje.get(rotinaId);
+ if (!set) { set = new Set(); state.checksHoje.set(rotinaId, set); }
+ const eraFeito = set.has(itemTexto);
+ if (eraFeito) set.delete(itemTexto); else set.add(itemTexto);
+ renderGrid();
+ try {
+  const payload = { rotinaId, pessoa: r.pessoa || '', itemTexto };
+  if (eraFeito) await apiDesmarcar(payload);
+  else await apiMarcar(payload);
+ } catch (e) {
+  if (eraFeito) set.add(itemTexto); else set.delete(itemTexto);
+  toast('Não foi possível salvar: ' + e.message);
+ } finally {
+  state.checksPendentes.delete(pendKey);
+  renderGrid();
+ }
+}
+
+// Busca TODOS os checks de hoje em uma chamada só (evita 1 request por pessoa)
+async function carregarChecksTodosHoje() {
+ try {
+  const r = await fetch(API_URL + '?tipo=check', { cache: 'no-store' });
+  if (!r.ok) return;
+  const j = await r.json();
+  const rows = j.dados || [];
+  const map = new Map();
+  rows.forEach(c => {
+   const rid = c.rotina_id;
+   if (!map.has(rid)) map.set(rid, new Set());
+   map.get(rid).add(c.item_texto);
+  });
+  state.checksHoje = map;
+ } catch (e) { /* silêncio — se falhar, apenas mostra tudo desmarcado */ }
+}
+
+// ===== EDIT MODAL =====
+// Coleta categorias únicas: das rotinas já cadastradas + do editor atual
+function coletarTodasCategorias() {
+ const set = new Set();
+ state.editingItens.forEach(i => { const c = (i && i.categoria || '').trim(); if (c) set.add(c); });
+ state.rotinas.forEach(r => (r.itens || []).forEach(it => {
+  const c = (it && it.categoria || '').trim();
+  if (c) set.add(c);
+ }));
+ return Array.from(set).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+}
+
+// Combo de categoria: botão + painel com "+ nova" no topo e lista de existentes
+function criarComboCategoria(valorInicial, onPick) {
+ let atual = valorInicial || '';
+ const wrap = el('div', { class: 'cat-combo' });
+ const btn = el('button', { type: 'button', class: 'cat-combo-btn' + (atual ? '' : ' empty') },
+  atual || 'Escolha ou digite'
+ );
+ const panel = el('div', { class: 'cat-combo-panel' });
+ wrap.appendChild(btn);
+ wrap.appendChild(panel);
+
+ function definir(valor) {
+  atual = valor;
+  btn.textContent = valor || 'Escolha ou digite';
+  btn.classList.toggle('empty', !valor);
+  wrap.classList.remove('open');
+  onPick(valor);
+ }
+
+ function rebuild() {
+  clear(panel);
+  // Linha "Nova categoria"
+  const inputNova = el('input', { type: 'text', placeholder: 'Nova categoria…', autocomplete: 'off' });
+  const btnNova = el('button', { type: 'button', disabled: 'disabled', title: 'Criar' }, '+');
+  function commitNova() {
+   const v = inputNova.value.trim();
+   if (!v) return;
+   definir(v);
+  }
+  inputNova.addEventListener('input', () => { btnNova.disabled = !inputNova.value.trim(); });
+  inputNova.addEventListener('keydown', e => {
+   if (e.key === 'Enter') { e.preventDefault(); commitNova(); }
+   else if (e.key === 'Escape') { wrap.classList.remove('open'); }
+  });
+  btnNova.addEventListener('click', commitNova);
+  panel.appendChild(el('div', { class: 'cat-combo-nova' }, inputNova, btnNova));
+  panel.appendChild(el('div', { class: 'cat-combo-divisor' }));
+
+  // Opções existentes
+  const todas = coletarTodasCategorias();
+  if (!todas.length) {
+   panel.appendChild(el('div', { class: 'cat-combo-vazio' }, 'Nenhuma categoria cadastrada ainda. Digite uma acima.'));
+  } else {
+   todas.forEach(cat => {
+    const opt = el('button', {
+     type: 'button',
+     class: 'cat-combo-opt' + (cat === atual ? ' selected' : ''),
+     onclick: () => definir(cat)
+    },
+     el('span', { class: 'cat-combo-opt-check' }, '✓'),
+     el('span', null, cat)
+    );
+    panel.appendChild(opt);
+   });
+  }
+  setTimeout(() => inputNova.focus(), 30);
+ }
+
+ btn.addEventListener('click', e => {
+  e.stopPropagation();
+  const wasOpen = wrap.classList.contains('open');
+  document.querySelectorAll('.cat-combo.open').forEach(w => w.classList.remove('open'));
+  if (!wasOpen) { wrap.classList.add('open'); rebuild(); }
+ });
+ // Evita que cliques dentro do painel fechem o combo
+ panel.addEventListener('click', e => e.stopPropagation());
+
+ return wrap;
+}
+// Fechar qualquer combo aberto ao clicar fora
+document.addEventListener('click', () => {
+ document.querySelectorAll('.cat-combo.open').forEach(w => w.classList.remove('open'));
+});
+
+function renderEditorItems() {
+ const list = document.getElementById('itemsList');
+ clear(list);
+ state.editingItens.forEach((item, i) => {
+  const combo = criarComboCategoria(item.categoria || '', (valor) => {
+   state.editingItens[i].categoria = valor;
+  });
+
+  const txt = el('input', { type: 'text', placeholder: 'Descreva a subtarefa' });
+  txt.value = item.texto || '';
+  txt.addEventListener('input', e => { state.editingItens[i].texto = e.target.value; });
+
+  const sel = el('select');
+  FREQUENCIAS.forEach(f => sel.appendChild(el('option', { value: f.id }, f.nome)));
+  sel.value = item.frequencia || 'diaria';
+  sel.addEventListener('change', e => { state.editingItens[i].frequencia = e.target.value; });
+
+  const row = el('div', { class: 'editor-item-row' },
+   combo, txt, sel,
+   el('button', { type: 'button', class: 'editor-item-del', title: 'Remover', onclick: () => { state.editingItens.splice(i, 1); renderEditorItems(); } }, '×')
+  );
+  list.appendChild(row);
+ });
+}
+
+function openEditor(id) {
+ state.editingId = id || null;
+ const r = id ? state.rotinas.find(x => x.id === id) : null;
+ document.getElementById('editTitle').textContent = r ? 'Editar pessoa' : 'Nova pessoa';
+ document.getElementById('fPessoa').value = r ? r.pessoa : '';
+ document.getElementById('fCargo').value = r ? (r.cargo || '') : '';
+ state.editingItens = r ? (r.itens || []).map(i => ({ ...i })) : [{ id: newId('i'), texto: '', frequencia: 'diaria', feito: false, feitoEm: null }];
+ renderEditorItems();
+ document.getElementById('btnEditDelete').style.display = r ? 'inline-flex' : 'none';
+ document.getElementById('modalEdit').classList.add('open');
+}
+document.getElementById('editClose').onclick = () => document.getElementById('modalEdit').classList.remove('open');
+document.getElementById('btnEditCancel').onclick = () => document.getElementById('modalEdit').classList.remove('open');
+document.getElementById('btnAddItem').onclick = () => {
+ // Herda a categoria do último item (facilita cadastrar várias tarefas da mesma categoria em sequência)
+ const ultimaCat = state.editingItens.length
+  ? (state.editingItens[state.editingItens.length - 1].categoria || '')
+  : '';
+ state.editingItens.push({ id: newId('i'), texto: '', frequencia: 'diaria', categoria: ultimaCat });
+ renderEditorItems();
+};
+
+document.getElementById('btnEditSave').onclick = async () => {
+ const pessoa = document.getElementById('fPessoa').value.trim();
+ if (!pessoa) { toast('Informe o nome da pessoa.'); return; }
+ const itens = state.editingItens
+  .map(i => {
+   const out = { texto: (i.texto||'').trim(), frequencia: i.frequencia || 'diaria' };
+   const cat = (i.categoria || '').trim();
+   if (cat) out.categoria = cat;
+   return out;
+  })
+  .filter(i => i.texto);
+ const oldR = state.editingId ? state.rotinas.find(x => x.id === state.editingId) : null;
+ const data = {
+  id: state.editingId || newId('rot'),
+  pessoa,
+  cargo: document.getElementById('fCargo').value.trim(),
+  itens
+ };
+ const btn = document.getElementById('btnEditSave');
+ btn.disabled = true;
+ try {
+  await apiEscrever({ tipo: 'rotina', acao: 'salvar', dados: data });
+  if (state.editingId) {
+   const i = state.rotinas.findIndex(x => x.id === state.editingId);
+   if (i >= 0) state.rotinas[i] = data;
+  } else {
+   state.rotinas.unshift(data);
+  }
+  saveRotinas();
+  document.getElementById('modalEdit').classList.remove('open');
+  renderGrid();
+  toast(state.editingId ? 'Rotina atualizada.' : 'Pessoa cadastrada.');
+ } catch (e) {
+  toast('Não foi possível salvar: ' + e.message);
+ } finally {
+  btn.disabled = false;
+ }
+};
+
+document.getElementById('btnEditDelete').onclick = async () => {
+ if (!state.editingId) return;
+ if (!confirm('Excluir essa pessoa e a rotina dela? Não dá pra desfazer.')) return;
+ const id = state.editingId;
+ try {
+  await apiEscrever({ tipo: 'rotina', acao: 'excluir', dados: { id } });
+  state.rotinas = state.rotinas.filter(x => x.id !== id);
+  saveRotinas();
+  document.getElementById('modalEdit').classList.remove('open');
+  renderGrid();
+  toast('Pessoa excluída.');
+ } catch (e) {
+  toast('Não foi possível excluir: ' + e.message);
+ }
+};
+
+// ===== ADMIN — controlado pela página pai (ícone de ferramenta) =====
+document.getElementById('btnNew').addEventListener('click', () => openEditor(null));
+
+function aplicarModoGestor(on) {
+ on = on && window.MS_CONTEXTO.podeEditar === true;
+ state.admin = on;
+ document.body.classList.toggle('admin-mode', on);
+ document.getElementById('btnNew').style.display = on ? 'inline-flex' : 'none';
+ // Re-renderiza pra mostrar/esconder os botões admin de cada card
+ renderGrid();
+}
+
+// 1) Recebe o aviso da página pai quando o gestor libera/bloqueia
+window.addEventListener('message', e => {
+ const d = e.data || {};
+ if (e.origin === location.origin && d && d.type === 'processos-gestor') aplicarModoGestor(!!d.on);
+});
+
+// 2) Ao carregar, se o gestor já tiver liberado na sessão, aplica
+//    (sessionStorage é compartilhado entre a página e o iframe de mesma origem)
+function restoreModoGestorRotinas() {
+ let on = false;
+ try { on = sessionStorage.getItem('processos_gestor') === '1'; } catch(e) {}
+ aplicarModoGestor(on);
+}
+
+// ===== SEARCH =====
+const searchInput = document.getElementById('searchInput');
+const searchClear = document.getElementById('searchClear');
+searchInput.addEventListener('input', e => {
+ state.query = e.target.value;
+ searchClear.classList.toggle('show', !!state.query);
+ renderGrid();
+});
+searchClear.addEventListener('click', () => {
+ searchInput.value = ''; state.query = ''; searchClear.classList.remove('show'); renderGrid(); searchInput.focus();
+});
+
+// ESC fecha modais
+document.addEventListener('keydown', e => {
+ if (e.key === 'Escape') document.getElementById('modalEdit').classList.remove('open');
+});
+
+// ===== INIT =====
+function init() {
+ document.getElementById('lastUpdate').textContent = new Date().toLocaleString('pt-BR');
+ renderGrid();
+ restoreModoGestorRotinas();
+ Promise.all([carregarRotinas(), carregarChecksTodosHoje()]).then(function () {
+  renderGrid();
+  document.getElementById('lastUpdate').textContent = new Date().toLocaleString('pt-BR');
+ });
+}
+init();
+</script>
+
+</body>
+</html>

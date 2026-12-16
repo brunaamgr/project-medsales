@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+%%CABECALHO%%
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<script>document.documentElement.classList.add('embedded');</script>
+<title>Cirurgias · %%MARCA%%</title>
+<script defer src="%%PUBLICO:legado-processos/custom-select.js%%"></script>
+<link rel="stylesheet" href="%%PUBLICO:legado-painel/periodo-filter.css%%">
+<script defer src="%%PUBLICO:legado-painel/periodo-filter.js%%"></script>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --gold:#2563eb;--gold-light:#60a5fa;--gold-dark:#1e3a8a;
+    --dark:#ffffff;--darker:#f8fafc;--dark-2:#ffffff;--dark-3:#f1f5f9;--dark-4:#e2e8f0;
+    --white:#1e3a8a;--text:#475569;--muted:#94a3b8;
+    --card-bg:rgba(37,99,235,.05);--card-border:rgba(37,99,235,.18);
+    --success:#2ecc71;--danger:#e74c3c;--warning:#f39c12;--info:#3498db;
+  }
+  html,body{background:var(--darker);color:var(--white);font-family:'Poppins','Arial',sans-serif;font-size:14px;line-height:1.5;font-weight:400}
+  h1,h2,h3{font-family:'Poppins','Arial',sans-serif;font-weight:700;letter-spacing:0;color:var(--white)}
+  .header{background:linear-gradient(180deg,var(--dark-2),var(--darker));border-bottom:1px solid var(--card-border);padding:24px 32px}
+  .header-row{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+  .brand h1{font-size:28px;color:var(--gold)}
+  .header-meta{font-size:12px;color:var(--muted);text-align:right}
+  .header-meta strong{color:var(--text);font-weight:500}
+  .container{max-width:1480px;margin:0 auto;padding:24px 32px}
+  .filters{background:transparent;display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:8px 0 20px;margin-bottom:8px}
+  .filter-group{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .filter-group label{font-size:10px;text-transform:uppercase;letter-spacing:.16em;color:var(--muted);font-weight:600}
+  .filter-select{min-width:200px}
+  .filters-row{display:flex;gap:16px;flex-wrap:wrap;align-items:end}
+  .btn-refresh{background:var(--gold);color:var(--darker);border:none;padding:10px 18px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;display:inline-flex;align-items:center;gap:8px;transition:all .15s}
+  .btn-refresh:hover{background:var(--gold-light)}
+  .btn-refresh:disabled{opacity:.6;cursor:not-allowed}
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+  @media(max-width:1100px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:600px){.kpi-grid{grid-template-columns:1fr}}
+  .kpi{background:linear-gradient(135deg,var(--card-bg),rgba(255,255,255,.01));border:1px solid var(--card-border);border-radius:12px;padding:18px 20px;position:relative;overflow:hidden}
+  .kpi::before{content:"";position:absolute;top:0;left:0;width:3px;height:100%;background:var(--gold)}
+  .kpi-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.14em;font-weight:600;margin-bottom:8px}
+  .kpi-value{font-size:26px;font-weight:700;color:var(--white);line-height:1.15;letter-spacing:-.01em}
+  .kpi-sub{font-size:11px;color:var(--text);margin-top:6px}
+  .kpi.accent::before{background:var(--success)}
+  .kpi.accent .kpi-value{color:var(--gold-light)}
+  .kpi.warning::before{background:var(--warning)}
+  .kpi.info::before{background:var(--info)}
+  .card{background:var(--dark-2);border:1px solid var(--card-border);border-radius:12px;padding:20px;margin-bottom:20px}
+  .card-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+  .card h3{font-size:16px;color:var(--white)}
+  .card .sub{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  thead th{text-align:left;padding:12px 14px;font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--gold);font-weight:600;border-bottom:1px solid var(--card-border);background:rgba(37,99,235,.05);white-space:nowrap}
+  tbody td{padding:14px;border-bottom:1px solid rgba(37,99,235,.07);color:var(--text)}
+  tbody tr:hover{background:rgba(37,99,235,.05)}
+  tbody tr:last-child td{border-bottom:none}
+  .col-data{white-space:nowrap;color:var(--muted)}
+  .badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em}
+  .badge-particular{background:rgba(46,204,113,.15);color:var(--success)}
+  .badge-convenio{background:rgba(52,152,219,.15);color:var(--info)}
+  .empty-state{padding:40px;text-align:center;color:var(--muted);font-style:italic}
+  .embedded #dashboard{display:block !important}
+  .embedded .header{display:none !important}
+  .embedded .container{padding-top:14px}
+  @media(max-width:640px){
+    .container{padding:12px !important}
+    .filters{flex-direction:column;align-items:stretch;gap:10px}
+    .filters-row{flex-direction:column;gap:10px}
+    .filter-group{width:100%}
+    .btn-refresh{width:100%;justify-content:center}
+    .header{padding:14px 16px}
+    .brand h1{font-size:20px}
+    .header-row{flex-direction:column;align-items:flex-start;gap:8px}
+    .header-meta{text-align:left;font-size:11px}
+    .kpi{padding:14px 16px}
+    .kpi-value{font-size:22px}
+    table{font-size:11px}
+    thead th,tbody td{padding:8px 10px}
+  }
+
+  /* === LIGHT THEME OVERRIDES === */
+  select, .filter-select, .field select { background-color:#ffffff !important; color:#1e293b !important; border:1px solid rgba(37,99,235,.20); padding:10px 36px 10px 14px; border-radius:8px; font-family:inherit; font-size:14px; cursor:pointer; -webkit-appearance:none; -moz-appearance:none; appearance:none; background-image:url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%231e293b' d='M0 0l6 8 6-8z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; background-size:10px; transition:border-color .15s,box-shadow .15s; }
+  select:focus, .filter-select:focus, .field select:focus { outline:none; border-color:#1e293b !important; box-shadow:0 0 0 3px rgba(30,41,59,.12); }
+  select option { background:#ffffff; color:#1e293b; }
+  .field input[type="text"], .field input[type="number"], .field input[type="date"], .field input[type="tel"], .field input[type="password"], .field input[type="email"], .field textarea { background-color:#ffffff !important; color:#1e293b !important; border:1px solid rgba(37,99,235,.20); }
+  .field input:focus, .field textarea:focus { border-color:#1e293b !important; box-shadow:0 0 0 3px rgba(30,41,59,.12) !important; }
+
+</style>
+<style>
+:root, html, body { color-scheme: light !important; }
+select, .filter-select { color-scheme: light !important; background-color: #ffffff !important; color: #1e293b !important; }
+select option, select optgroup { background-color: #ffffff !important; color: #1e293b !important; }
+</style>
+</head>
+<body>
+
+<div id="dashboard">
+
+  <header class="header">
+    <div class="header-row">
+      <div class="brand"><h1>Calendário Cirúrgico</h1></div>
+      <div class="header-meta">
+        <div>Atualizado em <strong id="lastDate">—</strong></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <section class="filters">
+      <div class="filters-row" style="justify-content:flex-end">
+        <div class="filter-group" style="margin-left:auto">
+          <label>Período</label>
+          <div id="filterPeriodo"></div>
+        </div>
+      </div>
+      <!-- Filtros ocultos pra manter compat com codigo legado que referencia esses ids -->
+      <select id="filterHospital" class="filter-select" style="display:none"></select>
+      <select id="filterConvenio" class="filter-select" style="display:none"></select>
+    </section>
+
+    <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr)">
+      <div class="kpi accent">
+        <div class="kpi-label">Total de cirurgias</div>
+        <div class="kpi-value" id="kpi1">—</div>
+        <div class="kpi-sub">Previstas e realizadas</div>
+      </div>
+      <div class="kpi warning">
+        <div class="kpi-label">Cirurgias em aberto</div>
+        <div class="kpi-value" id="kpi2">—</div>
+        <div class="kpi-sub">Sem agendamento</div>
+      </div>
+      <div class="kpi info">
+        <div class="kpi-label">Cirurgias realizadas</div>
+        <div class="kpi-value" id="kpi3">—</div>
+        <div class="kpi-sub">Até hoje</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Total previsto</div>
+        <div class="kpi-value" id="kpi4">—</div>
+        <div class="kpi-sub">Valor contratado</div>
+      </div>
+      <div class="kpi accent">
+        <div class="kpi-label">Total recebido</div>
+        <div class="kpi-value" id="kpi5">—</div>
+        <div class="kpi-sub" id="kpi5Sub">pagamentos</div>
+      </div>
+      <div class="kpi warning">
+        <div class="kpi-label">Em aberto</div>
+        <div class="kpi-value" id="kpi6">—</div>
+        <div class="kpi-sub">A receber</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h3>Agenda de Cirurgias</h3>
+        <span class="sub" id="tableCount">0 cirurgias</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th class="col-data">Data</th>
+            <th>Horário</th>
+            <th>Paciente</th>
+            <th>Hospital</th>
+            <th>Procedimento</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr><td colspan="5" class="empty-state">Carregando…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+// Todo dado vem do SaaS; erro de permissao ou de sessao aparece na tela em vez de virar "zero".
+async function ler(caminho) {
+  const r = await fetch(window.MS_CONTEXTO.dadosUrl + caminho, { headers: { 'Accept': 'application/json' }, cache: 'no-store' });
+  if (!r.ok) throw new Error(r.status === 401 || r.status === 419 ? 'sua sessão terminou, entre de novo' : 'não foi possível ler os dados (' + r.status + ')');
+  return r.json();
+}
+function avisarErro(e) {
+  console.error(e);
+  const aviso = document.createElement('p');
+  aviso.setAttribute('role', 'alert');
+  aviso.style.cssText = 'margin:24px 32px;padding:14px 18px;border-radius:10px;background:#fef2f2;color:#b91c1c;font-size:13px';
+  aviso.textContent = 'Erro ao carregar: ' + e.message + '.';
+  document.getElementById('dashboard').replaceChildren(aviso);
+}
+
+const fmtBR = n => new Intl.NumberFormat('pt-BR').format(Math.round(n||0));
+const NOMES_MES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+
+let DATA = { cirurgias: [] };
+
+// Combina:
+//   /api/calendario  → cirurgias com data no calendario (hospital, horario)
+//   /api/fechamentos → cirurgias (todas, com valor), entradas (pagamentos)
+async function fetchData() {
+  const [cal, fech] = await Promise.all([
+    ler('calendario'),
+    ler('fechamentos'),
+  ]);
+  return {
+    gerado_em: (cal && cal.gerado_em) || (fech && fech.gerado_em) || '',
+    cirurgias: (cal && cal.cirurgias) || [],
+    cirurgiasFin: (fech && fech.cirurgias) || [],
+    entradas: (fech && fech.entradas) || [],
+  };
+}
+
+const fmtMoeda = n => 'R$ ' + new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(Math.round(n || 0));
+
+async function loadData() {
+  try {
+    DATA = await fetchData();
+    document.getElementById('lastDate').textContent = DATA.gerado_em || '—';
+    setupFilters();
+    renderAll();
+  } catch (e) { avisarErro(e); }
+}
+
+function setupFilters() {
+  const hospitais = new Set(), convenios = new Set();
+  (DATA.cirurgias || []).forEach(c => {
+    if (c.hospital) hospitais.add(c.hospital);
+    if (c.convenio) convenios.add(c.convenio);
+  });
+  const popula = (id, vals, todos) => {
+    const el = document.getElementById(id);
+    while (el.firstChild) el.removeChild(el.firstChild);
+    const opt = document.createElement('option');
+    opt.value = ''; opt.textContent = todos;
+    el.appendChild(opt);
+    vals.forEach(v => {
+      const o = document.createElement('option');
+      o.value = v; o.textContent = v;
+      el.appendChild(o);
+    });
+    el.addEventListener('change', renderAll);
+  };
+  popula('filterHospital', [...hospitais].sort(), 'Todos os hospitais');
+  popula('filterConvenio', [...convenios].sort(), 'Todos os convênios');
+  if (typeof window.enhanceFilterSelects === 'function') window.enhanceFilterSelects();
+
+  // PeriodoFilter: inicializado por initPeriodoFilter() no bootstrap.
+}
+
+function renderAll() {
+  const hosp = document.getElementById('filterHospital').value;
+  const conv = document.getElementById('filterConvenio').value;
+  const itens = (DATA.cirurgias || []).filter(c =>
+    (!window.PeriodoFilter || PeriodoFilter.contains(c.data)) &&
+    (!hosp || c.hospital === hosp) &&
+    (!conv || c.convenio === conv)
+  );
+  renderKPIs(itens);
+  renderTabela(itens);
+}
+
+function renderKPIs(itens) {
+  const hoje = new Date();
+  hoje.setHours(23, 59, 59, 999);
+  // monthKey compat: nao-null quando range eh exatamente 1 mes.
+  const mes = (window.PeriodoFilter && PeriodoFilter.monthKey()) || '';
+
+  // Filtra as cirurgias financeiras pelo mesmo PERIODO (range do PeriodoFilter).
+  // Ignora canceladas: /api/fechamentos envia status mas nao filtra, entao
+  // sem isso cirurgias cancel. inflavam os KPIs (quantidade E valor).
+  const inMesStr = (iso) => !window.PeriodoFilter || PeriodoFilter.contains(iso);
+  const _naoCancelada = c => String(c.status || '').toLowerCase() !== 'cancelada';
+
+  // "Cirurgias do periodo" = tem data_cirurgia DENTRO do range (previstas
+  // futuras + ja realizadas). Base dos KPIs 1, 3, 4, 5, 6.
+  const cirsNoPeriodo = (DATA.cirurgiasFin || []).filter(c => {
+    if (!_naoCancelada(c)) return false;
+    return c.data_cirurgia && inMesStr(c.data_cirurgia);
+  });
+
+  // Cirurgias "em aberto" = foram FECHADAS no periodo mas ainda sem data
+  // de cirurgia marcada. Base exclusiva do KPI 2.
+  const cirsAbertasNoPeriodo = (DATA.cirurgiasFin || []).filter(c => {
+    if (!_naoCancelada(c)) return false;
+    return !c.data_cirurgia && inMesStr(c.data_fechamento);
+  });
+
+  // 1. Total de cirurgias = previstas (data_cirurgia futura no periodo) +
+  //    ja realizadas (data_cirurgia passada no periodo).
+  document.getElementById('kpi1').textContent = fmtBR(cirsNoPeriodo.length);
+
+  // 2. Em aberto = fechadas no periodo e sem data_cirurgia marcada.
+  document.getElementById('kpi2').textContent = fmtBR(cirsAbertasNoPeriodo.length);
+
+  // 3. Realizadas = cirurgias do periodo com data_cirurgia <= hoje.
+  const realizadas = cirsNoPeriodo.filter(c => new Date(c.data_cirurgia) <= hoje);
+  document.getElementById('kpi3').textContent = fmtBR(realizadas.length);
+
+  // 4. Total previsto = soma valor das cirurgias do periodo.
+  const totalPrev = cirsNoPeriodo.reduce((s, c) => s + (Number(c.valor) || 0), 0);
+  document.getElementById('kpi4').textContent = fmtMoeda(totalPrev);
+
+  // 5. Total recebido = entradas (pagamentos) ligadas as cirurgias do periodo
+  // cuja data do lancamento tambem caiu no periodo (regime de fluxo de caixa).
+  const idsCir = new Set(cirsNoPeriodo.map(c => c.id_cirurgia).filter(Boolean));
+  const entradas = (DATA.entradas || []).filter(e => {
+    if (!_naoCancelada(e)) return false;
+    if (!idsCir.has(e.id_cirurgia)) return false;
+    return !window.PeriodoFilter || PeriodoFilter.contains(e.data);
+  });
+  const totalRec = entradas.reduce((s, e) => s + (Number(e.valor) || 0), 0);
+  document.getElementById('kpi5').textContent = fmtMoeda(totalRec);
+  const pct = totalPrev > 0 ? Math.round((totalRec / totalPrev) * 100) : 0;
+  document.getElementById('kpi5Sub').textContent = `${pct}% do previsto`;
+
+  // 6. Em aberto financeiro = previsto - recebido (acumulado por cirurgia,
+  // sem compensar entre quitadas e nao-quitadas).
+  const pagoPorCir = {};
+  (DATA.entradas || []).forEach(e => {
+    if (!_naoCancelada(e)) return;
+    if (!e.id_cirurgia) return;
+    pagoPorCir[e.id_cirurgia] = (pagoPorCir[e.id_cirurgia] || 0) + (Number(e.valor) || 0);
+  });
+  const emAbertoVal = cirsNoPeriodo.reduce((s, c) => {
+    const v = Number(c.valor) || 0;
+    const p = pagoPorCir[c.id_cirurgia] || 0;
+    return s + Math.max(0, v - p);
+  }, 0);
+  document.getElementById('kpi6').textContent = fmtMoeda(emAbertoVal);
+}
+
+function renderTabela(itens) {
+  const tbody = document.getElementById('tableBody');
+  const count = document.getElementById('tableCount');
+  count.textContent = itens.length + ' ' + (itens.length === 1 ? 'cirurgia' : 'cirurgias');
+  while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+  if (itens.length === 0) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 5; td.className = 'empty-state';
+    td.textContent = 'Nenhuma cirurgia no filtro selecionado.';
+    tr.appendChild(td); tbody.appendChild(tr);
+    return;
+  }
+  itens.slice().sort((a, b) => (a.data || '').localeCompare(b.data || '')).forEach(c => {
+    const tr = document.createElement('tr');
+    const cels = [
+      [fmtDataBR(c.data), 'col-data'],
+      [c.horario || '—'],
+      [c.paciente || '—'],
+      [c.hospital || '—'],
+      [c.procedimento || '—']
+    ];
+    cels.forEach(([val, cls]) => {
+      const td = document.createElement('td');
+      if (cls) td.className = cls;
+      td.textContent = val;
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+}
+
+function fmtDataBR(iso) {
+  if (!iso) return '—';
+  const [y, m, d] = String(iso).substring(0, 10).split('-');
+  return (y && m && d) ? `${d}/${m}/${y}` : '—';
+}
+
+// Botao "Atualizar dados" interno removido: refresh global pelo topbar do shell.
+
+function initPeriodoFilter() {
+  if (window.PeriodoFilter && !window.__pfSetupDone) {
+    PeriodoFilter.setup({ mount: '#filterPeriodo', default: 'mes_atual', onChange: () => { if (typeof renderAll === "function" && typeof DATA !== "undefined" && DATA) renderAll(); } });
+    window.__pfSetupDone = true;
+  } else if (!window.PeriodoFilter) {
+    setTimeout(initPeriodoFilter, 50);
+  }
+}
+
+initPeriodoFilter();
+loadData();
+</script>
+</body>
+</html>

@@ -45,7 +45,7 @@ final readonly class Catalogos
         'procedimentos' => ['operacao.pinhabel_agenda_cirurgica.view'],
         'produtos' => ['operacao.pinhabel_venda_produto.view'],
         // Solicitar cirurgia (PB09): a consultora cadastra e remove convênio na própria tela.
-        'convenios' => ['operacao.pinhabel_painel_cirurgico.view'],
+        'convenios' => ['operacao.pinhabel_painel_cirurgico.view', 'operacao.pinhabel_solicitacao_cirurgica.view'],
     ];
 
     public function __construct(private AuditLogger $audit, private AccessResolver $access) {}

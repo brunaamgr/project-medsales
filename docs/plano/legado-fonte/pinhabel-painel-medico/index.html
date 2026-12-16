@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Agenda Cirúrgica · Médicos · Clínica Pinhabel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="shared/medico.js?v=7" defer></script>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --gold:#1e293b;--gold-light:#60a5fa;--gold-dark:#1e3a8a;
+    --dark:#ffffff;--darker:#f8fafc;--dark-2:#ffffff;--dark-3:#f1f5f9;
+    --white:#1e3a8a;--text:#475569;--muted:#94a3b8;
+    --card-bg:rgba(30,41,59,.05);--card-border:rgba(30,41,59,.18);
+    --success:#2ecc71;--danger:#e74c3c;--warning:#f39c12;--info:#3498db;
+    --serif:'Poppins',sans-serif;
+  }
+  html,body{background:var(--darker);color:var(--text);font-family:'Poppins',sans-serif;font-size:14px;line-height:1.5;min-height:100vh;color-scheme:light}
+  body::before{content:'';position:fixed;inset:0;z-index:0;opacity:.03;pointer-events:none;background:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+  /* LOGIN */
+  .login-overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--darker);z-index:100;padding:20px}
+  .login-overlay.hidden{display:none}
+  .login-card{width:100%;max-width:420px;text-align:center;padding:40px}
+  .login-logo{font-family:var(--serif);font-size:44px;font-weight:600;margin-bottom:6px;color:#1e293b;letter-spacing:-.01em}
+  .login-sub{color:var(--muted);font-size:11px;letter-spacing:.2em;text-transform:uppercase;margin-bottom:40px}
+  .login-field{position:relative;margin-bottom:18px;text-align:left}
+  .login-field label{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.14em;margin-bottom:6px;font-weight:600}
+  .login-field input{width:100%;padding:14px 18px;background:#fff;border:1px solid var(--card-border);border-radius:10px;color:#1e293b;font-family:inherit;font-size:15px;outline:none;transition:border-color .2s,box-shadow .2s}
+  .login-field input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(30,41,59,.18)}
+  .login-error{color:var(--danger);font-size:12px;margin:-8px 0 12px;display:none;text-align:center}
+  .login-error.show{display:block}
+  .login-btn{width:100%;padding:14px;background:#1e293b;color:#fff;border:0;border-radius:10px;font-family:inherit;font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:opacity .15s}
+  .login-btn:hover{opacity:.9}
+  .login-btn:disabled{opacity:.5;cursor:not-allowed}
+
+  /* TOPBAR */
+  .topbar{position:sticky;top:0;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--card-border);padding:18px 32px;display:flex;align-items:center;justify-content:space-between;gap:16px;z-index:10}
+  .topbar-brand{display:flex;flex-direction:column}
+  .topbar-brand strong{font-family:var(--serif);font-size:24px;font-weight:600;color:#1e293b}
+  .topbar-brand small{font-size:10px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase;margin-top:2px}
+  .topbar-right{display:flex;align-items:center;gap:14px;font-size:12px;color:var(--muted)}
+  .topbar-op{display:flex;align-items:center;gap:8px}
+  .topbar-op .ico{width:34px;height:34px;border-radius:50%;background:#1e293b;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+  .topbar-op .nome{color:#1e293b;font-weight:600;font-size:13px;font-family:var(--serif);font-size:18px}
+  .btn-sair{background:transparent;border:1px solid var(--card-border);color:var(--muted);padding:8px 16px;border-radius:8px;font-family:inherit;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;transition:all .15s}
+  .btn-sair:hover{border-color:var(--gold);color:var(--gold)}
+  .atualizado{font-size:11px;color:var(--muted)}
+
+  /* HUB */
+  .hub{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:32px 32px 80px}
+  .hub-title{font-family:var(--serif);font-size:32px;font-weight:600;color:#1e293b;margin-bottom:6px;letter-spacing:-.015em}
+  .hub-sub{font-size:13px;color:var(--muted);margin-bottom:28px}
+  .hub-sub strong{color:var(--gold-dark)}
+
+  /* FILTROS */
+  .filtros{background:#fff;border:1px solid var(--card-border);border-radius:14px;padding:18px 20px;margin-bottom:24px;display:flex;flex-direction:column;gap:14px}
+  .filtros-presets{display:flex;flex-wrap:wrap;gap:6px}
+  .preset-btn{padding:8px 14px;background:transparent;border:1px solid var(--card-border);border-radius:999px;font-family:inherit;font-size:12px;font-weight:600;color:var(--text);cursor:pointer;transition:all .15s}
+  .preset-btn:hover{border-color:var(--gold);color:var(--gold)}
+  .preset-btn.active{background:#1e293b;border-color:#1e293b;color:#fff}
+  .filtros-inputs{display:grid;grid-template-columns:1fr 160px 160px;gap:12px}
+  @media(max-width:720px){.filtros-inputs{grid-template-columns:1fr}}
+  .filtros-inputs label{display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;margin-bottom:5px;font-weight:600}
+  .filtros-inputs input{width:100%;padding:10px 14px;background:#fff;border:1px solid var(--card-border);border-radius:8px;color:#1e293b;font-family:inherit;font-size:14px;outline:none;transition:border-color .15s,box-shadow .15s}
+  .filtros-inputs input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(30,41,59,.12)}
+  .filtros-resumo{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:10px}
+  .filtros-resumo strong{color:var(--gold-dark);font-weight:600}
+  .btn-limpar{background:transparent;border:0;color:var(--muted);font-size:11px;cursor:pointer;text-decoration:underline;text-underline-offset:2px;font-family:inherit;padding:0}
+  .btn-limpar:hover{color:var(--danger)}
+
+  /* LISTA DE CIRURGIAS */
+  .lista{display:flex;flex-direction:column;gap:14px}
+  .cirurgia-card{background:#fff;border:1px solid var(--card-border);border-radius:14px;padding:22px 24px;display:grid;grid-template-columns:140px 1fr;gap:24px;transition:border-color .15s,box-shadow .15s,transform .15s}
+  .cirurgia-card:hover{border-color:rgba(30,41,59,.4);box-shadow:0 8px 24px rgba(30,58,138,.08);transform:translateY(-1px)}
+  @media(max-width:640px){.cirurgia-card{grid-template-columns:1fr;gap:14px;padding:18px}}
+  .cirurgia-data{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding-right:24px;border-right:1px solid var(--card-border)}
+  @media(max-width:640px){.cirurgia-data{border-right:0;border-bottom:1px solid var(--card-border);padding-right:0;padding-bottom:14px;flex-direction:row;align-items:baseline;gap:14px}}
+  .cirurgia-data .dia{font-family:var(--serif);font-size:42px;font-weight:600;color:#1e293b;line-height:1}
+  .cirurgia-data .mes{font-size:11px;text-transform:uppercase;letter-spacing:.16em;color:var(--gold);font-weight:700}
+  .cirurgia-data .semana{font-size:11px;color:var(--muted);text-transform:capitalize}
+  .cirurgia-data .horario{margin-top:8px;font-size:15px;font-weight:700;color:#1e293b;font-family:'Poppins',sans-serif}
+  @media(max-width:640px){.cirurgia-data .horario{margin-top:0}}
+  .cirurgia-info{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .cirurgia-info .paciente{font-family:var(--serif);font-size:22px;font-weight:600;color:#1e293b;line-height:1.1;letter-spacing:-.005em}
+  .cirurgia-info .procedimento{font-size:14px;color:var(--text);font-weight:500;margin-top:2px}
+  .cirurgia-info .descricao{font-size:13px;color:var(--muted);line-height:1.5;margin-top:4px;font-style:italic}
+  .cirurgia-info .observacoes{font-size:13px;color:var(--text);line-height:1.5;margin-top:4px}
+  .cirurgia-info .observacoes-label{font-weight:700;color:#1e293b;text-transform:uppercase;font-size:10px;letter-spacing:.12em;margin-right:4px}
+  .cirurgia-meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .meta-tag{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;background:rgba(30,41,59,.06);border:1px solid rgba(30,41,59,.16);border-radius:999px;font-size:11px;color:var(--gold-dark);font-weight:500}
+  .meta-tag svg{width:11px;height:11px;flex-shrink:0}
+  .meta-tag a{color:inherit;text-decoration:none}
+  .meta-tag a:hover{text-decoration:underline}
+
+  /* EMPTY STATE */
+  .empty{background:#fff;border:1px dashed var(--card-border);border-radius:14px;padding:60px 24px;text-align:center;color:var(--muted)}
+  .empty .icon{font-size:42px;margin-bottom:10px;opacity:.4}
+  .empty .title{font-family:var(--serif);font-size:22px;color:#1e293b;margin-bottom:6px;font-weight:600}
+  .empty .desc{font-size:13px;max-width:340px;margin:0 auto}
+
+  /* LOADING */
+  .loading{text-align:center;padding:40px;color:var(--muted);font-size:13px}
+  .loading::after{content:'';display:inline-block;width:14px;height:14px;border:2px solid var(--card-border);border-top-color:var(--gold);border-radius:50%;animation:spin .6s linear infinite;margin-left:8px;vertical-align:middle}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* TOAST */
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:#1e293b;color:#fff;padding:12px 20px;border-radius:10px;font-size:13px;font-weight:500;z-index:200;opacity:0;transition:all .25s;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+  .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+  .toast.error{background:var(--danger)}
+
+  /* DIVISOR DE DIA */
+  .divisor-dia{font-size:11px;text-transform:uppercase;letter-spacing:.16em;color:var(--muted);font-weight:700;margin:18px 0 4px;padding-left:4px}
+  .divisor-dia:first-child{margin-top:0}
+  .divisor-dia.hoje{color:var(--gold)}
+  .divisor-dia .badge{display:inline-block;padding:2px 8px;background:var(--gold);color:#fff;border-radius:999px;margin-left:8px;font-size:9px;letter-spacing:.1em}
+</style>
+</head>
+<body>
+
+<!-- APP -->
+<div id="app">
+  <header class="topbar">
+    <div class="topbar-brand">
+      <strong>Clínica Pinhabel</strong>
+      <small>Agenda Cirúrgica</small>
+    </div>
+    <div class="topbar-right">
+      <span id="atualizadoEm" class="atualizado">—</span>
+      <button class="btn-sair" id="btnAtualizar">Atualizar</button>
+    </div>
+  </header>
+
+  <main class="hub">
+    <h1 class="hub-title">Agenda cirúrgica</h1>
+    <div class="hub-sub">Todas as cirurgias agendadas da clínica</div>
+
+    <!-- FILTROS -->
+    <div class="filtros">
+      <div class="filtros-presets" id="presets">
+        <button type="button" class="preset-btn active" data-preset="proximos">Próximas</button>
+        <button type="button" class="preset-btn" data-preset="hoje">Hoje</button>
+        <button type="button" class="preset-btn" data-preset="7dias">Próximos 7 dias</button>
+        <button type="button" class="preset-btn" data-preset="30dias">Próximos 30 dias</button>
+        <button type="button" class="preset-btn" data-preset="tudo">Tudo</button>
+      </div>
+      <div class="filtros-inputs">
+        <div>
+          <label for="filtroBusca">Buscar paciente</label>
+          <input type="text" id="filtroBusca" placeholder="Digite o nome do paciente…">
+        </div>
+        <div>
+          <label for="filtroDe">De</label>
+          <input type="date" id="filtroDe">
+        </div>
+        <div>
+          <label for="filtroAte">Até</label>
+          <input type="date" id="filtroAte">
+        </div>
+      </div>
+      <div class="filtros-resumo">
+        <span><strong id="qtdResultados">0</strong> cirurgia(s) no filtro</span>
+        <button type="button" class="btn-limpar" id="btnLimpar">limpar filtros</button>
+      </div>
+    </div>
+
+    <!-- LISTA -->
+    <div id="conteudo">
+      <div class="loading">Carregando agenda</div>
+    </div>
+  </main>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+</body>
+</html>

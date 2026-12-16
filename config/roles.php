@@ -27,6 +27,11 @@ $painelPinhabel = [
 $painelPinhabelAtendimento = ['operacao.pinhabel_agendamento.view', 'operacao.pinhabel_guia.view'];
 $painelAtendimento = ['operacao.agendamentos.view', 'operacao.orcamentos.view', 'operacao.orcamentos_abertos.view', 'operacao.exames.view', 'operacao.manual.view', 'acompanhamento.painel.view', 'acompanhamento.pacientes.manage'];
 
+// Sistemas externos que viraram módulos (ADR 0021). Bonificações, Painel de Controle e Precificação têm ganho de pessoas,
+// faturamento e custos da clínica: só a Administração.
+$processosConsulta = ['processos.painel.view', 'scripts.painel.view'];
+$processosEdicao = [...$processosConsulta, 'processos.painel.manage', 'scripts.painel.manage'];
+
 $usuarios = [
     'core.usuario.view', 'core.usuario.create', 'core.usuario.update', 'core.usuario.suspend', 'core.usuario.reset_password',
     'core.audit.view',
@@ -39,15 +44,15 @@ return [
     // Super Adm do cliente: tudo que existir, limitado ao que foi contratado.
     'tenant_owner' => ['name' => 'Super Adm', 'level' => 90, 'grants_all_except' => ['core.tenant.manage', 'core.module.manage'], 'grants' => []],
 
-    'tenant_admin' => ['name' => 'Administração', 'level' => 80, 'grants' => ['tenant' => [...$usuarios, ...$painel, ...$painelPinhabel]]],
+    'tenant_admin' => ['name' => 'Administração', 'level' => 80, 'grants' => ['tenant' => [...$usuarios, ...$painel, ...$painelPinhabel, ...$processosEdicao, 'bonificacoes.painel.manage', 'painelcontrole.painel.view', 'precificacao.painel.manage', 'precificacao.revisao.manage']]],
 
-    'manager' => ['name' => 'Gestão', 'level' => 60, 'grants' => ['tenant' => [...$painelAtendimento, 'operacao.painel_central.view', 'operacao.estoque.view', 'acompanhamento.configuracoes.manage', 'acompanhamento.atendimento.manage', 'preanamnese.respostas.view']]],
+    'manager' => ['name' => 'Gestão', 'level' => 60, 'grants' => ['tenant' => [...$painelAtendimento, 'operacao.painel_central.view', 'operacao.estoque.view', 'acompanhamento.configuracoes.manage', 'acompanhamento.atendimento.manage', 'preanamnese.respostas.view', ...$processosEdicao]]],
 
-    'doctor' => ['name' => 'Médico(a)', 'level' => 50, 'grants' => ['tenant' => ['operacao.agendamentos.view', 'operacao.exames.view', 'operacao.manual.view', 'acompanhamento.painel.view', 'acompanhamento.pacientes.manage', 'acompanhamento.configuracoes.manage', 'acompanhamento.atendimento.manage', 'preanamnese.respostas.view', 'preanamnese.editor.manage']]],
+    'doctor' => ['name' => 'Médico(a)', 'level' => 50, 'grants' => ['tenant' => ['operacao.agendamentos.view', 'operacao.exames.view', 'operacao.manual.view', 'acompanhamento.painel.view', 'acompanhamento.pacientes.manage', 'acompanhamento.configuracoes.manage', 'acompanhamento.atendimento.manage', 'preanamnese.respostas.view', 'preanamnese.editor.manage', 'processos.painel.view']]],
 
-    'nurse' => ['name' => 'Enfermagem', 'level' => 40, 'grants' => ['tenant' => ['operacao.agendamentos.view', 'operacao.exames.view', 'operacao.estoque.view', 'operacao.manual.view', 'acompanhamento.painel.view', 'preanamnese.respostas.view']]],
+    'nurse' => ['name' => 'Enfermagem', 'level' => 40, 'grants' => ['tenant' => ['operacao.agendamentos.view', 'operacao.exames.view', 'operacao.estoque.view', 'operacao.manual.view', 'acompanhamento.painel.view', 'preanamnese.respostas.view', 'processos.painel.view']]],
 
-    'reception' => ['name' => 'Recepção', 'level' => 30, 'grants' => ['tenant' => [...$painelAtendimento, ...$painelPinhabelAtendimento]]],
+    'reception' => ['name' => 'Recepção', 'level' => 30, 'grants' => ['tenant' => [...$painelAtendimento, ...$painelPinhabelAtendimento, ...$processosConsulta]]],
 
     // Telas financeiras do painel copiado (ADR 0012); o resto entra com o módulo Financeiro.
     'finance' => ['name' => 'Financeiro', 'level' => 30, 'grants' => ['tenant' => [

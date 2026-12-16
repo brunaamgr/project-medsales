@@ -9,7 +9,7 @@ it('monta Pinhabel e Mychelle com a Operação copiada', function () {
     $this->seed(DemoSeeder::class);
     [$p, $m] = [Tenant::query()->where('slug', 'pinhabel')->sole(), Tenant::query()->where('slug', 'mychelleamaral')->sole()];
 
-    expect($this->context()->run($p, fn () => app(SyncEntitlements::class)->snapshot()))->toMatchArray(['modules' => ['operacao']])
+    expect($this->context()->run($p, fn () => app(SyncEntitlements::class)->snapshot()))->toMatchArray(['modules' => ['bonificacoes', 'operacao', 'painelcontrole', 'precificacao', 'processos', 'scripts']])
         ->and($this->context()->run($p, fn () => app(SyncEntitlements::class)->snapshot()['features']))->toContain('operacao.pinhabel_painel', 'operacao.pinhabel_entradas', 'core.inicio_atalhos')->not->toContain('operacao.painel')
         ->and($this->context()->run($m, fn () => app(SyncEntitlements::class)->snapshot()['features']))->toContain('operacao.painel', 'core.inicio_atalhos');
 });

@@ -28,6 +28,11 @@ final class LegadoController
         $user = $this->actor($request);
         abort_unless($this->pagina->temAcesso($user), 403);
 
+        // Quem só tem a Agenda dos médicos não tem card no hub: vai direto para ela (PB16).
+        if ($this->pagina->soConsulta($user)) {
+            return redirect()->route('operacao_pinhabel.legado.pagina', ['pagina' => 'agenda-medicos']);
+        }
+
         return $this->pagina->hub($user);
     }
 
@@ -43,11 +48,14 @@ final class LegadoController
         $tela = Telas::pagina($pagina);
         abort_if($tela === null || ! $this->pagina->temAcesso($user), 404);
 
-        // Card não liberado ao cliente (submódulo, ADR 0018): não existe para ele.
-        abort_if($tela['tela'] !== null && ! app(Entitlements::class)->feature('operacao.'.Telas::funcionalidade($tela['tela'])), 404);
-
-        $permissao = $tela['tela'] === null ? 'operacao.pinhabel_configuracoes.manage' : Telas::permissao($tela['tela']);
-        abort_unless(app(AccessResolver::class)->allows($user, $permissao), 403);
+        $permissoes = ['operacao.pinhabel_configuracoes.manage'];
+        if ($tela['tela'] !== null) {
+            // Card não liberado ao cliente (submódulo, ADR 0018): não existe para ele.
+            $liberadas = array_filter(Telas::liberadaPor($tela['tela']), fn (string $id): bool => app(Entitlements::class)->feature('operacao.'.Telas::funcionalidade($id)));
+            abort_if($liberadas === [], 404);
+            $permissoes = array_map(Telas::permissao(...), $liberadas);
+        }
+        abort_if(array_filter($permissoes, fn (string $p): bool => app(AccessResolver::class)->allows($user, $p)) === [], 403);
 
         return $this->pagina->pagina($user, $pagina, $tela['label'], $tela['card']);
     }

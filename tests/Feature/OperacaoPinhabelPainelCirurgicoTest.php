@@ -1,9 +1,13 @@
 <?php
 
+use App\Core\Features\Models\Feature;
+use App\Core\Features\Models\TenantFeature;
 use App\Core\Permissions\Models\Permission;
+use App\Core\Platform\SyncEntitlements;
 use App\Core\Roles\Models\Role;
 use App\Core\Users\Models\Membership;
 use App\Core\Users\Models\User;
+use App\Modules\Operacao\Pinhabel\Legado\Telas;
 use App\Modules\Operacao\Pinhabel\Models\AgendaCirurgica;
 use App\Modules\Operacao\Pinhabel\Models\FechamentoCirurgia;
 use App\Modules\Operacao\Pinhabel\Models\PedidoCirurgia;
@@ -130,4 +134,69 @@ it('recepção não usa; as telas abrem; cada clínica vê o seu', function () {
     $this->login($this->b, $this->member($this->b, 'tenant_owner'));
     ($this->api)('listarPedidosCirurgia', [], $this->b)->assertExactJson(['ok' => true, 'itens' => []]);
     ($this->api)('criarPedidoCirurgia', ['paciente' => 'Outra'], $this->b)->assertJson(['codigo' => 'PC0001']);
+});
+
+// PB15: hub igual à produção de 14/12/2026.
+
+it('o hub tem Solicitação Cirúrgica no lugar de POPs e Scripts, e o Calendário abre a agenda do SaaS', function () {
+    $this->login($this->a, $this->owner);
+    $this->get($this->url($this->a, '/operacao/pinhabel'))->assertOk()
+        ->assertSee('href="solicitar-cirurgia.html" data-cat="ajuda" data-permissao="solicitacao-cirurgica"', false)
+        ->assertDontSee('poperotinas', false)->assertDontSee('scripts.clinicapinhabel', false);
+    $this->get($this->url($this->a, '/operacao/pinhabel/agenda-cirurgias'))->assertOk()
+        ->assertSee('href="agenda-medicos.html"', false)->assertDontSee('agendacirurgica.', false);
+
+    expect(Permission::query()->whereIn('slug', ['operacao.pinhabel_poperotinas.view', 'operacao.pinhabel_scripts.view'])->exists())->toBeFalse()
+        // Não é chave em produção: não muda quem é admin.
+        ->and(Telas::chavesPrincipais())->not->toContain('solicitacao-cirurgica');
+});
+
+it('quem só tem a Solicitação Cirúrgica registra e acompanha pedidos, e nada mais', function () {
+    $operadora = User::factory()->create(['name' => 'Operadora Exemplo']);
+    $this->context()->run($this->a, function () use ($operadora) {
+        $role = (new Role)->forceFill(['tenant_id' => $this->a->id, 'slug' => 'so_solicitacao', 'name' => 'Só Solicitação', 'access_level' => 20]);
+        $role->save();
+        $role->permissions()->attach(Permission::query()->where('slug', 'operacao.pinhabel_solicitacao_cirurgica.view')->sole()->id, ['scope' => 'tenant']);
+        Membership::query()->create(['user_id' => $operadora->id, 'status' => 'active'])->assignRole($role);
+    });
+    $this->login($this->a, $operadora);
+
+    // Volta para o hub: o Painel cirúrgico não é dela.
+    $this->get($this->url($this->a, '/operacao/pinhabel/solicitar-cirurgia'))->assertOk()
+        ->assertSee('<a href="index.html" class="topbar-back">', false)->assertDontSee('href="painel-consultora.html"', false);
+    $this->get($this->url($this->a, '/operacao/pinhabel/painel-consultora'))->assertForbidden();
+
+    ($this->api)('criarPedidoCirurgia', ['paciente' => 'Ana Exemplo'])->assertExactJson(['ok' => true, 'codigo' => 'PC0001']);
+    ($this->api)('atualizarPedidoCirurgia', ['codigo' => 'PC0001', 'status' => 'Aprovado'])->assertExactJson(['ok' => true]);
+    ($this->api)('listarPedidosCirurgia')->assertJson(['itens' => [['codigo' => 'PC0001', 'status' => 'Aprovado', 'consultora' => 'Operadora Exemplo']]]);
+    ($this->api)('catalogoAdicionarItem', ['tipo' => 'convenios', 'item' => 'Convênio Novo'])->assertOk();
+    ($this->api)('catalogoRemoverItem', ['tipo' => 'convenios', 'item' => 'Convênio Novo'])->assertOk();
+    ($this->api)('catalogoAdicionarItem', ['tipo' => 'procedimentos', 'item' => 'Outro'])->assertForbidden();
+    ($this->api)('listarAgendaConsultora')->assertForbidden();
+});
+
+it('a Solicitação Cirúrgica abre também pelo Painel cirúrgico, e sem nenhum dos dois não abre', function () {
+    $this->login($this->a, $this->consultora);
+    $this->get($this->url($this->a, '/operacao/pinhabel/solicitar-cirurgia'))->assertOk()->assertSee('href="painel-consultora.html"', false);
+
+    $this->context()->run($this->a, fn () => Role::query()->where('slug', 'so_painel_cirurgico')->sole()->permissions()->sync([
+        Permission::query()->where('slug', 'operacao.pinhabel_guia.view')->sole()->id => ['scope' => 'tenant'],
+    ]));
+    $this->app['auth']->forgetGuards();
+    $this->flushSession();
+    $this->login($this->a, $this->consultora);
+    $this->get($this->url($this->a, '/operacao/pinhabel/solicitar-cirurgia'))->assertForbidden();
+    ($this->api)('criarPedidoCirurgia', ['paciente' => 'Ana Exemplo'])->assertForbidden();
+});
+
+it('ao atualizar, quem já tem o painel da Pinhabel recebe a funcionalidade nova', function () {
+    $slug = 'operacao.pinhabel_solicitacao_cirurgica';
+    $this->context()->run($this->a, fn () => TenantFeature::query()->whereHas('feature', fn ($q) => $q->where('slug', $slug))->delete());
+    $this->context()->run($this->b, fn () => TenantFeature::query()->whereHas('feature', fn ($q) => $q->where('slug', $slug))->delete());
+    Feature::query()->where('slug', $slug)->delete();
+    $c = $this->tenant('gama');
+    $this->syncAccess();
+
+    $tem = fn ($tenant): bool => $this->context()->run($tenant, fn () => in_array($slug, app(SyncEntitlements::class)->snapshot()['features'], true));
+    expect($tem($this->a))->toBeTrue()->and($tem($c))->toBeFalse();
 });

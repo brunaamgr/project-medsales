@@ -142,6 +142,14 @@ abstract class TestCase extends BaseTestCase
         $this->enable($tenant, 'preanamnese', $submodulos ?? ['formulario', 'respostas', 'editor']);
     }
 
+    /** Liga os módulos que vieram dos sistemas externos (ADR 0021); cada um tem uma funcionalidade só. */
+    protected function enableExternos(Tenant $tenant, string ...$modulos): void
+    {
+        foreach ($modulos as $modulo) {
+            $this->enable($tenant, $modulo, ['painel']);
+        }
+    }
+
     /** Liga funcionalidades pelo slug completo, inclusive as do núcleo (que não tem linha de módulo). */
     protected function enableFeatures(Tenant $tenant, string ...$features): void
     {

@@ -33,6 +33,9 @@ final readonly class PaginaLegado
     /** Domínio de produção que aparece em links absolutos das páginas; vira link relativo. */
     private const DOMINIO_LEGADO = 'https://operacaopinhabel.medsalesbr.com/';
 
+    /** Site antigo dos POPs, citado no Guia. */
+    private const POPS_LEGADO = 'https://poperotinas.clinicapinhabel.com.br/';
+
     public function __construct(
         private AccessResolver $access,
         private Entitlements $entitlements,
@@ -52,11 +55,16 @@ final readonly class PaginaLegado
             && ($this->telas($user) !== [] || $this->access->allows($user, 'operacao.pinhabel_configuracoes.manage'));
     }
 
+    /** Só tem telas de consulta (o médico com a Agenda dos médicos): não usa as ações abertas a todo o painel. */
+    public function soConsulta(User $user): bool
+    {
+        return array_diff($this->telas($user), Telas::SO_CONSULTA) === []
+            && ! $this->access->allows($user, 'operacao.pinhabel_configuracoes.manage');
+    }
+
     public function hub(User $user): Response
     {
-        return $this->responder($user, $this->ler('index.html'), [
-            '%%INICIO_URL%%' => e(route('dashboard', absolute: false)),
-        ]);
+        return $this->responder($user, $this->ler('index.html'), []);
     }
 
     /** A página já foi copiada da produção? (Atalhos do Início só levam às que já existem.) */
@@ -69,7 +77,18 @@ final readonly class PaginaLegado
     public function pagina(User $user, string $pagina, string $titulo, string $card): Response
     {
         if (preg_match('/^[a-z][a-z-]+$/', $pagina) === 1 && is_file(self::PASTA."/{$pagina}.html")) {
-            return $this->responder($user, $this->ler("{$pagina}.html"), []);
+            $html = $this->ler("{$pagina}.html");
+            // Quem abre a Solicitação Cirúrgica pelo hub, sem o Painel cirúrgico, volta para o hub (PB15).
+            if ($pagina === 'solicitar-cirurgia' && ! $this->access->allows($user, Telas::permissao('painel_cirurgico'))) {
+                $html = str_replace('<a href="painel-consultora.html" class="topbar-back">', '<a href="index.html" class="topbar-back">', $html);
+            }
+
+            // Quem tem Processos e Rotinas no sistema (ADR 0021) não sai mais para o site antigo dos POPs.
+            if ($pagina === 'form-guia' && $this->access->allows($user, 'processos.painel.view')) {
+                $html = str_replace(['"'.self::POPS_LEGADO.'"', '>poperotinas.clinicapinhabel.com.br<'], ['"'.e(route('processos.pagina', absolute: false)).'"', '>Processos e Rotinas<'], $html);
+            }
+
+            return $this->responder($user, $html, []);
         }
 
         return $this->responder($user, $this->ler('aguardando.html'), [
@@ -170,6 +189,7 @@ final readonly class PaginaLegado
         }, $html);
 
         $html = strtr($html, $extras + [
+            '%%INICIO_URL%%' => e(route('dashboard', absolute: false)),
             '%%MARCA%%' => e($tenant->name),
             '%%MARCA_CURTA%%' => e($marca->shortName),
             '%%COR%%' => $cor,

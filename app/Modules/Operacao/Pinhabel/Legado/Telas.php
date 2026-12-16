@@ -27,8 +27,22 @@ final class Telas
         'painel_cirurgico' => ['chave' => 'painel-cirurgico', 'label' => 'Painel cirúrgico', 'pagina' => 'painel-consultora', 'card' => 'PB09'],
         // Cards do hub que abrem outros sistemas da Pinhabel (continuam na Vercel).
         'comercial' => ['chave' => 'comercial', 'label' => 'Gestão (link)', 'pagina' => null, 'card' => 'PB02'],
-        'poperotinas' => ['chave' => 'poperotinas', 'label' => 'POPs e Rotinas (link)', 'pagina' => null, 'card' => 'PB01'],
-        'scripts' => ['chave' => 'scripts', 'label' => 'Scripts (link)', 'pagina' => null, 'card' => 'PB01'],
+        // PB15: em produção este card não tem permissão (todas veem); no SaaS toda tela tem a sua.
+        'solicitacao_cirurgica' => ['chave' => 'solicitacao-cirurgica', 'label' => 'Solicitação Cirúrgica', 'pagina' => 'solicitar-cirurgia', 'card' => 'PB09'],
+        // PB16: outro sistema da Pinhabel (agendacirurgica.), aberto pelo Calendário e pelo relógio do Agendar Cirurgia; sem card no hub.
+        'agenda_medicos' => ['chave' => 'agenda-medicos', 'label' => 'Agenda dos médicos (só leitura)', 'pagina' => 'agenda-medicos', 'card' => 'PB16'],
+    ];
+
+    /** Telas só de consulta: sozinhas, não dão acesso às ações abertas a todo o painel (pacientes, catálogos). */
+    public const SO_CONSULTA = ['agenda_medicos'];
+
+    /** Telas que não contam para ser admin: em produção não são chave de permissão (CHAVES_PERMISSOES do hub). */
+    public const FORA_DO_ADMIN = ['solicitacao_cirurgica', 'agenda_medicos'];
+
+    /** Tela que também abre por outra que leva a ela (botões e relógios da produção). */
+    public const TAMBEM_ABRE_POR = [
+        'solicitacao_cirurgica' => ['painel_cirurgico'],
+        'agenda_medicos' => ['painel_cirurgico', 'agenda_cirurgica'],
     ];
 
     /** Sub-acessos (o "reloginho" de um card): não contam para ser admin no legado. Sub => card principal. */
@@ -48,7 +62,7 @@ final class Telas
     {
         $chaves = [];
         foreach (self::TELAS as $id => $tela) {
-            if (! in_array($id, self::SUBS, true)) {
+            if (! in_array($id, [...self::SUBS, ...self::FORA_DO_ADMIN], true)) {
                 $chaves[] = $tela['chave'];
             }
         }
@@ -61,7 +75,6 @@ final class Telas
     public const PAGINAS_EXTRAS = [
         'form-cadastrar-paciente' => ['tela' => 'agendamento', 'label' => 'Cadastrar Paciente', 'card' => 'PB02'],
         'agenda-cirurgias' => ['tela' => 'painel_cirurgico', 'label' => 'Agenda Cirúrgica', 'card' => 'PB09'],
-        'solicitar-cirurgia' => ['tela' => 'painel_cirurgico', 'label' => 'Solicitar Cirurgia', 'card' => 'PB09'],
         'form-estoque' => ['tela' => 'venda_produto', 'label' => 'Estoque de Produtos', 'card' => 'PB05'],
         'form-despesas-fixas' => ['tela' => 'saidas', 'label' => 'Despesas Fixas', 'card' => 'PB08'],
         'form-resumo-financeiro' => ['tela' => 'pagamentos', 'label' => 'Resumo Financeiro', 'card' => 'PB09'],
@@ -92,6 +105,12 @@ final class Telas
         return self::PAGINAS_EXTRAS[$pagina] ?? null;
     }
 
+    /** @return list<string> telas que liberam a página desta tela: ela mesma e as que levam a ela */
+    public static function liberadaPor(string $tela): array
+    {
+        return [$tela, ...self::TAMBEM_ABRE_POR[$tela] ?? []];
+    }
+
     public static function permissao(string $tela): string
     {
         return "operacao.pinhabel_{$tela}.view";
@@ -118,7 +137,8 @@ final class Telas
                 'default' => false,
                 'requires' => isset(self::PAI[$id]) ? self::funcionalidade(self::PAI[$id]) : 'pinhabel_painel',
                 // Quem tinha o módulo da Pinhabel antes do ADR 0018 continua com todos os cards.
-                'inherits' => 'operacao_pinhabel.painel',
+                // As de depois dele (PB15, PB16) entram ligadas para quem tem o painel da linha.
+                'inherits' => in_array($id, self::FORA_DO_ADMIN, true) ? 'operacao.pinhabel_painel' : 'operacao_pinhabel.painel',
                 'group' => 'pinhabel',
             ];
         }

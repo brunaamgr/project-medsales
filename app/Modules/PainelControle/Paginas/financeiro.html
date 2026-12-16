@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+%%CABECALHO%%
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<script>document.documentElement.classList.add('embedded');</script>
+<title>Financeiro · %%MARCA%%</title>
+<script src="%%PUBLICO:legado-painel/graficos.js%%"></script>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --gold:#2563eb;--gold-light:#60a5fa;--gold-dark:#1e3a8a;
+    --dark:#ffffff;--darker:#f8fafc;--dark-2:#ffffff;--dark-3:#f1f5f9;--dark-4:#e2e8f0;
+    --white:#1e3a8a;--text:#475569;--muted:#94a3b8;
+    --card-bg:rgba(37,99,235,.05);--card-border:rgba(37,99,235,.18);
+    --success:#2ecc71;--danger:#e74c3c;--warning:#f39c12;--info:#3498db;
+  }
+  html,body{background:var(--darker);color:var(--white);font-family:'Poppins','Arial',sans-serif;font-size:14px;line-height:1.5;font-weight:400}
+  h1,h2,h3{font-family:'Poppins','Arial',sans-serif;font-weight:700;letter-spacing:0;color:var(--white)}
+
+  .header{background:linear-gradient(180deg,var(--dark-2),var(--darker));border-bottom:1px solid var(--card-border);padding:24px 32px}
+  .header-row{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+  .brand h1{font-size:28px;color:var(--gold)}
+  .header-meta{font-size:12px;color:var(--muted);text-align:right}
+  .header-meta strong{color:var(--text);font-weight:500}
+
+  .container{max-width:1480px;margin:0 auto;padding:24px 32px}
+
+  .filters{background:transparent;display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:8px 0 20px;margin-bottom:8px}
+  .filter-group{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .filter-group label{font-size:10px;text-transform:uppercase;letter-spacing:.16em;color:var(--muted);font-weight:600}
+  .filter-select{min-width:200px;background:transparent;border:none;border-bottom:1px solid var(--card-border);border-radius:0;padding:8px 24px 8px 4px;color:var(--gold-light);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;-webkit-appearance:none;-moz-appearance:none;appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path fill='%23c9a96e' d='M0 0l5 6 5-6z'/></svg>");background-repeat:no-repeat;background-position:right 4px center;background-size:9px}
+  .filter-select:hover,.filter-select:focus{border-bottom-color:var(--gold);color:var(--gold);outline:none}
+  .filter-select:disabled{opacity:.4;cursor:not-allowed}
+  .filters-row{display:flex;gap:24px;flex-wrap:wrap;align-items:end}
+  .btn-refresh{background:var(--gold);color:var(--darker);border:none;padding:10px 18px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;display:inline-flex;align-items:center;gap:8px;transition:all .15s}
+  .btn-refresh:hover{background:var(--gold-light)}
+  .btn-refresh:disabled{opacity:.6;cursor:not-allowed}
+
+  .kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px}
+  @media(max-width:900px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:600px){.kpi-grid{grid-template-columns:1fr}}
+  .kpi{background:linear-gradient(135deg,var(--card-bg),rgba(255,255,255,.01));border:1px solid var(--card-border);border-radius:12px;padding:18px 20px;position:relative;overflow:hidden}
+  .kpi::before{content:"";position:absolute;top:0;left:0;width:3px;height:100%;background:var(--gold)}
+  .kpi-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.14em;font-weight:600;margin-bottom:8px}
+  .kpi-value{font-size:24px;font-weight:700;color:var(--white);line-height:1.15;letter-spacing:-.01em}
+  .kpi-sub{font-size:11px;color:var(--text);margin-top:6px}
+  .kpi.success::before{background:var(--success)}
+  .kpi.success .kpi-value{color:var(--gold-light)}
+  .kpi.danger::before{background:var(--danger)}
+  .kpi.warning::before{background:var(--warning)}
+  .kpi.info::before{background:var(--info)}
+
+  .card{background:var(--dark-2);border:1px solid var(--card-border);border-radius:12px;padding:20px;margin-bottom:20px}
+  .card-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+  .card h3{font-size:16px;color:var(--white)}
+  .card .sub{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em}
+  .chart-wrap{position:relative;height:420px}
+
+  .table-wrap{overflow-x:auto;margin:0 -20px}
+  .dash-table{width:100%;border-collapse:collapse;font-size:13px}
+  .dash-table th{text-align:left;padding:10px 12px;background:var(--dark-3);color:var(--gold);font-size:10px;text-transform:uppercase;letter-spacing:.12em;font-weight:700;border-bottom:1px solid var(--card-border)}
+  .dash-table th:first-child,.dash-table td:first-child{padding-left:20px}
+  .dash-table th:last-child,.dash-table td:last-child{padding-right:20px}
+  .dash-table td{padding:10px 12px;border-bottom:1px solid rgba(37,99,235,.07);color:var(--text)}
+  .dash-table td:first-child{color:var(--white);font-weight:500}
+  .dash-table td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .dash-table td.pago{color:var(--success)}
+  .dash-table td.aberto{color:var(--warning)}
+  .dash-table tfoot tr.totals td{border-top:2px solid var(--gold);background:rgba(37,99,235,.10);padding:12px;font-size:13px;color:var(--white)}
+
+  .embedded #dashboard{display:block !important}
+  .embedded .header{display:none !important}
+  .embedded .container{padding-top:14px}
+  @media(max-width:640px){
+    .container{padding:12px !important}
+    .filters{flex-direction:column;align-items:stretch;gap:10px}
+    .filters-row{flex-direction:column;gap:10px}
+    .filter-group{width:100%}
+    .btn-refresh{width:100%;justify-content:center}
+    .header{padding:14px 16px}
+    .brand h1{font-size:20px}
+    .header-row{flex-direction:column;align-items:flex-start;gap:8px}
+    .header-meta{text-align:left;font-size:11px}
+    .kpi{padding:14px 16px}
+    .kpi-value{font-size:22px}
+    .kpi-label{font-size:10px}
+    .kpi-sub{font-size:10px}
+    .chart-card{padding:14px}
+    canvas{max-width:100%;height:auto !important}
+    table{font-size:11px}
+    th,td{padding:6px 8px !important}
+  }
+
+  /* === LIGHT THEME OVERRIDES === */
+  select, .filter-select, .field select { background-color:#ffffff !important; color:#1e293b !important; border:1px solid rgba(37,99,235,.20); padding:10px 36px 10px 14px; border-radius:8px; font-family:inherit; font-size:14px; cursor:pointer; -webkit-appearance:none; -moz-appearance:none; appearance:none; background-image:url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%231e293b' d='M0 0l6 8 6-8z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; background-size:10px; transition:border-color .15s,box-shadow .15s; }
+  select:focus, .filter-select:focus, .field select:focus { outline:none; border-color:#1e293b !important; box-shadow:0 0 0 3px rgba(30,41,59,.12); }
+  select option { background:#ffffff; color:#1e293b; }
+  .field input[type="text"], .field input[type="number"], .field input[type="date"], .field input[type="tel"], .field input[type="password"], .field input[type="email"], .field textarea { background-color:#ffffff !important; color:#1e293b !important; border:1px solid rgba(37,99,235,.20); }
+  .field input:focus, .field textarea:focus { border-color:#1e293b !important; box-shadow:0 0 0 3px rgba(30,41,59,.12) !important; }
+
+</style>
+<script defer src="%%PUBLICO:legado-processos/custom-select.js%%"></script>
+<link rel="stylesheet" href="%%PUBLICO:legado-painel/periodo-filter.css%%">
+<script defer src="%%PUBLICO:legado-painel/periodo-filter.js%%"></script>
+<style>
+:root, html, body { color-scheme: light !important; }
+select, .filter-select { color-scheme: light !important; background-color: #ffffff !important; color: #1e293b !important; }
+select option, select optgroup { background-color: #ffffff !important; color: #1e293b !important; }
+</style>
+</head>
+<body>
+
+<div id="dashboard">
+  <header class="header">
+    <div class="header-row">
+      <div class="brand"><h1>Financeiro</h1></div>
+      <div class="header-meta">
+        <div>Atualizado em <strong id="lastDate">—</strong></div>
+        <div id="periodInfo" style="margin-top:4px"></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <section class="filters">
+      <div class="filters-row">
+        <div class="filter-group">
+          <label>Período</label>
+          <div id="filterPeriodo"></div>
+        </div>
+      </div>
+      <!-- Filtros ocultos pra manter compat com o JS existente -->
+      <select id="filterForma" class="filter-select" style="display:none"></select>
+    </section>
+
+    <div class="kpi-grid">
+      <div class="kpi success"><div class="kpi-label">Faturamento</div><div class="kpi-value" id="kpiFat">—</div><div class="kpi-sub">Recebido no período (Controle de entrada)</div></div>
+      <div class="kpi danger"><div class="kpi-label">Despesas</div><div class="kpi-value" id="kpiDesp">—</div><div class="kpi-sub">Gastos no período (Controle de saída)</div></div>
+      <div class="kpi info"><div class="kpi-label">Receitas previstas</div><div class="kpi-value" id="kpiRecPrev">—</div><div class="kpi-sub">Saldo a receber de cirurgias ainda não realizadas</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h3>Comparativo: Faturamento vs Despesas</h3>
+        <span class="sub">Receita (Controle de entrada) × Custos (Controle de saída), dentro do período filtrado</span>
+      </div>
+      <div class="chart-wrap"><canvas id="chartCompMensal"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h3>Receita por fonte</h3>
+        <span class="sub">Consultas · Cirurgias · Produtos (valores recebidos no período)</span>
+      </div>
+      <div class="chart-wrap"><canvas id="chartFontes"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h3>Valores destinados a bonificações</h3>
+        <span class="sub">Comissões pagas a consultoras e equipe no período</span>
+      </div>
+      <div class="chart-wrap"><canvas id="chartBonificacoes"></canvas></div>
+    </div>
+
+    <!-- Elementos ocultos: codigo legado referencia esses ids -->
+    <select id="pagFilterMes" class="filter-select" style="display:none"></select>
+    <table style="display:none"><tbody id="tbodyPagamentos"></tbody></table>
+    <span id="pagTotalCir" style="display:none"></span>
+    <span id="pagTotalPago" style="display:none"></span>
+    <span id="pagTotalAberto" style="display:none"></span>
+  </div>
+</div>
+
+<script>
+// Todo dado vem do SaaS; erro de permissao ou de sessao aparece na tela em vez de virar "zero".
+async function ler(caminho) {
+  const r = await fetch(window.MS_CONTEXTO.dadosUrl + caminho, { headers: { 'Accept': 'application/json' }, cache: 'no-store' });
+  if (!r.ok) throw new Error(r.status === 401 || r.status === 419 ? 'sua sessão terminou, entre de novo' : 'não foi possível ler os dados (' + r.status + ')');
+  return r.json();
+}
+function avisarErro(e) {
+  console.error(e);
+  const aviso = document.createElement('p');
+  aviso.setAttribute('role', 'alert');
+  aviso.style.cssText = 'margin:24px 32px;padding:14px 18px;border-radius:10px;background:#fef2f2;color:#b91c1c;font-size:13px';
+  aviso.textContent = 'Erro ao carregar: ' + e.message + '.';
+  document.getElementById('dashboard').replaceChildren(aviso);
+}
+
+document.documentElement.style.minHeight = '0';
+document.body.style.minHeight = '0';
+document.documentElement.style.overflow = 'hidden';
+document.body.style.overflow = 'hidden';
+
+const fmtBR = n => new Intl.NumberFormat('pt-BR').format(Math.round(n||0));
+const fmtMoeda = n => 'R$ ' + new Intl.NumberFormat('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:0}).format(Math.round(n||0));
+const fmtMoedaCompacta = n => {
+  n = n || 0;
+  if (Math.abs(n) >= 1e6) return 'R$ ' + (n/1e6).toFixed(1).replace('.',',') + ' mi';
+  if (Math.abs(n) >= 1e3) return 'R$ ' + Math.round(n/1e3) + ' k';
+  return 'R$ ' + Math.round(n);
+};
+const NOMES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const monthKey = d => {
+  // Se for string ISO YYYY-MM-DD, extrai sem passar por Date (evita bug de timezone)
+  if (typeof d === 'string') {
+    const m = d.match(/^(\d{4})-(\d{2})/);
+    if (m) return `${m[1]}-${m[2]}`;
+    d = new Date(d);
+  }
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+};
+const monthLabel = k => { const [y, m] = k.split('-'); return `${NOMES[+m-1].slice(0,3)}/${y.slice(2)}`; };
+
+let DATA = { cirurgias: [], entradas: [], saidas: [], parcelas_cartao: [] };
+const HOJE = new Date(); HOJE.setHours(23, 59, 59, 999);
+let chartCompMensal;
+
+function el(tag, attrs, ...children) {
+  const node = document.createElement(tag);
+  if (attrs) for (const k in attrs) {
+    if (k === 'class') node.className = attrs[k];
+    else if (k.startsWith('on')) node.addEventListener(k.slice(2), attrs[k]);
+    else node.setAttribute(k, attrs[k]);
+  }
+  for (const c of children) {
+    if (c == null || c === false) continue;
+    node.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c);
+  }
+  return node;
+}
+
+function inMes(dateStr, _mesKey) {
+  // Agora delega para o PeriodoFilter: suporta mes, trimestre e range custom.
+  if (!dateStr) return false;
+  if (!window.PeriodoFilter) return true;
+  return PeriodoFilter.contains(dateStr);
+}
+
+// Parser de data tz-safe — YYYY-MM-DD vira Date local (não UTC)
+function parseDateLocal(s) {
+  if (!s) return null;
+  if (s instanceof Date) return s;
+  const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+  return new Date(s);
+}
+
+function renderKPIs() {
+  // Agora respeita QUALQUER range do PeriodoFilter (mes, trimestre, custom,
+  // Todos). Usa data ISO direto, nao a monthKey (que so cobria mes inteiro).
+  const dentro = iso => {
+    if (!iso) return false;
+    if (!window.PeriodoFilter) return true;
+    return PeriodoFilter.contains(iso);
+  };
+  const _iso = d => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${dd}`;
+  };
+
+  // Backend soft-deleta entradas/saidas marcando status='Cancelada', mas o
+  // payload de /api/fechamentos nao filtra, entao filtramos aqui.
+  const _naoCancelada = x => String(x.status || '').toLowerCase() !== 'cancelada';
+
+  // 1. Faturamento: soma o valor cheio da entrada no mes em que foi lancada
+  // (regime de competencia). Antes dividia cartao em N parcelas futuras, mas
+  // a clinica recebe o valor integral adiantado da operadora na data da
+  // venda, entao o split projetava receita fantasma pros meses seguintes.
+  let faturamento = 0;
+  (DATA.entradas || []).forEach(e => {
+    if (!_naoCancelada(e)) return;
+    if (dentro(e.data)) faturamento += (Number(e.valor) || 0);
+  });
+  document.getElementById('kpiFat').textContent = fmtMoeda(faturamento);
+
+  // 2. Despesas no periodo (ignora canceladas).
+  const saidasFiltradas = (DATA.saidas || []).filter(s => _naoCancelada(s) && dentro(s.data));
+  const totDespesas = saidasFiltradas.reduce((sum, s) => sum + s.valor, 0);
+  document.getElementById('kpiDesp').textContent = fmtMoeda(totDespesas);
+
+  // 3. Receitas previstas: SALDO AINDA A RECEBER das cirurgias que vao acontecer
+  // no periodo (data_cirurgia >= hoje). Cirurgias ja quitadas antes do dia
+  // (adiantamento) sao desconsideradas: a receita delas ja entrou. Soma o
+  // total_aberto da vw_controle_pagamentos, nao o valor cheio da cirurgia.
+  const hojeISO = _iso(new Date());
+  const cpMap = {};
+  (DATA.controle_pagamentos || []).forEach(cp => {
+    if (cp.id_cirurgia) cpMap[cp.id_cirurgia] = cp;
+  });
+  const cirsPrevistas = (DATA.cirurgias || []).filter(c => {
+    if (!c.data_cirurgia) return false;
+    if (c.data_cirurgia < hojeISO) return false;
+    const st = String(c.status || '').toLowerCase();
+    if (st.includes('cancel')) return false;
+    if (!dentro(c.data_cirurgia)) return false;
+    const cp = cpMap[c.id_cirurgia];
+    const aberto = cp ? (Number(cp.total_aberto) || 0) : (Number(c.valor) || 0);
+    return aberto > 0.01;
+  });
+  const recPrev = cirsPrevistas.reduce((sum, c) => {
+    const cp = cpMap[c.id_cirurgia];
+    const aberto = cp ? (Number(cp.total_aberto) || 0) : (Number(c.valor) || 0);
+    return sum + aberto;
+  }, 0);
+  document.getElementById('kpiRecPrev').textContent = fmtMoeda(recPrev);
+}
+
+function renderTablePagamentos() {
+  const tbody = document.getElementById('tbodyPagamentos');
+  if (!tbody) return;
+  while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+
+  // Filtro PRÓPRIO da tabela
+  const pagSel = document.getElementById('pagFilterMes');
+  const mes = pagSel ? pagSel.value : '';
+
+  // Mapa id_cirurgia → cirurgia (pra pegar data_fechamento)
+  const cirsMap = {};
+  (DATA.cirurgias || []).forEach(c => { if (c.id_cirurgia) cirsMap[c.id_cirurgia] = c; });
+
+  // Inclui TODAS as linhas — se cirurgia não for encontrada, marca como "—" mas mostra mesmo assim
+  const rows = (DATA.controle_pagamentos || [])
+    .map(p => {
+      const cir = cirsMap[p.id_cirurgia];
+      return { ...p, dataFechamento: cir ? cir.data_fechamento : null };
+    })
+    .filter(p => !mes || (p.dataFechamento && inMes(p.dataFechamento, mes)))
+    .sort((a, b) => (b.dataFechamento || '').localeCompare(a.dataFechamento || ''));
+
+  if (rows.length === 0) {
+    const tr = el('tr');
+    const td = el('td', { colspan: '5', style: 'text-align:center;color:var(--muted);padding:24px;font-style:italic' }, 'Sem pagamentos no período filtrado');
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+    document.getElementById('pagTotalCir').textContent = '—';
+    document.getElementById('pagTotalPago').textContent = '—';
+    document.getElementById('pagTotalAberto').textContent = '—';
+    return;
+  }
+
+  let totCir = 0, totPago = 0, totAberto = 0;
+  rows.forEach(p => {
+    totCir += p.valor_cirurgia || 0;
+    totPago += p.total_pago || 0;
+    totAberto += p.total_aberto || 0;
+    // (paciente/nome — alguns proxies retornam "paciente", outros "nome")
+    const tr = el('tr');
+    tr.appendChild(el('td', null, p.paciente || p.nome || '—'));
+    tr.appendChild(el('td', { class: 'num' }, p.dataFechamento ? fmtBRDate(p.dataFechamento) : '—'));
+    tr.appendChild(el('td', { class: 'num' }, fmtMoeda(p.valor_cirurgia)));
+    tr.appendChild(el('td', { class: 'num pago' }, fmtMoeda(p.total_pago)));
+    tr.appendChild(el('td', { class: 'num aberto' }, fmtMoeda(p.total_aberto)));
+    tbody.appendChild(tr);
+  });
+  document.getElementById('pagTotalCir').textContent = fmtMoeda(totCir);
+  document.getElementById('pagTotalPago').textContent = fmtMoeda(totPago);
+  document.getElementById('pagTotalAberto').textContent = fmtMoeda(totAberto);
+}
+
+function fmtBRDate(s) {
+  if (!s) return '—';
+  const d = new Date(s);
+  return d.toLocaleDateString('pt-BR');
+}
+
+function renderChartCompMensal() {
+  // Respeita o PeriodoFilter: so inclui meses dentro do range.
+  const dentro = iso => {
+    if (!iso) return false;
+    if (!window.PeriodoFilter) return true;
+    return PeriodoFilter.contains(iso);
+  };
+  const _iso = d => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${dd}`;
+  };
+
+  // Faturamento por mes (regime de competencia: valor cheio no mes da entrada,
+  // sem split de cartao em parcelas futuras).
+  const fatMes = {};
+  (DATA.entradas || []).forEach(e => {
+    if (!dentro(e.data)) return;
+    const d = parseDateLocal(e.data);
+    const m = monthKey(d);
+    fatMes[m] = (fatMes[m] || 0) + (Number(e.valor) || 0);
+  });
+
+  // Despesas por mes (filtrando por periodo)
+  const despMes = {};
+  (DATA.saidas || []).forEach(s => {
+    if (!dentro(s.data)) return;
+    const m = monthKey(parseDateLocal(s.data));
+    despMes[m] = (despMes[m] || 0) + s.valor;
+  });
+
+  const keys = [...new Set([...Object.keys(fatMes), ...Object.keys(despMes)])]
+    .filter(k => k >= '2026-01').sort();
+  const labels = keys.map(monthLabel);
+  const fat = keys.map(k => fatMes[k] || 0);
+  const desp = keys.map(k => despMes[k] || 0);
+
+  if (chartCompMensal) chartCompMensal.destroy();
+  chartCompMensal = new Chart(document.getElementById('chartCompMensal'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Faturamento', data: fat, backgroundColor: 'rgba(46,204,113,.85)', borderColor: '#2ecc71', borderWidth: 1, borderRadius: 5 },
+        { label: 'Despesas', data: desp, backgroundColor: 'rgba(231,76,60,.85)', borderColor: '#e74c3c', borderWidth: 1, borderRadius: 5 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { color: '#475569' } },
+        tooltip: { backgroundColor: '#f1f5f9', borderColor: '#2563eb', borderWidth: 1, callbacks: { label: ctx => ctx.dataset.label + ': ' + fmtMoeda(ctx.raw) } },
+        datalabels: {
+          color: '#1e3a8a', font: { weight: '700', size: 10 },
+          formatter: v => v > 0 ? fmtMoedaCompacta(v) : '', anchor: 'end', align: 'top', offset: 2
+        }
+      },
+      scales: {
+        x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(37,99,235,.07)' } },
+        y: { ticks: { color: '#94a3b8', callback: v => fmtMoedaCompacta(v) }, grid: { color: 'rgba(37,99,235,.07)' }, beginAtZero: true }
+      }
+    }
+  });
+}
+
+function renderAll() {
+  renderKPIs();
+  renderChartCompMensal();
+  renderChartFontes();
+  renderChartBonificacoes();
+  renderTablePagamentos();
+}
+
+// --- Dados complementares puxados de outras APIs pra breakdown por fonte ---
+let DADOS_FONTES = null; // { consultas: [], produtos: [] }
+async function carregaDadosFontes() {
+  if (DADOS_FONTES) return DADOS_FONTES;
+  const [rAg, rPr] = await Promise.all([ler('agendamentos'), ler('produtos')]);
+  DADOS_FONTES = { consultas: rAg.agendamentos, produtos: rPr.produtos };
+  return DADOS_FONTES;
+}
+
+function _dentroPeriodo(iso) {
+  if (!iso) return false;
+  if (!window.PeriodoFilter) return true;
+  return PeriodoFilter.contains(iso);
+}
+
+let chartFontes = null;
+async function renderChartFontes() {
+  const canvas = document.getElementById('chartFontes');
+  if (!canvas || !window.Chart) return;
+  try { await carregaDadosFontes(); } catch (e) { avisarErro(e); return; }
+
+  // Cirurgias: soma de entradas do /api/fechamentos no periodo
+  const totCir = (DATA.entradas || [])
+    .filter(e => _dentroPeriodo(e.data))
+    .reduce((s, e) => s + (Number(e.valor) || 0), 0);
+  // Consultas: valor_pago dos agendamentos no periodo (data REAL da consulta,
+  // nao data_agendamento que e dia em que a consultora LANCOU no sistema).
+  const totCons = (DADOS_FONTES.consultas || [])
+    .filter(c => _dentroPeriodo(c.data_consulta || c.data))
+    .reduce((s, c) => s + (Number(c.valor_pago) || 0), 0);
+  // Produtos: valor dos produtos vendidos no periodo
+  const totProd = (DADOS_FONTES.produtos || [])
+    .filter(p => _dentroPeriodo(p.data))
+    .reduce((s, p) => s + (Number(p.valor) || 0), 0);
+
+  const labels = ['Consultas', 'Cirurgias', 'Produtos'];
+  const valores = [totCons, totCir, totProd];
+  const CORES = ['#2563eb', '#2ecc71', '#f39c12'];
+  if (chartFontes) chartFontes.destroy();
+  chartFontes = new Chart(canvas.getContext('2d'), {
+    type: 'bar',
+    data: { labels, datasets: [{ data: valores, backgroundColor: CORES, borderRadius: 6 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => 'R$ ' + ctx.parsed.y.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2}) } },
+        datalabels: {
+          anchor: 'end', align: 'top', color: '#1e3a8a', font: { weight: 700, size: 12 },
+          formatter: v => v > 0 ? 'R$ ' + v.toLocaleString('pt-BR', {maximumFractionDigits:0}) : '',
+        },
+      },
+      scales: {
+        y: { beginAtZero: true, ticks: { callback: v => 'R$ ' + Number(v).toLocaleString('pt-BR') }, grid: { color: 'rgba(37,99,235,.08)' } },
+        x: { grid: { display: false } },
+      },
+    },
+  });
+}
+
+let chartBonificacoes = null;
+function renderChartBonificacoes() {
+  const canvas = document.getElementById('chartBonificacoes');
+  if (!canvas || !window.Chart) return;
+  // Bonificacao sai da planilha de "Controle de saida", subcategoria Salarios/Folha
+  const CHAVES = ['salário', 'salario', 'folha de pagamento', 'bonificação', 'bonificacao', 'comissão', 'comissao', 'mão de obra'];
+  const casa = (s) => {
+    if (!s) return false;
+    const t = String(s).toLowerCase();
+    return CHAVES.some(k => t.includes(k));
+  };
+  // Agrupa por mes (mesmo range do PeriodoFilter)
+  const buckets = {};
+  (DATA.saidas || []).forEach(s => {
+    if (!s.data || !_dentroPeriodo(s.data)) return;
+    if (!casa(s.subcategoria) && !casa(s.descricao)) return;
+    const mes = String(s.data).substring(0, 7);
+    buckets[mes] = (buckets[mes] || 0) + (Number(s.valor) || 0);
+  });
+  const meses = Object.keys(buckets).sort();
+  const NOMES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  const labels = meses.map(m => { const [y,mm]=m.split('-'); return NOMES[+mm-1] + '/' + y.slice(2); });
+  const valores = meses.map(m => buckets[m]);
+  if (chartBonificacoes) chartBonificacoes.destroy();
+  chartBonificacoes = new Chart(canvas.getContext('2d'), {
+    type: 'bar',
+    data: { labels, datasets: [{ label: 'Bonificações pagas', data: valores, backgroundColor: '#9b59b6', borderRadius: 6 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => 'R$ ' + ctx.parsed.y.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2}) } },
+        datalabels: {
+          anchor: 'end', align: 'top', color: '#4b0082', font: { weight: 700, size: 11 },
+          formatter: v => v > 0 ? 'R$ ' + v.toLocaleString('pt-BR', {maximumFractionDigits:0}) : '',
+        },
+      },
+      scales: {
+        y: { beginAtZero: true, ticks: { callback: v => 'R$ ' + Number(v).toLocaleString('pt-BR') }, grid: { color: 'rgba(155,89,182,.08)' } },
+        x: { grid: { display: false } },
+      },
+    },
+  });
+}
+
+function setupFilters() {
+  // PeriodoFilter: inicializado por initPeriodoFilter() no bootstrap.
+
+  // Forma de pagamento — pega únicos das entradas + saídas
+  const formasSet = new Set();
+  (DATA.entradas || []).forEach(e => { if (e.forma_pagamento) formasSet.add(e.forma_pagamento); });
+  (DATA.saidas || []).forEach(s => { if (s.forma_pagamento) formasSet.add(s.forma_pagamento); });
+  const formas = [...formasSet].sort();
+  const fForma = document.getElementById('filterForma');
+  fForma.appendChild(el('option', { value: '' }, 'Todas as formas'));
+  formas.forEach(f => fForma.appendChild(el('option', { value: f }, f)));
+  fForma.addEventListener('change', renderAll);
+
+  // Filtro INDEPENDENTE do card "Controle de pagamentos"
+  // Pega meses únicos de TODAS as cirurgias (inclusive pré-2026, já que tabela mostra histórico financeiro completo)
+  const pagMesesSet = new Set();
+  (DATA.cirurgias || []).forEach(c => { if (c.data_fechamento) pagMesesSet.add(monthKey(c.data_fechamento)); });
+  const pagMeses = [...pagMesesSet].sort().reverse(); // mais recente primeiro
+  const pagSel = document.getElementById('pagFilterMes');
+  pagSel.appendChild(el('option', { value: '' }, 'Todos os meses'));
+  pagMeses.forEach(k => {
+    const [y, m] = k.split('-');
+    pagSel.appendChild(el('option', { value: k }, `${NOMES[+m-1]}/${y.slice(2)}`));
+  });
+  pagSel.addEventListener('change', renderTablePagamentos);
+}
+
+async function loadData() {
+  try {
+    DATA = await ler('fechamentos');
+    document.getElementById('lastDate').textContent = DATA.gerado_em || '—';
+    document.getElementById('periodInfo').textContent =
+      `${(DATA.entradas || []).length} entradas · ${(DATA.saidas || []).length} saídas`;
+    setupFilters();
+    // Espera o PeriodoFilter antes do primeiro render pra evitar flash
+    // com valores do dataset inteiro (periodo-filter.js e defer).
+    await aguardaPeriodoFilterPronto;
+    renderAll();
+  } catch (e) {
+    avisarErro(e);
+  }
+}
+
+// Botao "Atualizar dados" interno removido: refresh global pelo topbar do shell.
+
+// Promise que resolve quando PeriodoFilter.setup rodou com sucesso.
+let _resolvePfReady;
+const aguardaPeriodoFilterPronto = new Promise(res => { _resolvePfReady = res; });
+
+function initPeriodoFilter() {
+  if (window.PeriodoFilter && !window.__pfSetupDone) {
+    PeriodoFilter.setup({
+      mount: '#filterPeriodo', default: 'mes_atual',
+      // DATA e let no escopo (nao em window), entao checa via closure
+      onChange: () => { if (typeof renderAll === 'function' && typeof DATA !== 'undefined' && DATA) renderAll(); },
+    });
+    window.__pfSetupDone = true;
+    _resolvePfReady();
+  } else if (!window.PeriodoFilter) {
+    setTimeout(initPeriodoFilter, 50);
+  }
+}
+
+initPeriodoFilter();
+loadData();
+</script>
+</body>
+</html>

@@ -89,6 +89,24 @@ final class Importador
     public static function ler(array $arquivos): array
     {
         $tabelas = [];
+        foreach (self::lerJson($arquivos) as $nome => $json) {
+            /** @var list<array<string, mixed>> $dados */
+            $dados = json_decode($json, true);
+            $tabelas[$nome] = $dados;
+        }
+
+        return $tabelas;
+    }
+
+    /**
+     * O JSON de cada tabela, já conferido, sem converter.
+     *
+     * @param  list<string>  $arquivos
+     * @return array<string, string>
+     */
+    public static function lerJson(array $arquivos): array
+    {
+        $tabelas = [];
         foreach ($arquivos as $arquivo) {
             $f = is_file($arquivo) ? fopen($arquivo, 'r') : false;
             if ($f === false) {
@@ -106,13 +124,12 @@ final class Importador
                 }
                 $nome = (string) $linha[0];
                 $json = (string) $linha[1];
-                $dados = $json === '' || $json === 'null' ? [] : json_decode($json, true);
-                if (! is_array($dados)) {
+                $json = $json === '' || $json === 'null' ? '[]' : $json;
+                if (! is_array(json_decode($json))) {
                     fclose($f);
                     throw new RuntimeException("A tabela {$nome} veio cortada ou inválida no arquivo {$arquivo}.");
                 }
-                /** @var list<array<string, mixed>> $dados */
-                $tabelas[$nome] = $dados;
+                $tabelas[$nome] = $json;
             }
             fclose($f);
         }

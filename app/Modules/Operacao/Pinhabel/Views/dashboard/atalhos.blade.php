@@ -4,7 +4,7 @@
     $icones = [
         'agendamento' => 'calendar', 'cirurgica' => 'clipboard', 'agenda_cirurgica' => 'calendar', 'venda_produto' => 'receipt',
         'venda_protocolo' => 'receipt', 'injetaveis' => 'flask', 'entradas' => 'arrow-in', 'saidas' => 'arrow-out',
-        'pagamentos' => 'layers', 'guia' => 'book',
+        'pagamentos' => 'layers', 'guia' => 'book', 'agenda_medicos' => 'calendar',
     ];
     $telas = app(\App\Core\Modules\Entitlements::class)->feature('operacao.pinhabel_painel') ? $pagina->telas(auth()->user()) : [];
 @endphp

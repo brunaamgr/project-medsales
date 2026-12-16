@@ -51,12 +51,15 @@ class DemoSeeder extends Seeder
         }
     }
 
+    /** Sistemas externos da Pinhabel que viraram módulos (ADR 0021). */
+    private const EXTERNOS = ['processos', 'scripts', 'bonificacoes', 'painelcontrole', 'precificacao'];
+
     /** @return array<string, array{name: string, modules: list<string>, features: list<string>}> */
     private static function clients(): array
     {
         return [
             // Cada cliente com a linha da Operação copiada da produção dele, com todos os cards (ADR 0018).
-            'pinhabel' => ['name' => 'Clínica Pinhabel', 'modules' => ['operacao'], 'features' => ['operacao.pinhabel_painel', ...self::linha(TelasPinhabel::funcionalidades()), 'core.inicio_atalhos']],
+            'pinhabel' => ['name' => 'Clínica Pinhabel', 'modules' => ['operacao', ...self::EXTERNOS], 'features' => ['operacao.pinhabel_painel', ...self::linha(TelasPinhabel::funcionalidades()), ...array_map(fn (string $m): string => "{$m}.painel", self::EXTERNOS), 'core.inicio_atalhos']],
             'mychelleamaral' => ['name' => 'Dra. Mychelle Amaral', 'modules' => ['operacao', 'acompanhamento', 'preanamnese'], 'features' => ['operacao.painel', ...self::linha(Telas::funcionalidades()), ...self::linha(TelasAcompanhamento::funcionalidades(), 'acompanhamento'), 'preanamnese.formulario', 'preanamnese.respostas', 'preanamnese.editor', 'core.inicio_atalhos']],
         ];
     }

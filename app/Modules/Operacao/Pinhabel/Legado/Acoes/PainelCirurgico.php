@@ -20,6 +20,29 @@ final readonly class PainelCirurgico
 
     public function __construct(private AuditLogger $audit, private Cirurgias $cirurgias, private GoogleAgenda $google) {}
 
+    /**
+     * Agenda dos médicos (PB16), como a vw_agenda_medicos da Pinhabel: sem as canceladas e só com o que a tela mostra.
+     *
+     * @return array<string, mixed>
+     */
+    public function listarAgendaMedicos(): array
+    {
+        $cirurgias = AgendaCirurgica::query()->whereNotNull('data')->where('status', '!=', 'Cancelada')->orderBy('data')->orderBy('horario')->get()
+            ->map(fn (AgendaCirurgica $a): array => [
+                'data' => (string) $a->data?->toDateString(),
+                'horario' => (string) $a->horario,
+                'paciente' => $a->paciente,
+                'telefone' => (string) $a->telefone,
+                'convenio' => (string) $a->convenio,
+                'hospital' => (string) $a->hospital,
+                'procedimento' => (string) $a->procedimento,
+                'descricao' => (string) $a->descricao,
+                'observacoes' => (string) $a->observacoes,
+            ])->values()->all();
+
+        return ['ok' => true, 'total' => count($cirurgias), 'cirurgias' => $cirurgias];
+    }
+
     /** @return array<string, mixed> */
     public function listarAgendaConsultora(): array
     {

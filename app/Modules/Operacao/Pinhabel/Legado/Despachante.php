@@ -59,6 +59,12 @@ final readonly class Despachante
     /** Painel cirúrgico (PB09): agenda das cirurgias da consultora e pedidos de cirurgia. */
     private const PAINEL_CIRURGICO = 'operacao.pinhabel_painel_cirurgico.view';
 
+    /** Solicitação Cirúrgica (PB15): o card dos pedidos no hub, para quem não tem o Painel cirúrgico. */
+    private const SOLICITACAO = 'operacao.pinhabel_solicitacao_cirurgica.view';
+
+    /** Agenda dos médicos (PB16): também para quem chega a ela pelo Calendário ou pelo Agendar Cirurgia. */
+    private const AGENDA_MEDICOS = 'operacao.pinhabel_agenda_medicos.view';
+
     /** Telas que cadastram paciente na hora (campo paciente com "+ cadastrar"). */
     private const CADASTRAM_PACIENTE = [
         'operacao.pinhabel_agendamento.view', 'operacao.pinhabel_cirurgica.view', 'operacao.pinhabel_agenda_cirurgica.view',
@@ -72,9 +78,9 @@ final readonly class Despachante
         'listarCatalogo' => [Catalogos::class, null],
         // Adicionar também vale para quem cadastra procedimento na Agenda Cirúrgica e produto no
         // Estoque de Produtos (Catalogos limita o tipo de cada tela).
-        // Convênio também no Solicitar cirurgia do Painel cirúrgico (adicionar e remover).
-        'catalogoAdicionarItem' => [Catalogos::class, [self::CONFIG, self::AGENDA_CIRURGICA, self::VENDA_PRODUTO, self::PAINEL_CIRURGICO]],
-        'catalogoRemoverItem' => [Catalogos::class, [self::CONFIG, self::PAINEL_CIRURGICO]],
+        // Convênio também na Solicitação Cirúrgica (adicionar e remover).
+        'catalogoAdicionarItem' => [Catalogos::class, [self::CONFIG, self::AGENDA_CIRURGICA, self::VENDA_PRODUTO, self::PAINEL_CIRURGICO, self::SOLICITACAO]],
+        'catalogoRemoverItem' => [Catalogos::class, [self::CONFIG, self::PAINEL_CIRURGICO, self::SOLICITACAO]],
         'catalogoRenomearItem' => [Catalogos::class, self::CONFIG],
         'catalogoEditarProduto' => [Catalogos::class, self::CONFIG],
         'listarEmailsAgenda' => [Catalogos::class, null],
@@ -178,13 +184,15 @@ final readonly class Despachante
         'cancelarCirurgia' => [Cirurgias::class, self::PAGAMENTOS],
         'atualizarConsulta' => [Consultas::class, self::PAGAMENTOS],
         'cancelarConsulta' => [Consultas::class, self::PAGAMENTOS],
+        // PB16: Agenda dos médicos, só leitura.
+        'listarAgendaMedicos' => [PainelCirurgico::class, [self::AGENDA_MEDICOS, self::PAINEL_CIRURGICO, self::AGENDA_CIRURGICA]],
         // PB09: Painel cirúrgico (os pedidos também aparecem no Painel Central).
         'listarAgendaConsultora' => [PainelCirurgico::class, self::PAINEL_CIRURGICO],
         'atualizarPelaAgenda' => [PainelCirurgico::class, self::PAINEL_CIRURGICO],
         'cancelarPelaAgenda' => [PainelCirurgico::class, self::PAINEL_CIRURGICO],
-        'listarPedidosCirurgia' => [PainelCirurgico::class, [self::PAGAMENTOS, self::PAINEL_CIRURGICO]],
-        'criarPedidoCirurgia' => [PainelCirurgico::class, self::PAINEL_CIRURGICO],
-        'atualizarPedidoCirurgia' => [PainelCirurgico::class, self::PAINEL_CIRURGICO],
+        'listarPedidosCirurgia' => [PainelCirurgico::class, [self::PAGAMENTOS, self::PAINEL_CIRURGICO, self::SOLICITACAO]],
+        'criarPedidoCirurgia' => [PainelCirurgico::class, [self::PAINEL_CIRURGICO, self::SOLICITACAO]],
+        'atualizarPedidoCirurgia' => [PainelCirurgico::class, [self::PAINEL_CIRURGICO, self::SOLICITACAO]],
     ];
 
     public function __construct(private AccessResolver $access, private PaginaLegado $pagina) {}
@@ -211,7 +219,9 @@ final readonly class Despachante
 
         [$classe, $permissao] = self::acoes()[$acao] ?? throw new AcaoRecusada('Ação ainda não disponível no sistema: '.$acao);
 
-        $pode = $permissao === null || array_filter((array) $permissao, fn (string $p): bool => $this->access->allows($user, $p)) !== [];
+        $pode = $permissao === null
+            ? ! $this->pagina->soConsulta($user)
+            : array_filter((array) $permissao, fn (string $p): bool => $this->access->allows($user, $p)) !== [];
         if (! $pode) {
             throw new AcaoRecusada('Você não tem permissão para isso.', 403);
         }

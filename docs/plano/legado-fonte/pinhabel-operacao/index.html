@@ -176,8 +176,8 @@
   .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
   @media(max-width:880px){.cards{grid-template-columns:repeat(2,1fr)}}
   @media(max-width:520px){.cards{grid-template-columns:1fr}}
-  /* Ajuda: 4 cards proporcionais numa linha (Guia, Gestão, POPs, Scripts) */
-  .cards-ajuda{grid-template-columns:repeat(4,1fr)}
+  /* Ajuda: 3 cards proporcionais numa linha (Guia, Gestão, Solicitação Cirúrgica) */
+  .cards-ajuda{grid-template-columns:repeat(3,1fr)}
   @media(max-width:880px){.cards-ajuda{grid-template-columns:repeat(2,1fr)}}
   @media(max-width:520px){.cards-ajuda{grid-template-columns:1fr}}
   .card{position:relative;background:linear-gradient(160deg,var(--card-bg),rgba(255,255,255,.01));border:1px solid var(--card-border);border-radius:14px;padding:28px 24px;text-decoration:none;color:inherit;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s;overflow:hidden;display:block}
@@ -350,15 +350,12 @@ select option, select optgroup { background-color: #ffffff !important; color: #1
         <div class="desc">Acesse o painel de gestão (abre em nova aba).</div>
         <span class="arrow">→</span>
       </a>
-      <!-- POPs e Rotinas: URL estática -->
-      <a class="card" href="https://poperotinas.clinicapinhabel.com.br/" target="_blank" rel="noopener" data-cat="ajuda" data-permissao="poperotinas">
-        <div class="nome">POPs e Rotinas</div>
-        <div class="desc">Procedimentos operacionais padrão e rotinas da clínica (abre em nova aba).</div>
-        <span class="arrow">→</span>
-      </a>
-      <a class="card" href="https://scripts.clinicapinhabel.com.br/" target="_blank" rel="noopener" data-cat="ajuda" data-permissao="scripts">
-        <div class="nome">Scripts</div>
-        <div class="desc">Scripts e vídeos de atendimento por tipo de consulta (abre em nova aba).</div>
+      <!-- Solicitação Cirúrgica: substitui os cards de POPs/Scripts. Sem
+           data-permissao = visível pra todas as operadoras. Quem já está logado
+           no painel entra direto, sem o código de acesso próprio da tela. -->
+      <a class="card" href="solicitar-cirurgia.html" data-cat="ajuda">
+        <div class="nome">Solicitação Cirúrgica</div>
+        <div class="desc">Registrar pedido cirúrgico e acompanhar o status do convênio.</div>
         <span class="arrow">→</span>
       </a>
       <!-- Painel cirúrgico: visibilidade controlada pela permissao painel-cirurgico -->
@@ -611,7 +608,7 @@ document.getElementById('loginForm').addEventListener('submit', async function (
 var PERMISSOES_PADRAO_CONSULTORA = [
   'agendamento', 'agenda-cirurgica', 'cirurgica',
   'venda-produto', 'venda-protocolo', 'injetaveis',
-  'entradas', 'pagamentos', 'guia', 'poperotinas', 'scripts',
+  'entradas', 'pagamentos', 'guia',
 ];
 // Diz se a linha da planilha tem a coluna E preenchida (explicitamente).
 // Isolar isso aqui garante que a regra "consultora vazia = admin" só valha
@@ -636,7 +633,7 @@ function _parsePermissoes(op) {
     return [
       'agendamento', 'agenda-cirurgica', 'cirurgica', 'venda-produto', 'venda-protocolo',
       'injetaveis', 'estoque-injetaveis', 'entradas', 'historico-entradas', 'saidas',
-      'historico-saidas', 'pagamentos', 'guia', 'comercial', 'poperotinas', 'scripts',
+      'historico-saidas', 'pagamentos', 'guia', 'comercial',
       'painel-cirurgico', 'configuracoes',
     ];
   }
@@ -659,8 +656,6 @@ var CHAVES_PERMISSOES = [
   { chave: 'pagamentos',       label: 'Painel Central' },
   { chave: 'guia',             label: 'Guia da Operação' },
   { chave: 'comercial',        label: 'Gestão (link)' },
-  { chave: 'poperotinas',      label: 'POPs e Rotinas (link)' },
-  { chave: 'scripts',          label: 'Scripts (link)' },
   { chave: 'painel-cirurgico', label: 'Painel Cirúrgico (consultora)' },
   { chave: 'configuracoes',    label: 'Configurações (operadoras)' },
 ];

@@ -1,0 +1,1633 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+%%CABECALHO%%
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<script>
+ if (new URLSearchParams(location.search).get('embedded') === '1') {
+ document.documentElement.classList.add('embedded');
+ }
+</script>
+<title>Processos e Rotinas · %%MARCA%%</title>
+<style>
+ *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+ :root{
+ --accent:#1E3A6B;--accent-dark:#142C52;--accent-light:#3B6FC9;--accent-soft:rgba(30,58,107,.08);--accent-border:rgba(30,58,107,.22);
+ --accent-royal:#2A52A8;
+ --bg:#ffffff;--surface:#ffffff;--surface-2:#fafbfc;--surface-3:#f0f2f5;
+ --text:#1F2937;--text-2:#4A5568;--muted:#8a94a3;
+ --border:#e4e7ec;--border-strong:#cfd5de;
+ --danger:#c0392b;--success:#3a8c5f;--warning:#a87332;
+ }
+ html,body{background:var(--bg);color:var(--text-2);font-family:'Poppins','Arial',sans-serif;font-size:14px;line-height:1.5;font-weight:400}
+ h1,h2,h3,h4{font-family:'Poppins','Arial',sans-serif;font-weight:600;letter-spacing:0;color:var(--accent)}
+
+ .header{background:var(--surface);border-bottom:1px solid var(--border);padding:24px 32px;position:relative;overflow:hidden}
+ .header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--accent) 0%,var(--accent-royal) 50%,var(--accent-light) 100%)}
+ .header-row{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+ .brand h1{font-size:26px;color:var(--accent);font-weight:700;letter-spacing:-.01em}
+ .header-meta{font-size:12px;color:var(--muted);text-align:right}
+ .header-meta strong{color:var(--text-2);font-weight:500}
+
+ .container{max-width:1480px;margin:0 auto;padding:24px 32px}
+
+ /* SEARCH + ACTIONS */
+ .toolbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+ .search-wrap{position:relative;flex:1;min-width:260px}
+ .search-input{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:13px 16px;color:var(--text);font-family:inherit;font-size:14px;transition:border-color .2s,box-shadow .2s}
+ .search-input::placeholder{color:var(--muted)}
+ .search-input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+ .search-clear{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;padding:4px 8px;border-radius:6px;display:none}
+ .search-clear:hover{color:var(--accent);background:var(--accent-soft)}
+ .search-clear.show{display:block}
+
+ .btn-primary{background:var(--accent);color:#fff;border:none;padding:12px 20px;border-radius:10px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:600;letter-spacing:.03em;display:inline-flex;align-items:center;gap:8px;transition:all .15s;white-space:nowrap}
+ .btn-primary:hover{background:var(--accent-dark)}
+ .btn-ghost{background:var(--surface);color:var(--text-2);border:1px solid var(--border);padding:11px 18px;border-radius:10px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:500;transition:all .15s}
+ .btn-ghost:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+
+ /* FILTROS por SETOR e PESSOA — custom dropdown */
+ .filters-row{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+ .filter-group{display:flex;flex-direction:column;gap:8px;min-width:220px;flex:1;max-width:300px}
+ .filter-group > label{font-size:10px;text-transform:uppercase;letter-spacing:.16em;color:var(--muted);font-weight:600}
+
+ .cd-wrap{position:relative;font-family:inherit}
+ .cd-btn{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 44px 12px 16px;color:var(--text);font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:10px;transition:border-color .2s,background .2s,box-shadow .2s;box-shadow:0 1px 2px rgba(30,41,59,.02);position:relative}
+ .cd-btn:hover{border-color:var(--accent-border);background:var(--surface-2)}
+ .cd-wrap.open .cd-btn{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+ .cd-wrap.has-value .cd-btn{color:var(--accent);font-weight:600}
+ .cd-btn-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .cd-btn-arrow{position:absolute;right:16px;top:50%;width:10px;height:10px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:translateY(-70%) rotate(45deg);transition:transform .2s,border-color .2s}
+ .cd-wrap.open .cd-btn-arrow{transform:translateY(-30%) rotate(-135deg);border-right-color:var(--accent);border-bottom-color:var(--accent)}
+ .cd-wrap.has-value .cd-btn-arrow{border-right-color:var(--accent);border-bottom-color:var(--accent)}
+
+ .cd-panel{position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 32px rgba(30,58,107,.12),0 2px 6px rgba(30,58,107,.04);z-index:50;max-height:340px;overflow-y:auto;padding:6px;opacity:0;transform:translateY(-4px);pointer-events:none;transition:opacity .15s,transform .15s}
+ .cd-wrap.open .cd-panel{opacity:1;transform:translateY(0);pointer-events:auto}
+
+ .cd-option{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:8px;cursor:pointer;font-size:13px;color:var(--text-2);transition:background .12s,color .12s;line-height:1.3;font-family:inherit;background:none;border:none;width:100%;text-align:left}
+ .cd-option:hover{background:var(--surface-3);color:var(--text)}
+ .cd-option.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
+ .cd-option-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .cd-option-count{font-size:11px;color:var(--muted);font-weight:500;background:var(--surface-3);padding:2px 8px;border-radius:999px;flex-shrink:0}
+ .cd-option.active .cd-option-count{background:#fff;color:var(--accent)}
+ .cd-option-check{width:14px;height:14px;flex-shrink:0;opacity:0;color:var(--accent)}
+ .cd-option.active .cd-option-check{opacity:1}
+ .cd-option-check::before{content:"";display:block;width:6px;height:10px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 auto}
+
+ .cd-divider{height:1px;background:var(--border);margin:4px 6px}
+
+ /* Variante .form-cd — usada dentro de modais pra combinar com os outros campos de formulário */
+ .cd-wrap.form-cd .cd-btn{border-radius:8px;padding:11px 40px 11px 13px;font-size:14px;font-weight:400}
+ .cd-wrap.form-cd.has-value .cd-btn{color:var(--text);font-weight:500}
+ .cd-wrap.form-cd .cd-btn-arrow{right:14px}
+ .cd-wrap.form-cd .cd-panel{border-radius:10px;z-index:60}
+
+ /* RESPONSAVEIS (tags) */
+ .resp-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+ .resp-tag{display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);border:1px solid var(--accent-border);color:var(--accent);padding:4px 10px;border-radius:999px;font-size:11px;font-weight:500;line-height:1.4}
+ .resp-tag-remove{background:none;border:none;color:var(--accent);font-size:14px;cursor:pointer;padding:0;line-height:1;opacity:.6;font-family:inherit}
+ .resp-tag-remove:hover{opacity:1;color:var(--danger)}
+ .resp-input-wrap{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;min-height:46px}
+ .resp-input-wrap:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+ .resp-input-wrap input{flex:1;min-width:120px;background:none;border:none;color:var(--text);font-family:inherit;font-size:13px;padding:4px}
+ .resp-input-wrap input:focus{outline:none}
+ .pop-card-resp{font-size:11px;color:var(--muted);margin-top:2px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+ .pop-card-resp .resp-tag{font-size:10px;padding:2px 8px}
+
+ /* GRID DE CARDS */
+ .pop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+ .pop-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;cursor:pointer;transition:all .2s;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden;box-shadow:0 1px 3px rgba(30,41,59,.03)}
+ .pop-card:hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:0 8px 24px rgba(30,58,107,.12)}
+ .pop-card::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent) 0%,var(--accent-royal) 50%,var(--accent-light) 100%)}
+ .pop-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+ .pop-cat-tag{font-size:10px;color:var(--accent);text-transform:uppercase;letter-spacing:.12em;font-weight:600;background:var(--accent-soft);padding:4px 10px;border-radius:6px;white-space:nowrap}
+ .pop-card-title{font-size:16px;font-weight:600;color:var(--accent);line-height:1.3}
+ .pop-card-summary{font-size:13px;color:var(--text-2);line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+ .pop-card-foot{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:10px;border-top:1px solid var(--border);font-size:11px;color:var(--muted)}
+ .pop-steps-count{display:flex;align-items:center;gap:5px}
+ .pop-card-admin{position:absolute;top:14px;right:14px;display:none;gap:4px;z-index:2}
+ .admin-mode .pop-card-admin{display:flex}
+ .icon-btn{background:var(--surface);border:1px solid var(--border);color:var(--text-2);height:28px;padding:0 12px;border-radius:7px;cursor:pointer;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;transition:all .15s;font-family:inherit;box-shadow:0 1px 2px rgba(30,41,59,.05)}
+ .icon-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+
+ /* EMPTY STATE */
+ .empty{text-align:center;padding:60px 20px;color:var(--muted)}
+ .empty-title{font-size:16px;color:var(--text-2);margin-bottom:6px;font-weight:600}
+ .empty-sub{font-size:13px}
+
+ /* MODAL */
+ .pop-modal-overlay{position:fixed;inset:0;background:rgba(20,44,82,.45);display:none;align-items:center;justify-content:center;z-index:9999;padding:20px;backdrop-filter:blur(2px)}
+ .pop-modal-overlay.open{display:flex}
+ .pop-modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;max-width:760px;width:100%;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(20,44,82,.18)}
+ .pop-modal-head{display:flex;justify-content:space-between;align-items:flex-start;padding:22px 26px;border-bottom:1px solid var(--border);gap:16px}
+ .pop-modal-head-text{flex:1;min-width:0}
+ .pop-modal-cat{font-size:10px;color:var(--accent);text-transform:uppercase;letter-spacing:.14em;font-weight:600;margin-bottom:6px}
+ .pop-modal-title{font-size:22px;font-weight:700;color:var(--accent);line-height:1.25;letter-spacing:-.01em}
+ .pop-modal-close{background:none;border:none;color:var(--muted);font-size:28px;cursor:pointer;padding:0 4px;line-height:1;flex-shrink:0;font-family:inherit}
+ .pop-modal-close:hover{color:var(--accent)}
+ .pop-modal-body{padding:22px 26px;overflow-y:auto;flex:1}
+ .pop-section-label{font-size:11px;color:var(--accent);text-transform:uppercase;letter-spacing:.14em;font-weight:700;margin:18px 0 10px}
+ .pop-section-label:first-child{margin-top:0}
+ .pop-summary-block{font-size:14px;color:var(--text-2);line-height:1.6}
+ .pop-steps{list-style:none;padding:0;margin:0;counter-reset:step}
+ .pop-step{position:relative;padding:12px 14px 12px 48px;margin-bottom:8px;background:var(--surface-2);border-radius:10px;border-left:3px solid var(--accent);font-size:14px;color:var(--text);line-height:1.5;counter-increment:step}
+ .pop-step::before{content:counter(step);position:absolute;left:14px;top:12px;width:24px;height:24px;background:var(--accent);color:#fff;border-radius:50%;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center}
+ .pop-notes{background:#fff7ec;border:1px solid #f0d9b0;border-radius:10px;padding:14px 16px;font-size:13px;color:var(--text-2);line-height:1.5}
+ .pop-notes strong{color:var(--warning)}
+
+ /* EDITOR */
+ .editor-field{margin-bottom:16px}
+ .editor-field label{display:block;font-size:11px;text-transform:uppercase;color:var(--accent);font-weight:600;letter-spacing:.1em;margin-bottom:8px}
+ .editor-field input,.editor-field textarea,.editor-field select{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:11px 13px;color:var(--text);font-family:inherit;font-size:14px;line-height:1.5}
+ .editor-field textarea{min-height:90px;resize:vertical}
+ .editor-field input:focus,.editor-field textarea:focus,.editor-field select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+ .editor-steps-list{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+ .editor-step-row{display:flex;gap:8px;align-items:flex-start}
+ .editor-step-row textarea{flex:1;min-height:48px}
+ .editor-step-num{flex-shrink:0;width:30px;height:30px;background:var(--accent);color:#fff;border-radius:50%;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;margin-top:8px}
+ .editor-step-actions{display:flex;flex-direction:column;gap:4px;flex-shrink:0;margin-top:7px}
+ .editor-step-btn{background:var(--surface);border:1px solid var(--border);color:var(--muted);width:30px;height:22px;border-radius:6px;cursor:pointer;font-family:inherit;font-size:12px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center;transition:all .15s}
+ .editor-step-btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+ .editor-step-btn:disabled{opacity:.3;cursor:not-allowed}
+ .editor-step-del{flex-shrink:0;background:var(--surface);border:1px solid var(--border);color:var(--muted);width:32px;height:32px;border-radius:7px;cursor:pointer;margin-top:7px;font-family:inherit;font-size:14px}
+ .editor-step-del:hover{border-color:var(--danger);color:var(--danger);background:rgba(192,57,43,.06)}
+ .modal-actions{display:flex;gap:10px;justify-content:flex-end;padding:18px 26px;border-top:1px solid var(--border);background:var(--surface-2);flex-wrap:wrap}
+
+ /* embedded mode (dentro do painel) — esconde header pra não duplicar */
+ .embedded .header{display:none !important}
+ .embedded .container{padding-top:14px}
+
+ /* TOAST */
+ .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--accent);border:1px solid var(--accent-dark);color:#fff;padding:12px 22px;border-radius:10px;font-size:13px;z-index:10000;transition:transform .25s;box-shadow:0 8px 24px rgba(30,58,107,.25)}
+ .toast.show{transform:translateX(-50%) translateY(0)}
+
+ .btn-delete{color:var(--danger);border-color:rgba(192,57,43,.4)}
+ .btn-delete:hover{background:rgba(192,57,43,.06);border-color:var(--danger);color:var(--danger)}
+
+ /* MODO FUNCIONÁRIO — esconde edição */
+ .modo-funcionarios .btn-admin-only{display:none !important}
+ .modo-funcionarios .pop-card-admin{display:none !important}
+
+ /* BANNER de boas-vindas no modo funcionários */
+ .info-banner{background:linear-gradient(135deg,var(--accent-soft),rgba(30,58,107,.03));border:1px solid var(--accent-border);border-radius:14px;padding:18px 22px;margin-bottom:22px;display:flex;gap:16px;align-items:flex-start}
+ .info-banner-icon{width:38px;height:38px;border-radius:10px;background:#fff;border:1px solid var(--accent-border);display:flex;align-items:center;justify-content:center;color:var(--accent);font-weight:700;font-size:18px;flex-shrink:0}
+ .info-banner-text{flex:1;min-width:0}
+ .info-banner-title{font-size:14px;font-weight:600;color:var(--accent);margin-bottom:4px}
+ .info-banner-sub{font-size:12px;color:var(--text-2);line-height:1.5}
+
+ /* SEÇÃO SUGESTÕES (gestão) */
+ .pending-section{background:#fff;border:1px solid var(--accent-border);border-left:4px solid var(--accent);border-radius:12px;padding:18px 22px;margin-bottom:22px}
+ .pending-section.hidden{display:none}
+ .pending-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:12px;flex-wrap:wrap}
+ .pending-title{font-size:13px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.1em}
+ .pending-count{background:var(--accent);color:#fff;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px}
+ .pending-list{display:flex;flex-direction:column;gap:8px}
+ .pending-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;flex-wrap:wrap}
+ .pending-item-info{flex:1;min-width:200px}
+ .pending-item-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:2px}
+ .pending-item-meta{font-size:11px;color:var(--muted)}
+ .pending-actions{display:flex;gap:6px;flex-wrap:wrap}
+ .btn-mini{padding:7px 12px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:#fff;color:var(--text-2);font-family:inherit;transition:all .15s;letter-spacing:.04em;text-transform:uppercase}
+ .btn-mini.approve{border-color:rgba(58,140,95,.4);color:var(--success)}
+ .btn-mini.approve:hover{background:rgba(58,140,95,.08);border-color:var(--success)}
+ .btn-mini.reject{border-color:rgba(192,57,43,.4);color:var(--danger)}
+ .btn-mini.reject:hover{background:rgba(192,57,43,.06);border-color:var(--danger)}
+ .btn-mini.view:hover{border-color:var(--accent);color:var(--accent)}
+
+ /* BADGE pendente no card */
+ .pop-card.pending{border-style:dashed;background:linear-gradient(135deg,#fff,var(--accent-soft))}
+ .pop-card.pending::before{background:repeating-linear-gradient(90deg,var(--accent) 0 8px,transparent 8px 16px)}
+ .badge-pending{display:inline-block;font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;background:var(--accent);color:#fff;padding:3px 8px;border-radius:5px;margin-left:8px;vertical-align:middle}
+
+ /* TABBAR (POPs / Rotinas) */
+ .tabbar{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:24px;position:sticky;top:0;background:var(--bg);z-index:10;padding-top:4px;align-items:center}
+ .gear-btn{align-self:center;background:none;border:1px solid var(--border);color:var(--muted);width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;padding:0;flex-shrink:0}
+ .gear-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+ .gear-btn svg{transition:transform .4s ease}
+ .gear-btn:hover svg{transform:rotate(45deg)}
+ body.is-unlocked .gear-btn{border-color:var(--accent);color:#fff;background:var(--accent)}
+ body.is-unlocked .gear-btn:hover{background:var(--accent-dark)}
+ .hist-btn{display:none;align-items:center;gap:6px;align-self:center;margin-left:auto;background:var(--surface);border:1px solid var(--accent-border);color:var(--accent);height:34px;padding:0 12px;border-radius:9px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:600;letter-spacing:.02em;transition:all .15s}
+ .hist-btn:hover{background:var(--accent-soft);border-color:var(--accent)}
+ body.is-unlocked .hist-btn{display:inline-flex}
+ /* Quando o histórico não estiver visível, o gear é que ganha o margin-left:auto */
+ body:not(.is-unlocked) .gear-btn{margin-left:auto}
+
+ /* --- Modal de histórico das rotinas --- */
+ .hist-filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+ .hist-chip{background:var(--surface);border:1px solid var(--border);color:var(--text-2);padding:8px 14px;border-radius:999px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s}
+ .hist-chip:hover{border-color:var(--accent-border);color:var(--accent)}
+ .hist-chip.active{background:var(--accent);border-color:var(--accent);color:#fff}
+ .hist-resumo{font-size:12px;color:var(--muted);margin-bottom:14px}
+ .hist-pessoa{margin-bottom:22px}
+ .hist-pessoa-nome{font-size:14px;font-weight:700;color:var(--accent);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--accent-border);letter-spacing:.01em}
+ .hist-pessoa-nome .hist-pessoa-total{font-size:11px;color:var(--muted);font-weight:500;margin-left:8px}
+ .hist-dia{margin-bottom:12px}
+ .hist-dia-label{font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:700;margin-bottom:6px}
+ .hist-item{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;margin-bottom:4px;font-size:13px;color:var(--text)}
+ .hist-item::before{content:"✓";color:var(--success);font-weight:700;flex-shrink:0}
+ .hist-item .hist-hora{margin-left:auto;font-size:11px;color:var(--muted);white-space:nowrap}
+ .hist-vazio{text-align:center;padding:40px 20px;color:var(--muted);font-size:13px}
+ .hist-erro{padding:14px 16px;background:#fdecea;border:1px solid #f5c2c0;color:#c0392b;border-radius:8px;font-size:13px}
+ .pwd-error{color:var(--danger);font-size:12px;margin-top:8px;display:none}
+ .pwd-error.show{display:block}
+ .tab-btn{background:none;border:none;padding:14px 22px;font-family:inherit;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;position:relative;transition:color .2s;letter-spacing:.02em}
+ .tab-btn:hover{color:var(--accent)}
+ .tab-btn.active{color:var(--accent)}
+ .tab-btn::after{content:"";position:absolute;left:14px;right:14px;bottom:-1px;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent-light));border-radius:3px 3px 0 0;transform:scaleX(0);transform-origin:center;transition:transform .25s}
+ .tab-btn.active::after{transform:scaleX(1)}
+ .tab-pane{display:none}
+ .tab-pane.active{display:block;animation:fadeIn .25s ease}
+ @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+ .tab-iframe{width:100%;min-height:calc(100vh - 160px);border:0;display:block;background:var(--bg)}
+ .embedded .tab-iframe{min-height:calc(100vh - 100px)}
+
+ /* JORNADA DO PACIENTE */
+ .jornada-intro{text-align:center;padding:8px 20px 28px;max-width:760px;margin:0 auto}
+ .jornada-intro h2{font-size:22px;font-weight:700;color:var(--accent);margin-bottom:8px;letter-spacing:-.01em}
+ .jornada-intro p{font-size:14px;color:var(--text-2);line-height:1.6}
+
+ .jornada-legend{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-bottom:32px;padding:0 16px}
+ .jornada-legend-item{display:inline-flex;align-items:center;gap:8px;font-size:11px;color:var(--text-2);font-weight:600;text-transform:uppercase;letter-spacing:.08em;background:var(--surface);border:1px solid var(--border);padding:6px 12px;border-radius:999px}
+ .jornada-legend-dot{width:10px;height:10px;border-radius:50%}
+ .jornada-legend-dot.captacao{background:linear-gradient(135deg,var(--accent-light),var(--accent-royal))}
+ .jornada-legend-dot.avaliacao{background:linear-gradient(135deg,var(--accent-royal),var(--accent))}
+ .jornada-legend-dot.cirurgia{background:linear-gradient(135deg,var(--accent),var(--accent-dark))}
+ .jornada-legend-dot.acompanhamento{background:linear-gradient(135deg,var(--success),#5fb284)}
+
+ .jornada-timeline{position:relative;max-width:880px;margin:0 auto;padding:8px 0 40px}
+ .jornada-timeline::before{content:"";position:absolute;left:31px;top:30px;bottom:30px;width:2px;background:linear-gradient(180deg,var(--accent-light) 0%,var(--accent-royal) 35%,var(--accent) 65%,var(--success) 100%);border-radius:2px;opacity:.4}
+
+ .jornada-stage{position:relative;padding-left:80px;margin-bottom:20px}
+ .jornada-stage:last-child{margin-bottom:0}
+
+ .jornada-num{position:absolute;left:0;top:6px;width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-royal));color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;font-family:inherit;border:4px solid var(--bg);box-shadow:0 4px 14px rgba(30,58,107,.22);z-index:1}
+ .jornada-stage.phase-captacao .jornada-num{background:linear-gradient(135deg,var(--accent-light),var(--accent-royal))}
+ .jornada-stage.phase-avaliacao .jornada-num{background:linear-gradient(135deg,var(--accent-royal),var(--accent))}
+ .jornada-stage.phase-cirurgia .jornada-num{background:linear-gradient(135deg,var(--accent),var(--accent-dark));box-shadow:0 4px 14px rgba(20,44,82,.32)}
+ .jornada-stage.phase-acompanhamento .jornada-num{background:linear-gradient(135deg,var(--success),#5fb284);box-shadow:0 4px 14px rgba(58,140,95,.25)}
+
+ .jornada-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 22px;box-shadow:0 2px 8px rgba(30,41,59,.04);transition:all .2s;position:relative}
+ .jornada-card::before{content:"";position:absolute;left:-12px;top:30px;width:0;height:0;border-top:8px solid transparent;border-bottom:8px solid transparent;border-right:12px solid var(--surface);filter:drop-shadow(-1px 0 0 var(--border))}
+ .jornada-card:hover{border-color:var(--accent-border);box-shadow:0 6px 20px rgba(30,58,107,.1);transform:translateX(2px)}
+
+ .jornada-card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+ .jornada-stage-tag{font-size:10px;text-transform:uppercase;letter-spacing:.12em;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:4px 10px;border-radius:6px;white-space:nowrap}
+ .jornada-stage.phase-acompanhamento .jornada-stage-tag{color:var(--success);background:rgba(58,140,95,.1)}
+ .jornada-stage.phase-cirurgia .jornada-stage-tag{color:#fff;background:var(--accent)}
+ .jornada-resp{font-size:11px;color:var(--text-2);font-weight:600;background:var(--surface-2);padding:4px 10px;border-radius:6px;border:1px solid var(--border);display:inline-flex;align-items:center;gap:6px}
+ .jornada-resp::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent-royal)}
+
+ .jornada-card h3{font-size:18px;font-weight:700;color:var(--accent);margin-bottom:6px;letter-spacing:-.01em;line-height:1.3}
+ .jornada-when{font-size:12.5px;color:var(--muted);font-style:italic;margin-bottom:14px;line-height:1.5}
+ .jornada-actions-label{font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:var(--accent);font-weight:700;margin-bottom:8px}
+ .jornada-stage.phase-acompanhamento .jornada-actions-label{color:var(--success)}
+ .jornada-actions{list-style:none;padding:0;margin:0 0 14px}
+ .jornada-actions li{position:relative;padding:7px 0 7px 24px;font-size:13.5px;color:var(--text);line-height:1.5;border-bottom:1px solid var(--surface-3)}
+ .jornada-actions li:last-child{border-bottom:none}
+ .jornada-actions li::before{content:"";position:absolute;left:2px;top:13px;width:10px;height:10px;border:2px solid var(--accent-royal);border-radius:50%;background:#fff;box-sizing:border-box}
+ .jornada-stage.phase-acompanhamento .jornada-actions li::before{border-color:var(--success)}
+ .jornada-stage.phase-cirurgia .jornada-actions li::before{border-color:var(--accent-dark)}
+
+ .jornada-obs{display:block;margin-top:14px;padding:12px 14px;background:#fff7ec;border:1px solid #f0d9b0;border-radius:10px;font-size:13px;color:var(--text-2);line-height:1.5}
+ .jornada-obs-label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.12em;font-weight:700;color:var(--warning);margin-bottom:4px}
+ .jornada-obs-text{white-space:pre-wrap}
+
+ /* Toolbar e admin controls da Jornada */
+ .jornada-toolbar{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;max-width:880px;margin:0 auto 16px;padding:0 8px}
+ .jornada-card-admin{position:absolute;top:14px;right:14px;display:none;gap:6px;z-index:2}
+ .admin-jornada .jornada-card-admin{display:flex}
+ .jornada-admin-btn{background:var(--surface);border:1px solid var(--border);color:var(--text-2);width:30px;height:30px;border-radius:7px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;transition:all .15s;padding:0;line-height:1;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+ .jornada-admin-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+ .jornada-admin-btn.danger:hover{border-color:var(--danger);color:var(--danger);background:rgba(192,57,43,.06)}
+ .jornada-admin-btn:disabled{opacity:.35;cursor:not-allowed}
+ .admin-jornada .jornada-card{padding-right:140px}
+ @media(max-width:640px){
+  .admin-jornada .jornada-card{padding-right:16px;padding-top:60px}
+  .jornada-card-admin{top:10px;right:10px}
+ }
+
+ @media(max-width:640px){
+  .jornada-intro h2{font-size:18px}
+  .jornada-timeline::before{left:23px}
+  .jornada-stage{padding-left:62px}
+  .jornada-num{width:48px;height:48px;font-size:17px;border-width:3px;top:4px}
+  .jornada-card{padding:16px}
+  .jornada-card::before{display:none}
+  .jornada-card h3{font-size:16px}
+  .jornada-card-head{align-items:flex-start;flex-direction:column;gap:6px}
+ }
+
+ /* Mobile */
+ @media(max-width:640px){
+ .container{padding:14px}
+ .header{padding:14px 16px}
+ .brand h1{font-size:20px}
+ .pop-grid{grid-template-columns:1fr}
+ .pop-modal{max-height:94vh}
+ .pop-modal-head,.pop-modal-body,.modal-actions{padding-left:18px;padding-right:18px}
+ .pop-modal-title{font-size:18px}
+ .toolbar{flex-direction:column;align-items:stretch}
+ .filter-group{max-width:none}
+ .btn-primary,.btn-ghost{width:100%;justify-content:center}
+ }
+
+  /* === LIGHT THEME OVERRIDES === */
+  select, .filter-select, .field select { background-color:#ffffff !important; color:#1e293b !important; border:1px solid rgba(37,99,235,.20); padding:10px 36px 10px 14px; border-radius:8px; font-family:inherit; font-size:14px; cursor:pointer; -webkit-appearance:none; -moz-appearance:none; appearance:none; background-image:url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%231e293b' d='M0 0l6 8 6-8z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; background-size:10px; transition:border-color .15s,box-shadow .15s; }
+  select:focus, .filter-select:focus, .field select:focus { outline:none; border-color:#1e293b !important; box-shadow:0 0 0 3px rgba(30,41,59,.12); }
+  select option { background:#ffffff; color:#1e293b; }
+  .field input[type="text"], .field input[type="number"], .field input[type="date"], .field input[type="tel"], .field input[type="password"], .field input[type="email"], .field textarea { background-color:#ffffff !important; color:#1e293b !important; border:1px solid rgba(37,99,235,.20); }
+  .field input:focus, .field textarea:focus { border-color:#1e293b !important; box-shadow:0 0 0 3px rgba(30,41,59,.12) !important; }
+
+</style>
+<style>
+:root, html, body { color-scheme: light !important; }
+select, .filter-select { color-scheme: light !important; background-color: #ffffff !important; color: #1e293b !important; }
+select option, select optgroup { background-color: #ffffff !important; color: #1e293b !important; }
+</style>
+<script defer src="%%PUBLICO:legado-processos/custom-select.js%%"></script>
+<style>.ms-voltar{display:inline-block;font-size:12.5px;font-weight:500;text-decoration:none;color:inherit;opacity:.7;margin-bottom:4px}.ms-voltar:hover{opacity:1}@media print{.ms-voltar{display:none}}</style>
+</head>
+<body>
+
+<div id="dashboard">
+ <header class="header">
+ <div class="header-row">
+ <div class="brand"><a class="ms-voltar" href="%%INICIO_URL%%">&larr; Início</a><h1>Processos e Rotinas</h1></div>
+ <div class="header-meta">
+ <div>Última atualização <strong id="lastUpdate">—</strong></div>
+ <div style="margin-top:4px">Use a busca para encontrar rapidamente o que fazer</div>
+ </div>
+ </div>
+ </header>
+
+ <div class="container">
+
+ <div id="offlineBanner" style="display:none;align-items:center;gap:10px;background:#fff7ec;border:1px solid #f0d9b0;color:#a87332;border-radius:10px;padding:10px 16px;margin-bottom:16px;font-size:13px;font-weight:500">
+  <span style="font-weight:700">Sem conexão com a base</span> — mostrando a última versão carregada. Edições podem não ser salvas até a conexão voltar.
+ </div>
+
+ <!-- Tabbar interno: Rotinas / POPs / Jornada -->
+ <div class="tabbar" role="tablist">
+  <button type="button" class="tab-btn active" data-tab="rotinas" role="tab">Rotinas</button>
+  <button type="button" class="tab-btn" data-tab="pop" role="tab">POPs</button>
+  <button type="button" class="tab-btn" data-tab="jornada" role="tab">Jornada do paciente</button>
+  <button type="button" id="btnHistorico" class="hist-btn" title="Histórico de checks das rotinas">
+   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"></path><polyline points="3 4 3 10 9 10"></polyline><line x1="12" y1="7" x2="12" y2="12"></line><line x1="12" y1="12" x2="15.5" y2="14"></line></svg>
+   <span>Histórico</span>
+  </button>
+  <button type="button" id="btnGear" class="gear-btn" title="Modo gestor (editar)" aria-label="Modo gestor">
+   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+  </button>
+ </div>
+
+ <!-- TAB POPs -->
+ <div class="tab-pane" id="tabPop">
+
+ <!-- Banner explicativo (somente modo funcionários) -->
+ <div class="info-banner" id="infoBanner" style="display:none">
+ <div class="info-banner-icon">i</div>
+ <div class="info-banner-text">
+ <div class="info-banner-title">Procedimentos da clínica</div>
+ <div class="info-banner-sub">Aqui estão todos os procedimentos aprovados pela direção e pela gestão. Se tiver uma sugestão de novo POP ou melhoria, clique em <strong>Sugerir POP</strong>. A gestão revisa e aprova antes de publicar.</div>
+ </div>
+ </div>
+
+ <!-- Sugestões pendentes (somente gestão) -->
+ <div class="pending-section hidden" id="pendingSection">
+ <div class="pending-head">
+ <span class="pending-title">Sugestões aguardando aprovação <span class="pending-count" id="pendingCount">0</span></span>
+ </div>
+ <div class="pending-list" id="pendingList"></div>
+ </div>
+
+ <div class="toolbar">
+ <div class="search-wrap">
+ <input id="searchInput" class="search-input" type="text" placeholder="Buscar por título, descrição, passo ou categoria…" autocomplete="off">
+ <button id="searchClear" class="search-clear" type="button" aria-label="Limpar busca">×</button>
+ </div>
+ <button id="btnNew" class="btn-primary btn-admin-only" style="display:none">+ Novo POP</button>
+ <button id="btnAdminToggle" class="btn-ghost btn-admin-only" title="Modo edição" style="display:none">Editar</button>
+ <button id="btnSuggest" class="btn-primary" style="display:none">+ Sugerir POP</button>
+ </div>
+
+ <div class="filters-row">
+ <div class="filter-group">
+ <label>Setor</label>
+ <div class="cd-wrap" id="ddSetor">
+ <button type="button" class="cd-btn"><span class="cd-btn-label">Todos os setores</span><span class="cd-btn-arrow"></span></button>
+ <div class="cd-panel"></div>
+ </div>
+ </div>
+ <div class="filter-group">
+ <label>Responsável</label>
+ <div class="cd-wrap" id="ddResp">
+ <button type="button" class="cd-btn"><span class="cd-btn-label">Todos os responsáveis</span><span class="cd-btn-arrow"></span></button>
+ <div class="cd-panel"></div>
+ </div>
+ </div>
+ </div>
+
+ <div class="pop-grid" id="popGrid"></div>
+
+ <div class="empty" id="emptyState" style="display:none">
+ <div class="empty-title">Nenhum POP encontrado</div>
+ <div class="empty-sub">Tente outra palavra-chave ou crie um novo procedimento.</div>
+ </div>
+
+ </div>
+ <!-- /TAB POPs -->
+
+ <!-- TAB Rotinas (carrega via iframe) -->
+ <div class="tab-pane active" id="tabRotinas">
+  <iframe id="rotinasFrame" class="tab-iframe" loading="eager" title="Rotinas da equipe"></iframe>
+ </div>
+
+ <!-- TAB Jornada do paciente -->
+ <div class="tab-pane" id="tabJornada">
+  <div class="jornada-intro">
+   <h2>Jornada completa do paciente</h2>
+   <p>Do primeiro contato no WhatsApp até a alta médica. Cada etapa mostra quem é responsável, o que precisa ser feito e quais ferramentas utilizar.</p>
+  </div>
+
+  <div class="jornada-toolbar">
+   <button id="btnNewEtapa" class="btn-primary" style="display:none">+ Nova etapa</button>
+   <button id="btnJornadaAdmin" class="btn-ghost" title="Modo edição" style="display:none">Editar</button>
+  </div>
+
+  <div class="jornada-legend">
+   <span class="jornada-legend-item"><span class="jornada-legend-dot captacao"></span>Agendamento</span>
+   <span class="jornada-legend-item"><span class="jornada-legend-dot avaliacao"></span>Consulta</span>
+   <span class="jornada-legend-item"><span class="jornada-legend-dot cirurgia"></span>Cirurgia</span>
+   <span class="jornada-legend-item"><span class="jornada-legend-dot acompanhamento"></span>Acompanhamento</span>
+  </div>
+
+  <div class="empty" id="jornadaEmpty" style="display:none">
+   <div class="empty-title">Nenhuma etapa cadastrada</div>
+   <div class="empty-sub">Clique em "Editar" e depois em "+ Nova etapa" para começar.</div>
+  </div>
+
+  <div class="jornada-timeline" id="jornadaTimeline"></div>
+ </div>
+ <!-- /TAB Jornada -->
+
+
+ </div>
+</div>
+
+<!-- Modal de visualização -->
+<div class="pop-modal-overlay" id="modalView">
+ <div class="pop-modal">
+ <div class="pop-modal-head">
+ <div class="pop-modal-head-text">
+ <div class="pop-modal-cat" id="viewCat"></div>
+ <div class="pop-modal-title" id="viewTitle"></div>
+ </div>
+ <button class="pop-modal-close" id="viewClose" aria-label="Fechar">×</button>
+ </div>
+ <div class="pop-modal-body" id="viewBody"></div>
+ </div>
+</div>
+
+<!-- Modal de edição -->
+<div class="pop-modal-overlay" id="modalEdit">
+ <div class="pop-modal">
+ <div class="pop-modal-head">
+ <div class="pop-modal-head-text">
+ <div class="pop-modal-title" id="editTitle">Novo POP</div>
+ </div>
+ <button class="pop-modal-close" id="editClose" aria-label="Fechar">×</button>
+ </div>
+ <div class="pop-modal-body">
+ <div class="editor-field">
+ <label>Título do procedimento</label>
+ <input type="text" id="fTitulo" placeholder="Ex.: Como agendar uma consulta pelo WhatsApp">
+ </div>
+ <div class="editor-field">
+ <label>Categoria</label>
+ <div class="cd-wrap form-cd" id="fCategoria">
+  <button type="button" class="cd-btn"><span class="cd-btn-label">Selecione…</span><span class="cd-btn-arrow"></span></button>
+  <div class="cd-panel"></div>
+ </div>
+ </div>
+ <div class="editor-field">
+ <label>Responsáveis (digite o nome e pressione Enter ou vírgula)</label>
+ <div class="resp-input-wrap" id="respWrap">
+ <input type="text" id="fResp" placeholder="Ex.: Ana, Maria…" autocomplete="off">
+ </div>
+ </div>
+ <div class="editor-field">
+ <label>Resumo (1-2 frases sobre quando usar)</label>
+ <textarea id="fResumo" placeholder="Ex.: Use quando um paciente entrar em contato pelo WhatsApp pedindo agendamento de primeira consulta."></textarea>
+ </div>
+ <div class="editor-field">
+ <label>Passos (em ordem)</label>
+ <div id="stepsList" class="editor-steps-list"></div>
+ <button type="button" id="btnAddStep" class="btn-ghost" style="font-size:12px;padding:8px 14px">+ Adicionar passo</button>
+ </div>
+ <div class="editor-field">
+ <label>Observações importantes (opcional)</label>
+ <textarea id="fObs" placeholder="Ex.: Nunca confirme valores sem antes consultar a tabela atualizada."></textarea>
+ </div>
+ </div>
+ <div class="modal-actions">
+ <button type="button" class="btn-ghost" id="btnEditCancel">Cancelar</button>
+ <button type="button" class="btn-ghost btn-delete" id="btnEditDelete" style="display:none">Excluir</button>
+ <button type="button" class="btn-primary" id="btnEditSave">Salvar POP</button>
+ </div>
+ </div>
+</div>
+
+<!-- Modal de edição da etapa da Jornada -->
+<div class="pop-modal-overlay" id="modalJornada">
+ <div class="pop-modal">
+ <div class="pop-modal-head">
+ <div class="pop-modal-head-text">
+ <div class="pop-modal-title" id="jornadaEditTitle">Nova etapa</div>
+ </div>
+ <button class="pop-modal-close" id="jornadaEditClose" aria-label="Fechar">×</button>
+ </div>
+ <div class="pop-modal-body">
+ <div class="editor-field">
+ <label>Título da etapa</label>
+ <input type="text" id="jTitulo" placeholder="Ex.: Primeiro contato">
+ </div>
+ <div class="editor-field">
+ <label>Fase</label>
+ <div class="cd-wrap form-cd" id="jFase">
+  <button type="button" class="cd-btn"><span class="cd-btn-label">Selecione…</span><span class="cd-btn-arrow"></span></button>
+  <div class="cd-panel"></div>
+ </div>
+ </div>
+ <div class="editor-field">
+ <label>Responsável</label>
+ <input type="text" id="jResp" placeholder="Ex.: Recepção / Médico">
+ </div>
+ <div class="editor-field">
+ <label>Quando acontece</label>
+ <textarea id="jQuando" placeholder="Ex.: paciente chega via WhatsApp, Instagram, indicação..."></textarea>
+ </div>
+ <div class="editor-field">
+ <label>Ações (o que fazer)</label>
+ <div id="acoesList" class="editor-steps-list"></div>
+ <button type="button" id="btnAddAcao" class="btn-ghost" style="font-size:12px;padding:8px 14px">+ Adicionar ação</button>
+ </div>
+ <div class="editor-field">
+ <label>Observações (opcional)</label>
+ <textarea id="jObs" placeholder="Anotações do gestor sobre essa etapa. Se ficar em branco, não aparece no card."></textarea>
+ </div>
+ </div>
+ <div class="modal-actions">
+ <button type="button" class="btn-ghost" id="btnJornadaCancel">Cancelar</button>
+ <button type="button" class="btn-ghost btn-delete" id="btnJornadaDelete" style="display:none">Excluir etapa</button>
+ <button type="button" class="btn-primary" id="btnJornadaSave">Salvar etapa</button>
+ </div>
+ </div>
+</div>
+
+<!-- Modal de histórico de checks (rotinas) -->
+<div class="pop-modal-overlay" id="modalHistorico">
+ <div class="pop-modal" style="max-width:820px">
+ <div class="pop-modal-head">
+ <div class="pop-modal-head-text">
+ <div class="pop-modal-title">Histórico de checks — Rotinas</div>
+ </div>
+ <button class="pop-modal-close" id="histClose" aria-label="Fechar">×</button>
+ </div>
+ <div class="pop-modal-body">
+  <div class="hist-filtros" id="histFiltros">
+   <button type="button" class="hist-chip active" data-dias="1">Hoje</button>
+   <button type="button" class="hist-chip" data-dias="7">Últimos 7 dias</button>
+   <button type="button" class="hist-chip" data-dias="30">Últimos 30 dias</button>
+  </div>
+  <div id="histResumo" class="hist-resumo"></div>
+  <div id="histCorpo"></div>
+ </div>
+ </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// Cópia do poperotinas (ADR 0021). Dados e permissões vêm do SaaS.
+const PODE_EDITAR = window.MS_CONTEXTO.podeEditar === true;
+
+// ===== CAMADA DE API  =====
+const API_URL = window.MS_CONTEXTO.apiUrl;
+let modoOffline = false;       // true se a base não respondeu (mostra aviso)
+
+async function apiListar(tipo) {
+ const r = await fetch(API_URL + '?tipo=' + tipo, { cache: 'no-store' });
+ if (!r.ok) throw new Error('http ' + r.status);
+ const j = await r.json();
+ if (!j.ok) throw new Error(j.erro || 'erro');
+ return j.dados || [];
+}
+async function apiEscrever(payload) {
+ const r = await fetch(API_URL, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': window.MS_CONTEXTO.csrf },
+  body: JSON.stringify(payload)
+ });
+ let j = null;
+ try { j = await r.json(); } catch (e) {}
+ if (!r.ok || !j || !j.ok) throw new Error((j && j.erro) || ('http ' + r.status));
+ return j;
+}
+function mostrarBannerOffline(mostrar) {
+ modoOffline = mostrar;
+ const b = document.getElementById('offlineBanner');
+ if (b) b.style.display = mostrar ? 'flex' : 'none';
+}
+
+const IS_EMBEDDED = new URLSearchParams(location.search).get('embedded') === '1';
+if (IS_EMBEDDED) {
+ document.documentElement.classList.add('embedded');
+}
+
+// Quem não edita vê a tela dos funcionários: consulta, marca a rotina e sugere POP.
+const IS_FUNCIONARIOS = !PODE_EDITAR;
+if (IS_FUNCIONARIOS) document.body.classList.add('modo-funcionarios');
+
+const CATEGORIAS = [
+ { id: 'atendimento', nome: 'Atendimento' },
+ { id: 'agendamento', nome: 'Agendamento' },
+ { id: 'pre-consulta', nome: 'Pré-consulta' },
+ { id: 'pos-consulta', nome: 'Pós-consulta' },
+ { id: 'cirurgia', nome: 'Cirurgia' },
+ { id: 'exames', nome: 'Exames de imagem' },
+ { id: 'financeiro', nome: 'Financeiro' },
+ { id: 'biosseguranca', nome: 'Limpeza e Biossegurança' },
+ { id: 'emergencia', nome: 'Emergências' },
+ { id: 'redes-sociais', nome: 'Redes Sociais' },
+ { id: 'geral', nome: 'Geral' }
+];
+
+
+// ========== DOM HELPERS (sem innerHTML) ==========
+function el(tag, attrs, ...children) {
+ const node = document.createElement(tag);
+ if (attrs) {
+ for (const k in attrs) {
+ if (k === 'class') node.className = attrs[k];
+ else if (k === 'style') node.setAttribute('style', attrs[k]);
+ else if (k.startsWith('on')) node.addEventListener(k.slice(2), attrs[k]);
+ else if (k.startsWith('data-')) node.setAttribute(k, attrs[k]);
+ else node.setAttribute(k, attrs[k]);
+ }
+ }
+ for (const c of children) {
+ if (c == null || c === false) continue;
+ if (Array.isArray(c)) c.forEach(x => x && node.appendChild(typeof x === 'string' || typeof x === 'number' ? document.createTextNode(String(x)) : x));
+ else node.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c);
+ }
+ return node;
+}
+function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+
+// ========== STATE ==========
+let state = {
+ pops: [],
+ activeCat: 'all',
+ activeResp: 'all',
+ query: '',
+ admin: false,
+ editingId: null,
+ editingSteps: [],
+ editingResp: []
+};
+
+// ========== DADOS ==========
+function savePops() {
+ document.getElementById('lastUpdate').textContent = new Date().toLocaleString('pt-BR');
+}
+async function carregarPops() {
+ try { state.pops = await apiListar('pop'); return true; } catch (e) { return false; }
+}
+
+// ========== UTIL ==========
+function norm(s) {
+ if (s == null) return '';
+ return String(s).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+}
+function getCat(id) { return CATEGORIAS.find(c => c.id === id) || CATEGORIAS[CATEGORIAS.length-1]; }
+function newId() { return 'pop_' + Date.now() + '_' + Math.random().toString(36).slice(2,7); }
+function toast(msg) {
+ const t = document.getElementById('toast');
+ t.textContent = msg;
+ t.classList.add('show');
+ setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ========== CUSTOM DROPDOWN ==========
+function buildDropdown(wrapId, items, currentValue, onPick) {
+ const wrap = document.getElementById(wrapId);
+ const panel = wrap.querySelector('.cd-panel');
+ const btnLabel = wrap.querySelector('.cd-btn-label');
+ clear(panel);
+ const cur = items.find(it => it.value === currentValue) || items[0];
+ btnLabel.textContent = cur.label;
+ wrap.classList.toggle('has-value', cur.value !== 'all');
+
+ items.forEach((it, i) => {
+ if (it.divider) {
+ panel.appendChild(el('div', { class: 'cd-divider' }));
+ return;
+ }
+ const opt = el('button', {
+ type: 'button',
+ class: 'cd-option' + (it.value === currentValue ? ' active' : ''),
+ onclick: () => {
+ wrap.classList.remove('open');
+ onPick(it.value);
+ }
+ },
+ el('span', { class: 'cd-option-check' }),
+ el('span', { class: 'cd-option-label' }, it.label),
+ (it.count != null) ? el('span', { class: 'cd-option-count' }, String(it.count)) : null
+ );
+ panel.appendChild(opt);
+ });
+}
+
+function setupDropdownToggle(wrapId) {
+ const wrap = document.getElementById(wrapId);
+ const btn = wrap.querySelector('.cd-btn');
+ btn.addEventListener('click', e => {
+ e.stopPropagation();
+ const wasOpen = wrap.classList.contains('open');
+ document.querySelectorAll('.cd-wrap.open').forEach(w => w.classList.remove('open'));
+ if (!wasOpen) wrap.classList.add('open');
+ });
+}
+document.addEventListener('click', () => {
+ document.querySelectorAll('.cd-wrap.open').forEach(w => w.classList.remove('open'));
+});
+
+// Wrapper para usar cd-wrap como se fosse um <select> em formulário.
+// Retorna um objeto com getter/setter `value` — interface compatível com o select nativo.
+function bindFormDropdown(wrapId, items) {
+ setupDropdownToggle(wrapId);
+ let current = items[0]?.value || '';
+ function rebuild() {
+  buildDropdown(wrapId, items, current, v => { current = v; rebuild(); });
+ }
+ rebuild();
+ return {
+  get value() { return current; },
+  set value(v) {
+   if (current !== v && items.some(it => it.value === v)) {
+    current = v;
+    rebuild();
+   }
+  }
+ };
+}
+
+// ========== RENDER ==========
+function renderFilters() {
+ const catCounts = {};
+ state.pops.forEach(p => { catCounts[p.categoria] = (catCounts[p.categoria]||0) + 1; });
+ const setorItems = [
+ { value: 'all', label: 'Todos os setores', count: state.pops.length },
+ { divider: true },
+ ...CATEGORIAS.filter(c => catCounts[c.id]).map(c => ({
+ value: c.id, label: c.nome, count: catCounts[c.id]
+ }))
+ ];
+ if (!catCounts[state.activeCat] && state.activeCat !== 'all') state.activeCat = 'all';
+ buildDropdown('ddSetor', setorItems, state.activeCat, v => {
+ state.activeCat = v; renderFilters(); renderGrid();
+ });
+
+ const respCounts = {};
+ state.pops.forEach(p => (p.responsaveis||[]).forEach(r => { if (r) respCounts[r] = (respCounts[r]||0) + 1; }));
+ const respNames = Object.keys(respCounts).sort((a,b) => a.localeCompare(b, 'pt-BR'));
+ const respItems = [
+ { value: 'all', label: 'Todos os responsáveis', count: state.pops.length },
+ { divider: true },
+ ...respNames.map(r => ({ value: r, label: r, count: respCounts[r] }))
+ ];
+ if (!respCounts[state.activeResp] && state.activeResp !== 'all') state.activeResp = 'all';
+ buildDropdown('ddResp', respItems, state.activeResp, v => {
+ state.activeResp = v; renderFilters(); renderGrid();
+ });
+}
+
+function filterPops() {
+ const q = norm(state.query);
+ const respFilter = state.activeResp;
+ return state.pops.filter(p => {
+ const status = p.status || 'aprovado';
+ if (status !== 'aprovado') return false;
+ if (state.activeCat !== 'all' && p.categoria !== state.activeCat) return false;
+ if (respFilter !== 'all' && !(p.responsaveis||[]).includes(respFilter)) return false;
+ if (!q) return true;
+ const haystack = norm([p.titulo, p.resumo, p.observacoes, getCat(p.categoria).nome, ...(p.passos||[]), ...(p.responsaveis||[])].join(' '));
+ return haystack.includes(q);
+ });
+}
+
+function getPendingPops() {
+ return state.pops.filter(p => (p.status || 'aprovado') === 'pendente');
+}
+
+function renderPendingSection() {
+ const sec = document.getElementById('pendingSection');
+ if (IS_FUNCIONARIOS) { sec.classList.add('hidden'); return; }
+ const pending = getPendingPops();
+ if (!pending.length) { sec.classList.add('hidden'); return; }
+ sec.classList.remove('hidden');
+ document.getElementById('pendingCount').textContent = String(pending.length);
+ const list = document.getElementById('pendingList');
+ clear(list);
+ pending.forEach(p => {
+ const cat = getCat(p.categoria);
+ const item = el('div', { class: 'pending-item' },
+ el('div', { class: 'pending-item-info' },
+ el('div', { class: 'pending-item-title' }, p.titulo),
+ el('div', { class: 'pending-item-meta' },
+ cat.nome + ' · sugerido por ' + (p.criadoPor || 'funcionária') +
+ (p.criadoEm ? ' · ' + new Date(p.criadoEm).toLocaleDateString('pt-BR') : '')
+ )
+ ),
+ el('div', { class: 'pending-actions' },
+ el('button', { type: 'button', class: 'btn-mini view', onclick: () => openViewer(p.id) }, 'Ver'),
+ el('button', { type: 'button', class: 'btn-mini', onclick: () => { openEditor(p.id); } }, 'Editar'),
+ el('button', { type: 'button', class: 'btn-mini approve', onclick: () => approvePop(p.id) }, 'Aprovar'),
+ el('button', { type: 'button', class: 'btn-mini reject', onclick: () => rejectPop(p.id) }, 'Rejeitar')
+ )
+ );
+ list.appendChild(item);
+ });
+}
+
+async function approvePop(id) {
+ const p = state.pops.find(x => x.id === id);
+ if (!p) return;
+ const anterior = p.status;
+ p.status = 'aprovado';
+ try {
+  await apiEscrever({ tipo: 'pop', acao: 'salvar', dados: p });
+  savePops();
+  renderPendingSection(); renderFilters(); renderGrid();
+  toast('POP aprovado e publicado.');
+ } catch (e) {
+  p.status = anterior;
+  toast('Não foi possível salvar: ' + e.message);
+ }
+}
+
+async function rejectPop(id) {
+ if (!confirm('Rejeitar e descartar essa sugestão?')) return;
+ try {
+  await apiEscrever({ tipo: 'pop', acao: 'excluir', dados: { id } });
+  state.pops = state.pops.filter(x => x.id !== id);
+  savePops();
+  renderPendingSection(); renderFilters(); renderGrid();
+  toast('Sugestão rejeitada.');
+ } catch (e) {
+  toast('Não foi possível excluir: ' + e.message);
+ }
+}
+
+function renderGrid() {
+ const filtered = filterPops();
+ const grid = document.getElementById('popGrid');
+ const empty = document.getElementById('emptyState');
+ clear(grid);
+ if (!filtered.length) { empty.style.display = 'block'; return; }
+ empty.style.display = 'none';
+ filtered.forEach(p => {
+ const cat = getCat(p.categoria);
+ const resp = (p.responsaveis || []).filter(Boolean);
+ const respNode = resp.length
+ ? el('div', { class: 'pop-card-resp' },
+ ...resp.map(r => el('span', { class: 'resp-tag' }, r))
+ )
+ : null;
+ const card = el('div', { class: 'pop-card' },
+ el('div', { class: 'pop-card-admin' },
+ el('button', {
+ class: 'icon-btn',
+ title: 'Editar',
+ onclick: (e) => { e.stopPropagation(); openEditor(p.id); }
+ }, 'Editar')
+ ),
+ el('div', { class: 'pop-card-head' },
+ el('div', { class: 'pop-cat-tag' }, cat.nome)
+ ),
+ el('h3', { class: 'pop-card-title' }, p.titulo),
+ el('p', { class: 'pop-card-summary' }, p.resumo || ''),
+ respNode,
+ el('div', { class: 'pop-card-foot' },
+ el('span', { class: 'pop-steps-count' }, (p.passos||[]).length + ' passos'),
+ el('span', null, 'Ver detalhes →')
+ )
+ );
+ card.addEventListener('click', () => openViewer(p.id));
+ grid.appendChild(card);
+ });
+}
+
+// ========== VIEW MODAL ==========
+function openViewer(id) {
+ const p = state.pops.find(x => x.id === id);
+ if (!p) return;
+ const cat = getCat(p.categoria);
+ document.getElementById('viewCat').textContent = cat.nome;
+ document.getElementById('viewTitle').textContent = p.titulo;
+ const body = document.getElementById('viewBody');
+ clear(body);
+
+ if ((p.responsaveis||[]).length) {
+ body.appendChild(el('div', { class: 'pop-section-label' }, 'Responsáveis'));
+ const tags = el('div', { class: 'resp-tags' });
+ p.responsaveis.forEach(r => tags.appendChild(el('span', { class: 'resp-tag' }, r)));
+ body.appendChild(tags);
+ }
+ if (p.resumo) {
+ body.appendChild(el('div', { class: 'pop-section-label' }, 'Quando usar'));
+ body.appendChild(el('div', { class: 'pop-summary-block' }, p.resumo));
+ }
+ if ((p.passos||[]).length) {
+ body.appendChild(el('div', { class: 'pop-section-label' }, 'Passo a passo'));
+ const ol = el('ol', { class: 'pop-steps' });
+ p.passos.forEach(passo => { ol.appendChild(el('li', { class: 'pop-step' }, passo)); });
+ body.appendChild(ol);
+ }
+ if (p.observacoes) {
+ body.appendChild(el('div', { class: 'pop-section-label' }, 'Observações importantes'));
+ body.appendChild(el('div', { class: 'pop-notes' },
+ el('strong', null, 'Atenção: '),
+ p.observacoes
+ ));
+ }
+ document.getElementById('modalView').classList.add('open');
+}
+document.getElementById('viewClose').onclick = () => document.getElementById('modalView').classList.remove('open');
+document.getElementById('modalView').addEventListener('click', e => { if (e.target.id === 'modalView') document.getElementById('modalView').classList.remove('open'); });
+
+// ========== EDIT MODAL ==========
+// Referência para o dropdown customizado de categoria (substituiu o <select>).
+let fCategoriaDropdown = null;
+function fillCategorias() {
+ const items = CATEGORIAS.map(c => ({ value: c.id, label: c.nome }));
+ fCategoriaDropdown = bindFormDropdown('fCategoria', items);
+}
+
+function renderRespTags() {
+ const wrap = document.getElementById('respWrap');
+ const input = document.getElementById('fResp');
+ [...wrap.querySelectorAll('.resp-tag')].forEach(t => t.remove());
+ state.editingResp.forEach((name, i) => {
+ const tag = el('span', { class: 'resp-tag' },
+ name,
+ el('button', {
+ type: 'button',
+ class: 'resp-tag-remove',
+ title: 'Remover',
+ onclick: () => { state.editingResp.splice(i, 1); renderRespTags(); }
+ }, '×')
+ );
+ wrap.insertBefore(tag, input);
+ });
+}
+
+function commitRespInput() {
+ const input = document.getElementById('fResp');
+ const val = input.value.trim().replace(/,$/, '').trim();
+ if (val && !state.editingResp.includes(val)) {
+ state.editingResp.push(val);
+ renderRespTags();
+ }
+ input.value = '';
+}
+
+function renderSteps() {
+ const list = document.getElementById('stepsList');
+ clear(list);
+ state.editingSteps.forEach((s, i) => {
+ const ta = el('textarea', { placeholder: 'Descreva esse passo' });
+ ta.value = s || '';
+ ta.addEventListener('input', e => { state.editingSteps[i] = e.target.value; });
+ const row = el('div', { class: 'editor-step-row' },
+ el('div', { class: 'editor-step-num' }, String(i+1)),
+ ta,
+ el('button', {
+ type: 'button',
+ class: 'editor-step-del',
+ title: 'Remover passo',
+ onclick: () => { state.editingSteps.splice(i, 1); renderSteps(); }
+ }, 'X')
+ );
+ list.appendChild(row);
+ });
+}
+
+function openEditor(id) {
+ state.editingId = id || null;
+ const p = id ? state.pops.find(x => x.id === id) : null;
+ let modalTitle;
+ if (p) modalTitle = 'Editar POP';
+ else if (IS_FUNCIONARIOS) modalTitle = 'Sugerir novo POP';
+ else modalTitle = 'Novo POP';
+ document.getElementById('editTitle').textContent = modalTitle;
+ document.getElementById('btnEditSave').textContent = (IS_FUNCIONARIOS && !p) ? 'Enviar sugestão' : 'Salvar POP';
+ document.getElementById('fTitulo').value = p ? p.titulo : '';
+ fCategoriaDropdown.value = p ? p.categoria : 'geral';
+ document.getElementById('fResumo').value = p ? (p.resumo||'') : '';
+ document.getElementById('fObs').value = p ? (p.observacoes||'') : '';
+ state.editingSteps = p ? (p.passos||[]).slice() : [''];
+ state.editingResp = p ? (p.responsaveis||[]).slice() : [];
+ document.getElementById('fResp').value = '';
+ renderSteps();
+ renderRespTags();
+ document.getElementById('btnEditDelete').style.display = p ? 'inline-flex' : 'none';
+ document.getElementById('modalEdit').classList.add('open');
+}
+document.getElementById('editClose').onclick = () => document.getElementById('modalEdit').classList.remove('open');
+document.getElementById('btnEditCancel').onclick = () => document.getElementById('modalEdit').classList.remove('open');
+document.getElementById('btnAddStep').onclick = () => { state.editingSteps.push(''); renderSteps(); };
+
+document.getElementById('fResp').addEventListener('keydown', e => {
+ if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); commitRespInput(); }
+ else if (e.key === 'Backspace' && !e.target.value && state.editingResp.length) {
+ state.editingResp.pop(); renderRespTags();
+ }
+});
+document.getElementById('fResp').addEventListener('blur', commitRespInput);
+document.getElementById('fResp').addEventListener('input', e => {
+ if (e.target.value.endsWith(',')) commitRespInput();
+});
+
+document.getElementById('btnEditSave').onclick = async () => {
+ const titulo = document.getElementById('fTitulo').value.trim();
+ if (!titulo) { toast('Informe o título.'); return; }
+ commitRespInput();
+ const passos = state.editingSteps.map(s => (s||'').trim()).filter(Boolean);
+ const oldP = state.editingId ? state.pops.find(x => x.id === state.editingId) : null;
+ let status;
+ if (oldP) {
+ status = oldP.status || 'aprovado';
+ } else {
+ status = IS_FUNCIONARIOS ? 'pendente' : 'aprovado';
+ }
+ const data = {
+ id: state.editingId || newId(),
+ titulo,
+ categoria: fCategoriaDropdown.value,
+ resumo: document.getElementById('fResumo').value.trim(),
+ passos,
+ observacoes: document.getElementById('fObs').value.trim(),
+ responsaveis: state.editingResp.slice(),
+ status,
+ criadoPor: oldP ? (oldP.criadoPor || (IS_FUNCIONARIOS ? 'funcionária' : 'gestão')) : (IS_FUNCIONARIOS ? 'funcionária' : 'gestão'),
+ criadoEm: oldP?.criadoEm || new Date().toISOString()
+ };
+ const btn = document.getElementById('btnEditSave');
+ btn.disabled = true;
+ try {
+  await apiEscrever({ tipo: 'pop', acao: 'salvar', dados: data });
+  if (state.editingId) {
+   const i = state.pops.findIndex(x => x.id === state.editingId);
+   if (i >= 0) state.pops[i] = data;
+  } else {
+   state.pops.unshift(data);
+  }
+  savePops();
+  document.getElementById('modalEdit').classList.remove('open');
+  renderPendingSection(); renderFilters(); renderGrid();
+  toast(state.editingId ? 'POP atualizado.' : 'POP criado.');
+ } catch (e) {
+  toast('Não foi possível salvar: ' + e.message);
+ } finally {
+  btn.disabled = false;
+ }
+};
+
+document.getElementById('btnEditDelete').onclick = async () => {
+ if (!state.editingId) return;
+ if (!confirm('Excluir esse POP? Essa ação não pode ser desfeita.')) return;
+ const id = state.editingId;
+ try {
+  await apiEscrever({ tipo: 'pop', acao: 'excluir', dados: { id } });
+  state.pops = state.pops.filter(x => x.id !== id);
+  savePops();
+  document.getElementById('modalEdit').classList.remove('open');
+  renderPendingSection(); renderFilters(); renderGrid();
+  toast('POP excluído.');
+ } catch (e) {
+  toast('Não foi possível excluir: ' + e.message);
+ }
+};
+
+// ========== BOTÃO SUGERIR (funcionárias) ==========
+document.getElementById('btnSuggest').addEventListener('click', () => openEditor(null));
+
+// ========== ADMIN TOGGLE (legado — agora controlado pelo ícone de ferramenta) ==========
+document.getElementById('btnNew').addEventListener('click', () => openEditor(null));
+
+// ========== SEARCH ==========
+const searchInput = document.getElementById('searchInput');
+const searchClear = document.getElementById('searchClear');
+searchInput.addEventListener('input', e => {
+ state.query = e.target.value;
+ searchClear.classList.toggle('show', !!state.query);
+ renderGrid();
+});
+searchClear.addEventListener('click', () => {
+ searchInput.value = ''; state.query = ''; searchClear.classList.remove('show'); renderGrid(); searchInput.focus();
+});
+
+// ESC fecha modais e dropdowns
+document.addEventListener('keydown', e => {
+ if (e.key === 'Escape') {
+ document.getElementById('modalView').classList.remove('open');
+ document.getElementById('modalEdit').classList.remove('open');
+ document.querySelectorAll('.cd-wrap.open').forEach(w => w.classList.remove('open'));
+ }
+});
+
+// ========== INIT ==========
+function applyModoUI() {
+ if (IS_FUNCIONARIOS) {
+ document.getElementById('infoBanner').style.display = 'flex';
+ document.getElementById('btnSuggest').style.display = 'inline-flex';
+ } else {
+ document.getElementById('infoBanner').style.display = 'none';
+ document.getElementById('btnSuggest').style.display = 'none';
+ }
+}
+
+function init() {
+ document.getElementById('lastUpdate').textContent = new Date().toLocaleString('pt-BR');
+ fillCategorias();
+ setupDropdownToggle('ddSetor');
+ setupDropdownToggle('ddResp');
+ applyModoUI();
+ renderPendingSection();
+ renderFilters();
+ renderGrid();
+ setupTabs();
+ if (typeof initJornada === 'function') initJornada();
+ if (typeof restoreUnlockState === 'function') restoreUnlockState();
+ // 2) Busca a versão mais recente do servidor
+ carregarTudo();
+}
+
+async function carregarTudo() {
+ const okPop = await carregarPops();
+ const okJor = await carregarJornada();
+ mostrarBannerOffline(!(okPop && okJor));
+ // Re-renderiza com os dados do servidor
+ renderPendingSection(); renderFilters(); renderGrid();
+ if (typeof renderJornada === 'function') renderJornada();
+ document.getElementById('lastUpdate').textContent = new Date().toLocaleString('pt-BR');
+}
+
+// ========== TABS (Rotinas / POPs) ==========
+function setupTabs() {
+ const buttons = document.querySelectorAll('.tab-btn');
+ buttons.forEach(btn => btn.addEventListener('click', () => activateTab(btn.dataset.tab)));
+ const ativa = document.querySelector('.tab-btn.active')?.dataset.tab;
+ if (ativa === 'rotinas') ensureRotinasFrame();
+}
+function activateTab(name) {
+ document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+ document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'tab' + name.charAt(0).toUpperCase() + name.slice(1)));
+ if (name === 'rotinas') { ensureRotinasFrame(); pushAdminParaRotinas(); }
+}
+function ensureRotinasFrame() {
+ const fr = document.getElementById('rotinasFrame');
+ if (!fr.getAttribute('src')) {
+  // Sempre que o iframe terminar de carregar, re-empurra o estado de liberação
+  fr.addEventListener('load', pushAdminParaRotinas);
+  fr.src = window.MS_CONTEXTO.rotinasUrl + '?embedded=1';
+ }
+}
+// Reenvia ao iframe de Rotinas o estado atual do modo gestor.
+// Robusto contra timing: chamado no load do iframe, ao abrir a aba e ao liberar/bloquear.
+function pushAdminParaRotinas() {
+ try {
+  const fr = document.getElementById('rotinasFrame');
+  if (fr && fr.contentWindow) {
+   const on = !!(typeof state !== 'undefined' && state.admin);
+   fr.contentWindow.postMessage({ type: 'processos-gestor', on: on }, location.origin);
+  }
+ } catch (e) {}
+}
+
+// =============================================================
+// ========== JORNADA DO PACIENTE — CRUD + RENDER ==============
+// =============================================================
+// IDs internos mantidos (captacao/avaliacao) para não quebrar etapas já salvas;
+// apenas o nome exibido mudou para Agendamento / Consulta.
+const FASES = [
+ { id: 'captacao', nome: 'Agendamento' },
+ { id: 'avaliacao', nome: 'Consulta' },
+ { id: 'cirurgia', nome: 'Cirurgia' },
+ { id: 'acompanhamento', nome: 'Acompanhamento' }
+];
+
+
+let jornadaState = {
+ etapas: [],
+ admin: false,
+ editingId: null,
+ editingAcoes: [],
+ editingFerramentas: []
+};
+
+function newJornadaId() { return 'j_' + Date.now() + '_' + Math.random().toString(36).slice(2,7); }
+function getFase(id) { return FASES.find(f => f.id === id) || FASES[0]; }
+
+async function carregarJornada() {
+ try { jornadaState.etapas = await apiListar('jornada'); return true; } catch (e) { return false; }
+}
+// Grava a jornada inteira na ordem atual (substituiTudo). Em caso de erro,
+// re-sincroniza com o servidor para não deixar tela e base divergentes.
+async function persistJornada(msgOk) {
+ try {
+  await apiEscrever({ tipo: 'jornada', acao: 'salvarTodos', dados: jornadaState.etapas });
+   if (msgOk) toast(msgOk);
+  return true;
+ } catch (e) {
+  toast('Não foi possível salvar: ' + e.message);
+  await carregarJornada();
+  renderJornada();
+  return false;
+ }
+}
+
+// ===== RENDER =====
+function renderJornada() {
+ const wrap = document.getElementById('jornadaTimeline');
+ const empty = document.getElementById('jornadaEmpty');
+ clear(wrap);
+ if (!jornadaState.etapas.length) { empty.style.display = 'block'; return; }
+ empty.style.display = 'none';
+
+ jornadaState.etapas.forEach((etapa, idx) => {
+  const fase = getFase(etapa.fase);
+  const stage = el('div', { class: 'jornada-stage phase-' + etapa.fase, 'data-id': etapa.id });
+
+  // Número
+  stage.appendChild(el('div', { class: 'jornada-num' }, String(idx + 1)));
+
+  // Card
+  const card = el('div', { class: 'jornada-card' });
+
+  // Botões admin (editar / mover ↑ / mover ↓ / excluir)
+  const adminBox = el('div', { class: 'jornada-card-admin' },
+   el('button', { type: 'button', class: 'jornada-admin-btn', title: 'Mover para cima',
+    onclick: (e) => { e.stopPropagation(); moveJornadaEtapa(etapa.id, -1); },
+    disabled: idx === 0 ? 'disabled' : null
+   }, '↑'),
+   el('button', { type: 'button', class: 'jornada-admin-btn', title: 'Mover para baixo',
+    onclick: (e) => { e.stopPropagation(); moveJornadaEtapa(etapa.id, +1); },
+    disabled: idx === jornadaState.etapas.length - 1 ? 'disabled' : null
+   }, '↓'),
+   el('button', { type: 'button', class: 'jornada-admin-btn', title: 'Editar',
+    onclick: (e) => { e.stopPropagation(); openJornadaEditor(etapa.id); }
+   }, '✎'),
+   el('button', { type: 'button', class: 'jornada-admin-btn danger', title: 'Excluir',
+    onclick: (e) => { e.stopPropagation(); deleteJornadaEtapa(etapa.id); }
+   }, '×')
+  );
+  card.appendChild(adminBox);
+
+  // Head: fase tag + responsável
+  card.appendChild(el('div', { class: 'jornada-card-head' },
+   el('span', { class: 'jornada-stage-tag' }, fase.nome),
+   etapa.responsavel ? el('span', { class: 'jornada-resp' }, etapa.responsavel) : null
+  ));
+
+  // Título
+  card.appendChild(el('h3', null, etapa.titulo || '(sem título)'));
+
+  // Quando
+  if (etapa.quando) card.appendChild(el('div', { class: 'jornada-when' }, 'Quando: ' + etapa.quando));
+
+  // Ações
+  if ((etapa.acoes || []).length) {
+   card.appendChild(el('div', { class: 'jornada-actions-label' }, 'O que fazer'));
+   const ul = el('ul', { class: 'jornada-actions' });
+   etapa.acoes.forEach(a => ul.appendChild(el('li', null, a)));
+   card.appendChild(ul);
+  }
+
+  // Observações (só aparece se o gestor preencheu)
+  if (etapa.observacoes && etapa.observacoes.trim()) {
+   card.appendChild(el('div', { class: 'jornada-obs' },
+    el('span', { class: 'jornada-obs-label' }, 'Observações'),
+    el('span', { class: 'jornada-obs-text' }, etapa.observacoes)
+   ));
+  }
+
+  stage.appendChild(card);
+  wrap.appendChild(stage);
+ });
+}
+
+// ===== AÇÕES CRUD =====
+async function moveJornadaEtapa(id, delta) {
+ const i = jornadaState.etapas.findIndex(e => e.id === id);
+ if (i < 0) return;
+ const j = i + delta;
+ if (j < 0 || j >= jornadaState.etapas.length) return;
+ const tmp = jornadaState.etapas[i];
+ jornadaState.etapas[i] = jornadaState.etapas[j];
+ jornadaState.etapas[j] = tmp;
+ renderJornada();
+ await persistJornada();
+}
+
+async function deleteJornadaEtapa(id) {
+ const e = jornadaState.etapas.find(x => x.id === id);
+ if (!e) return;
+ if (!confirm('Excluir a etapa "' + e.titulo + '"? Não dá pra desfazer.')) return;
+ jornadaState.etapas = jornadaState.etapas.filter(x => x.id !== id);
+ renderJornada();
+ await persistJornada('Etapa excluída.');
+}
+
+// ===== EDITOR =====
+function moverAcao(i, delta) {
+ const j = i + delta;
+ if (j < 0 || j >= jornadaState.editingAcoes.length) return;
+ const tmp = jornadaState.editingAcoes[i];
+ jornadaState.editingAcoes[i] = jornadaState.editingAcoes[j];
+ jornadaState.editingAcoes[j] = tmp;
+ renderAcoesEditor();
+}
+
+function renderAcoesEditor() {
+ const list = document.getElementById('acoesList');
+ clear(list);
+ const total = jornadaState.editingAcoes.length;
+ jornadaState.editingAcoes.forEach((s, i) => {
+  const ta = el('textarea', { placeholder: 'Descreva essa ação' });
+  ta.value = s || '';
+  ta.addEventListener('input', e => { jornadaState.editingAcoes[i] = e.target.value; });
+  const acoes = el('div', { class: 'editor-step-actions' },
+   el('button', {
+    type: 'button', class: 'editor-step-btn', title: 'Mover para cima',
+    disabled: i === 0 ? 'disabled' : null,
+    onclick: () => moverAcao(i, -1)
+   }, '↑'),
+   el('button', {
+    type: 'button', class: 'editor-step-btn', title: 'Mover para baixo',
+    disabled: i === total - 1 ? 'disabled' : null,
+    onclick: () => moverAcao(i, +1)
+   }, '↓')
+  );
+  const row = el('div', { class: 'editor-step-row' },
+   el('div', { class: 'editor-step-num' }, String(i+1)),
+   ta,
+   acoes,
+   el('button', { type: 'button', class: 'editor-step-del', title: 'Remover ação',
+    onclick: () => { jornadaState.editingAcoes.splice(i, 1); renderAcoesEditor(); }
+   }, '×')
+  );
+  list.appendChild(row);
+ });
+}
+
+function openJornadaEditor(id) {
+ jornadaState.editingId = id || null;
+ const e = id ? jornadaState.etapas.find(x => x.id === id) : null;
+ document.getElementById('jornadaEditTitle').textContent = e ? 'Editar etapa' : 'Nova etapa';
+ document.getElementById('jTitulo').value = e ? e.titulo : '';
+ jFaseDropdown.value = e ? e.fase : 'captacao';
+ document.getElementById('jResp').value = e ? (e.responsavel || '') : '';
+ document.getElementById('jQuando').value = e ? (e.quando || '') : '';
+ document.getElementById('jObs').value = e ? (e.observacoes || '') : '';
+ jornadaState.editingAcoes = e ? (e.acoes || []).slice() : [''];
+ // Preserva ferramentas existentes em silêncio (campo removido da UI)
+ jornadaState.editingFerramentas = e ? (e.ferramentas || []).slice() : [];
+ renderAcoesEditor();
+ document.getElementById('btnJornadaDelete').style.display = e ? 'inline-flex' : 'none';
+ document.getElementById('modalJornada').classList.add('open');
+}
+
+document.getElementById('jornadaEditClose').onclick = () => document.getElementById('modalJornada').classList.remove('open');
+document.getElementById('btnJornadaCancel').onclick = () => document.getElementById('modalJornada').classList.remove('open');
+document.getElementById('modalJornada').addEventListener('click', e => { if (e.target.id === 'modalJornada') document.getElementById('modalJornada').classList.remove('open'); });
+
+document.getElementById('btnAddAcao').onclick = () => { jornadaState.editingAcoes.push(''); renderAcoesEditor(); };
+
+document.getElementById('btnJornadaSave').onclick = async () => {
+ const titulo = document.getElementById('jTitulo').value.trim();
+ if (!titulo) { toast('Informe o título da etapa.'); return; }
+ const acoes = jornadaState.editingAcoes.map(s => (s||'').trim()).filter(Boolean);
+ const data = {
+  id: jornadaState.editingId || newJornadaId(),
+  fase: jFaseDropdown.value,
+  titulo,
+  responsavel: document.getElementById('jResp').value.trim(),
+  quando: document.getElementById('jQuando').value.trim(),
+  acoes,
+  observacoes: document.getElementById('jObs').value.trim(),
+  ferramentas: jornadaState.editingFerramentas.slice()
+ };
+ const editou = !!jornadaState.editingId;
+ if (editou) {
+  const i = jornadaState.etapas.findIndex(x => x.id === jornadaState.editingId);
+  if (i >= 0) jornadaState.etapas[i] = data;
+ } else {
+  jornadaState.etapas.push(data);
+ }
+ const btn = document.getElementById('btnJornadaSave');
+ btn.disabled = true;
+ document.getElementById('modalJornada').classList.remove('open');
+ renderJornada();
+ await persistJornada(editou ? 'Etapa atualizada.' : 'Etapa criada.');
+ btn.disabled = false;
+};
+
+document.getElementById('btnJornadaDelete').onclick = async () => {
+ if (!jornadaState.editingId) return;
+ const id = jornadaState.editingId;
+ const e = jornadaState.etapas.find(x => x.id === id);
+ if (!e) return;
+ if (!confirm('Excluir a etapa "' + e.titulo + '"? Não dá pra desfazer.')) return;
+ jornadaState.etapas = jornadaState.etapas.filter(x => x.id !== id);
+ document.getElementById('modalJornada').classList.remove('open');
+ renderJornada();
+ await persistJornada('Etapa excluída.');
+};
+
+// ===== ADMIN (controlado pelo ícone de ferramenta) =====
+document.getElementById('btnNewEtapa').addEventListener('click', () => openJornadaEditor(null));
+
+// ESC fecha o modal da jornada também
+document.addEventListener('keydown', e => {
+ if (e.key === 'Escape') document.getElementById('modalJornada').classList.remove('open');
+});
+
+// =============================================================
+// ===== MODO GESTOR — ícone de ferramenta ============
+// =============================================================
+// No SaaS a senha virou a permissão "editar": o ícone só aparece para quem tem, e liga ou desliga a edição.
+const GESTOR_KEY = 'processos_gestor';
+
+function setUnlocked(on, opts) {
+ opts = opts || {};
+ // POPs
+ state.admin = on;
+ document.body.classList.toggle('admin-mode', on);
+ document.getElementById('btnNew').style.display = on ? 'inline-flex' : 'none';
+ // Jornada
+ jornadaState.admin = on;
+ document.body.classList.toggle('admin-jornada', on);
+ document.getElementById('btnNewEtapa').style.display = on ? 'inline-flex' : 'none';
+ // Estado visual do ícone
+ document.body.classList.toggle('is-unlocked', on);
+ document.getElementById('btnGear').title = on ? 'Modo gestor ATIVO — clique para bloquear' : 'Modo gestor (editar)';
+ try { if (on) sessionStorage.setItem(GESTOR_KEY, '1'); else sessionStorage.removeItem(GESTOR_KEY); } catch(e) {}
+ // Avisa o iframe de Rotinas
+ pushAdminParaRotinas();
+ if (!opts.silent) toast(on ? 'Modo gestor liberado.' : 'Edição bloqueada.');
+}
+
+if (!PODE_EDITAR) document.getElementById('btnGear').style.display = 'none';
+document.getElementById('btnGear').addEventListener('click', () => { if (PODE_EDITAR) setUnlocked(!state.admin); });
+
+// =============================================================
+// ===== HISTÓRICO DE CHECKS DAS ROTINAS =======================
+// =============================================================
+const modalHistorico = document.getElementById('modalHistorico');
+let histDiasAtual = 1;
+
+function openHistorico() {
+ histDiasAtual = 1;
+ // Reseta chips visualmente
+ document.querySelectorAll('.hist-chip').forEach(c => c.classList.toggle('active', Number(c.dataset.dias) === 1));
+ modalHistorico.classList.add('open');
+ carregarEhRenderizarHistorico();
+}
+function closeHistorico() { modalHistorico.classList.remove('open'); }
+
+async function carregarEhRenderizarHistorico() {
+ const corpo = document.getElementById('histCorpo');
+ const resumo = document.getElementById('histResumo');
+ clear(corpo);
+ resumo.textContent = 'Carregando…';
+ try {
+  const r = await fetch(API_URL + '?tipo=check&historico=1&dias=' + histDiasAtual, { cache: 'no-store' });
+  if (!r.ok) throw new Error('http ' + r.status);
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.erro || 'erro');
+  renderizarHistorico(j.dados || []);
+ } catch (e) {
+  clear(corpo);
+  resumo.textContent = '';
+  corpo.appendChild(el('div', { class: 'hist-erro' }, 'Não foi possível carregar: ' + e.message));
+ }
+}
+
+function formatarDiaLabel(dataStr) {
+ // dataStr = 'YYYY-MM-DD' (dia BR). Traduz pra "hoje", "ontem" ou "dd/mm (dia da semana)".
+ const [y, m, d] = dataStr.split('-').map(Number);
+ const dia = new Date(y, m - 1, d);
+ const hoje = new Date(); hoje.setHours(0,0,0,0);
+ const diffDias = Math.round((hoje - dia) / 86400000);
+ const dd = String(d).padStart(2, '0');
+ const mm = String(m).padStart(2, '0');
+ if (diffDias === 0) return 'Hoje · ' + dd + '/' + mm;
+ if (diffDias === 1) return 'Ontem · ' + dd + '/' + mm;
+ const dias = ['dom','seg','ter','qua','qui','sex','sáb'];
+ return dd + '/' + mm + ' (' + dias[dia.getDay()] + ')';
+}
+function formatarHora(iso) {
+ const d = new Date(iso);
+ if (isNaN(d.getTime())) return '';
+ return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+function renderizarHistorico(rows) {
+ const corpo = document.getElementById('histCorpo');
+ const resumo = document.getElementById('histResumo');
+ clear(corpo);
+ if (!rows.length) {
+  resumo.textContent = '';
+  corpo.appendChild(el('div', { class: 'hist-vazio' }, 'Nenhum check registrado no período.'));
+  return;
+ }
+ // Agrupa: pessoa -> data -> [rows]
+ const porPessoa = {};
+ rows.forEach(r => {
+  const p = r.pessoa || '(sem nome)';
+  const d = r.data;
+  if (!porPessoa[p]) porPessoa[p] = {};
+  if (!porPessoa[p][d]) porPessoa[p][d] = [];
+  porPessoa[p][d].push(r);
+ });
+ const pessoas = Object.keys(porPessoa).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+ resumo.textContent = rows.length + ' check' + (rows.length === 1 ? '' : 's') + ' · ' + pessoas.length + ' pessoa' + (pessoas.length === 1 ? '' : 's');
+
+ pessoas.forEach(pessoa => {
+  const totalPessoa = Object.values(porPessoa[pessoa]).reduce((s, arr) => s + arr.length, 0);
+  const secao = el('div', { class: 'hist-pessoa' },
+   el('div', { class: 'hist-pessoa-nome' },
+    pessoa,
+    el('span', { class: 'hist-pessoa-total' }, totalPessoa + ' check' + (totalPessoa === 1 ? '' : 's'))
+   )
+  );
+  const datas = Object.keys(porPessoa[pessoa]).sort().reverse(); // mais recente primeiro
+  datas.forEach(data => {
+   const bloco = el('div', { class: 'hist-dia' },
+    el('div', { class: 'hist-dia-label' }, formatarDiaLabel(data))
+   );
+   porPessoa[pessoa][data].forEach(r => {
+    bloco.appendChild(el('div', { class: 'hist-item' },
+     el('span', null, r.item_texto),
+     el('span', { class: 'hist-hora' }, formatarHora(r.feito_em))
+    ));
+   });
+   secao.appendChild(bloco);
+  });
+  corpo.appendChild(secao);
+ });
+}
+
+document.getElementById('btnHistorico').addEventListener('click', openHistorico);
+document.getElementById('histClose').addEventListener('click', closeHistorico);
+modalHistorico.addEventListener('click', e => { if (e.target.id === 'modalHistorico') closeHistorico(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeHistorico(); });
+document.querySelectorAll('.hist-chip').forEach(chip => {
+ chip.addEventListener('click', () => {
+  document.querySelectorAll('.hist-chip').forEach(c => c.classList.remove('active'));
+  chip.classList.add('active');
+  histDiasAtual = Number(chip.dataset.dias) || 1;
+  carregarEhRenderizarHistorico();
+ });
+});
+
+// Restaura modo gestor se já tiver sido liberado nesta sessão do navegador
+function restoreUnlockState() {
+ let on = false;
+ try { on = PODE_EDITAR && sessionStorage.getItem(GESTOR_KEY) === '1'; } catch(e) {}
+ setUnlocked(on, { silent: true });
+}
+
+// Referência para o dropdown de Fase no modal de edição de etapa.
+let jFaseDropdown = null;
+
+function initJornada() {
+ // Bind do dropdown customizado de Fase (estático — 4 fases fixas).
+ const faseItems = FASES.map(f => ({ value: f.id, label: f.nome }));
+ jFaseDropdown = bindFormDropdown('jFase', faseItems);
+ renderJornada();
+}
+
+// init() já é chamado no final do script principal logo abaixo,
+// e o próprio init() agora dispara initJornada() depois de tudo.
+init();
+</script>
+
+</body>
+</html>

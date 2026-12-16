@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+%%CABECALHO%%
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<script>document.documentElement.classList.add('embedded');</script>
+<title>Agendamentos · %%MARCA%%</title>
+<script src="%%PUBLICO:legado-painel/graficos.js%%"></script>
+<script defer src="%%PUBLICO:legado-processos/custom-select.js%%"></script>
+<link rel="stylesheet" href="%%PUBLICO:legado-painel/periodo-filter.css%%">
+<script defer src="%%PUBLICO:legado-painel/periodo-filter.js%%"></script>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --gold:#2563eb;--gold-light:#60a5fa;--gold-dark:#1e3a8a;
+    --dark:#ffffff;--darker:#f8fafc;--dark-2:#ffffff;--dark-3:#f1f5f9;
+    --white:#1e3a8a;--text:#475569;--muted:#94a3b8;
+    --card-bg:rgba(37,99,235,.05);--card-border:rgba(37,99,235,.18);
+    --success:#2ecc71;--danger:#e74c3c;--warning:#f39c12;--info:#3498db;
+  }
+  html,body{background:var(--darker);color:var(--white);font-family:'Poppins','Arial',sans-serif;font-size:14px;line-height:1.5}
+  h1,h2,h3{font-family:'Poppins','Arial',sans-serif;font-weight:700;color:var(--white)}
+  .header{background:linear-gradient(180deg,var(--dark-2),var(--darker));border-bottom:1px solid var(--card-border);padding:24px 32px}
+  .header-row{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+  .brand h1{font-size:28px;color:var(--gold)}
+  .header-meta{font-size:12px;color:var(--muted);text-align:right}
+  .container{max-width:1480px;margin:0 auto;padding:24px 32px}
+  .filters{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:8px 0 20px}
+  .filter-group{display:flex;flex-direction:column;gap:4px}
+  .filter-group label{font-size:10px;text-transform:uppercase;letter-spacing:.16em;color:var(--muted);font-weight:600}
+  .filter-select{min-width:200px}
+  .filters-row{display:flex;gap:16px;flex-wrap:wrap;align-items:end}
+  .btn-refresh{background:var(--gold);color:var(--darker);border:none;padding:10px 18px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+  @media(max-width:1100px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:600px){.kpi-grid{grid-template-columns:1fr}}
+  .kpi{background:linear-gradient(135deg,var(--card-bg),rgba(255,255,255,.01));border:1px solid var(--card-border);border-radius:12px;padding:18px 20px;position:relative;overflow:hidden}
+  .kpi::before{content:"";position:absolute;top:0;left:0;width:3px;height:100%;background:var(--gold)}
+  .kpi-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.14em;font-weight:600;margin-bottom:8px}
+  .kpi-value{font-size:26px;font-weight:700;color:var(--white);line-height:1.15}
+  .kpi-sub{font-size:11px;color:var(--text);margin-top:6px}
+  .kpi.accent::before{background:var(--success)}
+  .kpi.accent .kpi-value{color:var(--gold-light)}
+  .kpi.warning::before{background:var(--warning)}
+  .kpi.info::before{background:var(--info)}
+  .card{background:var(--dark-2);border:1px solid var(--card-border);border-radius:12px;padding:20px;margin-bottom:20px}
+  .card-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+  .card h3{font-size:16px}
+  .card .sub{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px}
+  @media(max-width:900px){.grid-2{grid-template-columns:1fr}}
+  .chart-wrap{position:relative;height:280px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  thead th{text-align:left;padding:12px 14px;font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--gold);font-weight:600;border-bottom:1px solid var(--card-border);background:rgba(37,99,235,.05);white-space:nowrap}
+  tbody td{padding:14px;border-bottom:1px solid rgba(37,99,235,.07);color:var(--text)}
+  tbody tr:hover{background:rgba(37,99,235,.05)}
+  tbody tr:last-child td{border-bottom:none}
+  .col-data{white-space:nowrap;color:var(--muted)}
+  .badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.08em}
+  .badge-particular{background:rgba(46,204,113,.15);color:var(--success)}
+  .badge-plano{background:rgba(52,152,219,.15);color:var(--info)}
+  .badge-default{background:var(--card-bg);color:var(--muted);border:1px solid var(--card-border)}
+  .empty-state{padding:40px;text-align:center;color:var(--muted);font-style:italic}
+  .pager{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 4px 0;font-size:12px;color:var(--muted)}
+  .pager-btns{display:flex;gap:6px}
+  .pager button{background:transparent;border:1px solid var(--card-border);color:var(--text);padding:6px 12px;border-radius:6px;cursor:pointer;font-family:inherit;font-size:12px}
+  .pager button:disabled{opacity:.4;cursor:not-allowed}
+  .pager button:not(:disabled):hover{border-color:var(--gold);color:var(--gold)}
+  .embedded #dashboard{display:block !important}
+  .embedded .header{display:none !important}
+  .embedded .container{padding-top:14px}
+  @media(max-width:640px){
+    .container{padding:12px !important}
+    .filters{flex-direction:column;align-items:stretch}
+    .filters-row{flex-direction:column;gap:10px}
+    .filter-group{width:100%}
+    .btn-refresh{width:100%;justify-content:center}
+    .header{padding:14px 16px}
+    .brand h1{font-size:20px}
+    .kpi{padding:14px 16px}
+    .kpi-value{font-size:22px}
+    table{font-size:11px}
+    thead th,tbody td{padding:8px 10px}
+  }
+
+  /* === LIGHT THEME OVERRIDES === */
+  select, .filter-select, .field select { background-color:#ffffff !important; color:#1e293b !important; border:1px solid rgba(37,99,235,.20); padding:10px 36px 10px 14px; border-radius:8px; font-family:inherit; font-size:14px; cursor:pointer; -webkit-appearance:none; -moz-appearance:none; appearance:none; background-image:url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%231e293b' d='M0 0l6 8 6-8z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; background-size:10px; transition:border-color .15s,box-shadow .15s; }
+  select:focus, .filter-select:focus, .field select:focus { outline:none; border-color:#1e293b !important; box-shadow:0 0 0 3px rgba(30,41,59,.12); }
+  select option { background:#ffffff; color:#1e293b; }
+  .field input[type="text"], .field input[type="number"], .field input[type="date"], .field input[type="tel"], .field input[type="password"], .field input[type="email"], .field textarea { background-color:#ffffff !important; color:#1e293b !important; border:1px solid rgba(37,99,235,.20); }
+  .field input:focus, .field textarea:focus { border-color:#1e293b !important; box-shadow:0 0 0 3px rgba(30,41,59,.12) !important; }
+
+</style>
+<style>
+:root, html, body { color-scheme: light !important; }
+select, .filter-select { color-scheme: light !important; background-color: #ffffff !important; color: #1e293b !important; }
+select option, select optgroup { background-color: #ffffff !important; color: #1e293b !important; }
+</style>
+</head>
+<body>
+
+<div id="dashboard">
+  <header class="header">
+    <div class="header-row">
+      <div class="brand"><h1>Agendamentos</h1></div>
+      <div class="header-meta"><div>Atualizado em <strong id="lastDate">—</strong></div></div>
+    </div>
+  </header>
+
+  <div class="container">
+    <section class="filters">
+      <div class="filters-row">
+        <div class="filter-group">
+          <label>Período</label>
+          <div id="filterPeriodo"></div>
+        </div>
+        <div class="filter-group">
+          <label>Médico</label>
+          <select id="filterMedico" class="filter-select"></select>
+        </div>
+        <div class="filter-group">
+          <label>Tipo de consulta</label>
+          <select id="filterTipo" class="filter-select"></select>
+        </div>
+        <div class="filter-group">
+          <label>Local de atendimento</label>
+          <select id="filterLocal" class="filter-select"></select>
+        </div>
+      </div>
+      <!-- Botao Atualizar dados removido: o shell do painel (index.html) ja tem
+           um refresh global que recarrega o iframe. -->
+    </section>
+
+    <div class="kpi-grid" id="kpisMedicos" style="grid-template-columns:repeat(3,1fr)">
+      <div class="kpi accent">
+        <div class="kpi-label">Consultas realizadas no período</div>
+        <div class="kpi-value" id="kpi1">—</div>
+        <div class="kpi-sub" id="kpi1Sub">total agendado</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h3>Consultas por mês</h3>
+        <span class="sub" id="chartMesSub">ano atual</span>
+      </div>
+      <div class="chart-wrap"><canvas id="chartMes"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h3>Consultas por local de atendimento</h3>
+        <span class="sub">Comparativo no período filtrado</span>
+      </div>
+      <div class="chart-wrap"><canvas id="chartLocal"></canvas></div>
+    </div>
+
+    <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-top:20px">
+      <div class="kpi">
+        <div class="kpi-label">Previsão total</div>
+        <div class="kpi-value" id="kpiPrevTotal">—</div>
+        <div class="kpi-sub">valor contratado no período</div>
+      </div>
+      <div class="kpi accent">
+        <div class="kpi-label">Valor recebido</div>
+        <div class="kpi-value" id="kpiRecebido">—</div>
+        <div class="kpi-sub" id="kpiRecebidoSub">pago no período</div>
+      </div>
+      <div class="kpi info">
+        <div class="kpi-label">Em aberto</div>
+        <div class="kpi-value" id="kpiAberto">—</div>
+        <div class="kpi-sub" id="kpiAbertoSub">a receber</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h3>Lista de consultas</h3>
+        <span class="sub" id="tableCount">0 consultas</span>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th class="col-data">Data consulta</th>
+              <th>Paciente</th>
+              <th>Tipo de consulta</th>
+              <th>Consultora</th>
+              <th class="col-valor">Valor Total</th>
+              <th class="col-valor">Pago</th>
+              <th class="col-valor">Em Aberto</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+            <tr><td colspan="8" class="empty-state">Carregando…</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="pager" id="pager" style="display:none">
+        <span id="pagerInfo">—</span>
+        <div class="pager-btns">
+          <button id="btnPrev" type="button">← Anterior</button>
+          <button id="btnNext" type="button">Próxima →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Todo dado vem do SaaS; erro de permissao ou de sessao aparece na tela em vez de virar "zero".
+async function ler(caminho) {
+  const r = await fetch(window.MS_CONTEXTO.dadosUrl + caminho, { headers: { 'Accept': 'application/json' }, cache: 'no-store' });
+  if (!r.ok) throw new Error(r.status === 401 || r.status === 419 ? 'sua sessão terminou, entre de novo' : 'não foi possível ler os dados (' + r.status + ')');
+  return r.json();
+}
+function avisarErro(e) {
+  console.error(e);
+  const aviso = document.createElement('p');
+  aviso.setAttribute('role', 'alert');
+  aviso.style.cssText = 'margin:24px 32px;padding:14px 18px;border-radius:10px;background:#fef2f2;color:#b91c1c;font-size:13px';
+  aviso.textContent = 'Erro ao carregar: ' + e.message + '.';
+  document.getElementById('dashboard').replaceChildren(aviso);
+}
+
+const fmtBR = n => new Intl.NumberFormat('pt-BR').format(Math.round(n||0));
+const fmtPct = n => (n*100).toFixed(1).replace('.', ',') + '%';
+const NOMES_MES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+
+let DATA = { consultas: [] };
+let chartMes = null;
+let currentPage = 1;
+const PAGE_SIZE = 50;
+const fmtMoeda = n => 'R$ ' + new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(Math.round(n || 0));
+
+async function loadData() {
+  try {
+    const r = await ler('consultas');
+    DATA = { consultas: r.itens, gerado_em: r.gerado_em };
+    agruparMedicos();
+    document.getElementById('lastDate').textContent = DATA.gerado_em || '—';
+    setupFilters();
+    renderAll();
+  } catch (e) { avisarErro(e); }
+}
+
+function _dataConsulta(c) {
+  // Usa a data REAL da consulta (campo `data` da vw_controle_pagamentos_consultas,
+  // que mapeia pra data_consulta da tabela). data_agendamento e o dia em que a
+  // consultora LANCOU a consulta no sistema; nao usar aqui, senao mes passado
+  // mistura consultas que acontecem em meses diferentes.
+  return c.data || '';
+}
+function _normLocal(s) {
+  // Normaliza: "Catanduva" e "CATANDUVA" viram o mesmo bucket
+  if (!s) return '';
+  const t = String(s).trim();
+  if (!t) return '';
+  return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase();
+}
+// Junta as variações do mesmo nome ("Dr. Fulano de Tal", "Fulano") na forma mais completa que aparece nos dados.
+let MEDICOS = new Map();
+function _chaveMedico(s) {
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\b(dr|dra)\b\.?/g, ' ').trim().split(/\s+/).filter(Boolean);
+}
+function agruparMedicos() {
+  MEDICOS = new Map();
+  const nomes = [...new Set(DATA.consultas.map(c => String(c.medico || '').trim()).filter(Boolean))]
+    .sort((a, b) => _chaveMedico(b).length - _chaveMedico(a).length || b.length - a.length);
+  const grupos = [];
+  nomes.forEach(nome => {
+    const chave = _chaveMedico(nome);
+    const iguais = grupos.filter(g => chave.length > 0 && chave.every(p => g.chave.includes(p)));
+    // Só junta quando não há dúvida de quem é.
+    if (iguais.length === 1) { MEDICOS.set(nome, iguais[0].nome); return; }
+    grupos.push({ nome, chave });
+    MEDICOS.set(nome, nome);
+  });
+}
+function _normMedico(s) {
+  const nome = String(s || '').trim();
+  return MEDICOS.get(nome) || nome;
+}
+function setupFilters() {
+  const tipos = new Set(), medicos = new Set(), locais = new Set();
+  (DATA.consultas || []).forEach(c => {
+    const med = _normMedico(c.medico);
+    if (med) medicos.add(med);
+    // "Tipo de consulta" vem do operacional (planilha), nao do tipo_atendimento
+    if (c.tipo_consulta) tipos.add(c.tipo_consulta);
+    const loc = _normLocal(c.local);
+    if (loc) locais.add(loc);
+  });
+
+  const popula = (id, vals, todos) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    while (el.firstChild) el.removeChild(el.firstChild);
+    const opt = document.createElement('option');
+    opt.value = ''; opt.textContent = todos;
+    el.appendChild(opt);
+    vals.forEach(v => {
+      const o = document.createElement('option');
+      o.value = v; o.textContent = v;
+      el.appendChild(o);
+    });
+    el.addEventListener('change', () => { currentPage = 1; renderAll(); });
+  };
+
+  popula('filterMedico', [...medicos].sort(), 'Todos os médicos');
+  popula('filterTipo', [...tipos].sort(), 'Todos os tipos');
+  popula('filterLocal', [...locais].sort(), 'Todos os locais');
+  if (typeof window.enhanceFilterSelects === 'function') window.enhanceFilterSelects();
+
+  // PeriodoFilter: inicializado por initPeriodoFilter() no bootstrap.
+}
+
+function getFiltered(opts) {
+  const ignorarPeriodo = opts && opts.ignorarPeriodo;
+  const incluirNaoPagas = opts && opts.incluirNaoPagas;
+  const med = document.getElementById('filterMedico')?.value || '';
+  const tipo = document.getElementById('filterTipo')?.value || '';
+  const loc = document.getElementById('filterLocal')?.value || '';
+  return (DATA.consultas || []).filter(c => {
+    if (String(c.status || '').toLowerCase() === 'cancelada') return false;
+    // Padrao: so consultas efetivamente pagas (valor_pago > 0), mesmo criterio
+    // do painel operacional. KPIs financeiros usam incluirNaoPagas: true pra
+    // somar tambem as consultas totalmente em aberto no "Em aberto".
+    if (!incluirNaoPagas && !(Number(c.valor_pago) > 0)) return false;
+    if (!ignorarPeriodo) {
+      const d = _dataConsulta(c);
+      if (window.PeriodoFilter && !PeriodoFilter.contains(d)) return false;
+    }
+    if (med && _normMedico(c.medico) !== med) return false;
+    if (tipo && c.tipo_consulta !== tipo) return false;
+    if (loc && _normLocal(c.local) !== loc) return false;
+    return true;
+  });
+}
+
+function renderAll() {
+  const itens = getFiltered();
+  renderKPIs(itens);
+  // Grafico mensal ignora Periodo: mostra o ano inteiro, respeitando so os outros filtros.
+  renderChartMes(getFiltered({ ignorarPeriodo: true }));
+  // Grafico por local respeita todos os filtros (inclusive Periodo)
+  renderChartLocal(itens);
+  // KPIs financeiros usam a base COMPLETA (inclusive em aberto) senao o
+  // "Em aberto" fica subestimado.
+  renderKPIsFinanceiro(getFiltered({ incluirNaoPagas: true }));
+  renderTabela(itens);
+}
+
+let chartLocal = null;
+function renderChartLocal(itens) {
+  const canvas = document.getElementById('chartLocal');
+  if (!canvas || !window.Chart) return;
+  const buckets = {};
+  itens.forEach(c => {
+    const l = _normLocal(c.local) || 'Sem local';
+    buckets[l] = (buckets[l] || 0) + 1;
+  });
+  const entradas = Object.entries(buckets).sort((a, b) => b[1] - a[1]);
+  const labels = entradas.map(e => e[0]);
+  const valores = entradas.map(e => e[1]);
+  const CORES = ['#2563eb', '#3498db', '#1abc9c', '#f39c12', '#e74c3c', '#9b59b6', '#95a5a6'];
+  const bgs = labels.map((_, i) => CORES[i % CORES.length]);
+  if (chartLocal) chartLocal.destroy();
+  const ctx = canvas.getContext('2d');
+  // Plugin inline pra desenhar valor acima de cada barra sem dep externa.
+  const topoLabels = {
+    id: 'topoLabels',
+    afterDatasetsDraw(chart) {
+      const { ctx: c, data } = chart;
+      const meta = chart.getDatasetMeta(0);
+      c.save();
+      c.fillStyle = '#1e3a8a';
+      c.font = '700 13px Poppins, Arial, sans-serif';
+      c.textAlign = 'center';
+      c.textBaseline = 'bottom';
+      meta.data.forEach((bar, i) => {
+        const v = data.datasets[0].data[i];
+        if (!v) return;
+        // 6px acima do topo da barra (ajuste suficiente pra nao sobrepor)
+        c.fillText(String(v), bar.x, bar.y - 6);
+      });
+      c.restore();
+    },
+  };
+  chartLocal = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{ data: valores, backgroundColor: bgs, borderRadius: 6 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      // Padding no topo pra o datalabel caber sem cortar
+      layout: { padding: { top: 24 } },
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => `${ctx.parsed.y} consulta${ctx.parsed.y === 1 ? '' : 's'}` } },
+      },
+      scales: {
+        y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: 'rgba(37,99,235,.08)' } },
+        x: { grid: { display: false } },
+      },
+    },
+    plugins: [topoLabels],
+  });
+}
+
+function renderKPIsFinanceiro(itens) {
+  let total = 0, pago = 0, aberto = 0;
+  itens.forEach(c => {
+    total  += Number(c.valor_consulta) || 0;
+    pago   += Number(c.valor_pago)     || 0;
+    aberto += Number(c.valor_aberto)   || 0;
+  });
+  const fmtMoeda = v => 'R$ ' + new Intl.NumberFormat('pt-BR', {minimumFractionDigits:2,maximumFractionDigits:2}).format(v || 0);
+  const fmtPct2 = v => (v * 100).toFixed(1).replace('.', ',') + '%';
+  document.getElementById('kpiPrevTotal').textContent = fmtMoeda(total);
+  document.getElementById('kpiRecebido').textContent  = fmtMoeda(pago);
+  document.getElementById('kpiAberto').textContent    = fmtMoeda(aberto);
+  const subRec = document.getElementById('kpiRecebidoSub');
+  if (subRec) subRec.textContent = total > 0 ? fmtPct2(pago/total) + ' do contratado' : 'pago no período';
+  const subAb = document.getElementById('kpiAbertoSub');
+  if (subAb) subAb.textContent = total > 0 ? fmtPct2(aberto/total) + ' a receber' : 'a receber';
+}
+
+function renderKPIs(itens) {
+  const total = itens.length;
+  document.getElementById('kpi1').textContent = fmtBR(total);
+  const totalGlobal = (DATA.consultas || []).filter(c => String(c.status || '').toLowerCase() !== 'cancelada').length;
+  document.getElementById('kpi1Sub').textContent = totalGlobal > 0 ? `de ${fmtBR(totalGlobal)} no total` : 'no período';
+
+  // Um cartão por médico que tem consulta nos dados, do que mais atende para o que menos atende.
+  const grade = document.getElementById('kpisMedicos');
+  grade.querySelectorAll('[data-medico]').forEach(n => n.remove());
+  const contar = lista => lista.reduce((m, c) => { const n = _normMedico(c.medico) || 'Sem médico'; return m.set(n, (m.get(n) || 0) + 1); }, new Map());
+  const noPeriodo = contar(itens);
+  [...contar(DATA.consultas)].sort((a, b) => b[1] - a[1]).forEach(([nome], i) => {
+    const qtd = noPeriodo.get(nome) || 0;
+    const cartao = document.createElement('div');
+    cartao.className = i % 2 ? 'kpi info' : 'kpi';
+    cartao.dataset.medico = '';
+    [['kpi-label', nome], ['kpi-value', fmtBR(qtd)], ['kpi-sub', total > 0 ? fmtPct(qtd / total) + ' do total' : 'sem dados']].forEach(([classe, texto]) => {
+      const d = document.createElement('div');
+      d.className = classe;
+      d.textContent = texto;
+      cartao.appendChild(d);
+    });
+    grade.appendChild(cartao);
+  });
+}
+
+function renderChartMes(itens) {
+  // Mostra TODOS os 12 meses do ano atual (mesmo os sem consultas = 0)
+  const ano = new Date().getFullYear();
+  const buckets = {};
+  for (let m = 1; m <= 12; m++) {
+    const key = `${ano}-${String(m).padStart(2,'0')}`;
+    buckets[key] = 0;
+  }
+  // itens ja vem filtrado por valor_pago > 0 (getFiltered aplica globalmente).
+  itens.forEach(c => {
+    const d = _dataConsulta(c);
+    if (!d) return;
+    const k = d.substring(0, 7);
+    if (k in buckets) buckets[k] += 1;
+  });
+  document.getElementById('chartMesSub').textContent = `${ano}`;
+  const meses = Object.keys(buckets);
+  const labels = meses.map(m => NOMES_MES[parseInt(m.split('-')[1]) - 1].substring(0, 3));
+  const data = meses.map(m => buckets[m]);
+  const maxV = Math.max(1, ...data);
+
+  // Plugin inline para desenhar o valor em cima de cada barra
+  const dataLabelsPlugin = {
+    id: 'barValueLabels',
+    afterDatasetsDraw(chart) {
+      const { ctx } = chart;
+      const meta = chart.getDatasetMeta(0);
+      if (!meta || !meta.data) return;
+      ctx.save();
+      ctx.font = '600 11px Poppins, Arial, sans-serif';
+      ctx.fillStyle = '#1e293b';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      meta.data.forEach((bar, i) => {
+        const v = data[i];
+        if (!v) return;
+        ctx.fillText(String(v), bar.x, bar.y - 4);
+      });
+      ctx.restore();
+    }
+  };
+
+  const ctx = document.getElementById('chartMes').getContext('2d');
+  if (chartMes) chartMes.destroy();
+  chartMes = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{
+      label: 'Consultas', data,
+      backgroundColor: 'rgba(37,99,235,.85)',
+      borderColor: '#1e293b',
+      borderWidth: 1, borderRadius: 6, maxBarThickness: 50,
+    }]},
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      layout: { padding: { top: 24 } }, // espaço pros rótulos em cima
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#475569', font: { size: 11 } }, grid: { display: false } },
+        y: {
+          ticks: { color: '#475569', precision: 0 },
+          grid: { color: 'rgba(37,99,235,.07)' },
+          beginAtZero: true,
+          suggestedMax: maxV + Math.ceil(maxV * 0.15),
+        }
+      }
+    },
+    plugins: [dataLabelsPlugin]
+  });
+}
+
+function renderTabela(itens) {
+  const tbody = document.getElementById('tableBody');
+  const count = document.getElementById('tableCount');
+  count.textContent = itens.length + ' ' + (itens.length === 1 ? 'consulta' : 'consultas');
+  while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+
+  if (itens.length === 0) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 8; td.className = 'empty-state';
+    td.textContent = 'Nenhuma consulta no filtro selecionado.';
+    tr.appendChild(td); tbody.appendChild(tr);
+    document.getElementById('pager').style.display = 'none';
+    return;
+  }
+
+  const sorted = itens.slice().sort((a, b) => (_dataConsulta(b)).localeCompare(_dataConsulta(a)));
+  const totalPages = Math.ceil(sorted.length / PAGE_SIZE);
+  if (currentPage > totalPages) currentPage = 1;
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const pageItems = sorted.slice(start, start + PAGE_SIZE);
+
+  pageItems.forEach(c => {
+    const total  = Number(c.valor_consulta) || 0;
+    const pago   = Number(c.valor_pago) || 0;
+    const aberto = Number(c.valor_aberto) || 0;
+    // Cores das colunas de valor: verde quando quitado, vermelho em "Em Aberto"
+    // quando ha saldo. Mesma heuristica do painel-operacao.
+    const quitado = total > 0 && aberto <= 0.01;
+    const corTotal = '#2563eb';
+    const corPago = pago > 0 ? '#15803d' : '#94a3b8';
+    const corAberto = aberto > 0.01 ? '#dc2626' : (quitado ? '#15803d' : '#94a3b8');
+
+    // Linha principal (clicavel pra expandir financeiro)
+    const tr = document.createElement('tr');
+    tr.style.cursor = 'pointer';
+    tr.title = 'Clique pra ver o financeiro';
+    tr.dataset.id = c.id_consulta || '';
+    tr.dataset.paciente = c.paciente || '';
+
+    const tdData = document.createElement('td');
+    tdData.className = 'col-data';
+    const caret = document.createElement('span');
+    caret.className = 'cs-caret';
+    caret.textContent = '▸';
+    caret.style.cssText = 'color:#2563eb;display:inline-block;transition:transform .15s;margin-right:6px';
+    const dataTxt = document.createElement('span');
+    dataTxt.textContent = fmtDataBR(_dataConsulta(c));
+    tdData.appendChild(caret); tdData.appendChild(dataTxt);
+    tr.appendChild(tdData);
+
+    const tdPaciente = document.createElement('td');
+    tdPaciente.textContent = c.paciente || '—';
+    tr.appendChild(tdPaciente);
+
+    const tdTipo = document.createElement('td');
+    tdTipo.textContent = c.tipo_consulta || '—';
+    tr.appendChild(tdTipo);
+
+    const tdConsultora = document.createElement('td');
+    tdConsultora.textContent = c.consultora || '—';
+    tr.appendChild(tdConsultora);
+
+    const tdValor = document.createElement('td');
+    tdValor.className = 'col-valor';
+    tdValor.style.cssText = `color:${corTotal};font-weight:600;white-space:nowrap`;
+    tdValor.textContent = fmtMoeda(total);
+    tr.appendChild(tdValor);
+
+    const tdPago = document.createElement('td');
+    tdPago.className = 'col-valor';
+    tdPago.style.cssText = `color:${corPago};font-weight:600;white-space:nowrap`;
+    tdPago.textContent = fmtMoeda(pago);
+    tr.appendChild(tdPago);
+
+    const tdAberto = document.createElement('td');
+    tdAberto.className = 'col-valor';
+    tdAberto.style.cssText = `color:${corAberto};font-weight:600;white-space:nowrap`;
+    tdAberto.textContent = fmtMoeda(aberto);
+    tr.appendChild(tdAberto);
+
+    const tdAcoes = document.createElement('td');
+    tdAcoes.style.cssText = 'color:#64748b;white-space:nowrap;font-size:11px';
+    tdAcoes.textContent = c.status_pagamento || c.reserva || '—';
+    tr.appendChild(tdAcoes);
+
+    tbody.appendChild(tr);
+
+    // Linha oculta de expansao (financeiro do paciente/consulta)
+    const trExp = document.createElement('tr');
+    trExp.style.display = 'none';
+    trExp.className = 'cs-expand';
+    const tdExp = document.createElement('td');
+    tdExp.colSpan = 8;
+    tdExp.style.cssText = 'background:#f8fafc;padding:0';
+    trExp.appendChild(tdExp);
+    tbody.appendChild(trExp);
+
+    tr.addEventListener('click', () => _toggleExp(tr, trExp, tdExp, caret, c));
+  });
+
+  // Paginação
+  const pager = document.getElementById('pager');
+  if (totalPages > 1) {
+    pager.style.display = 'flex';
+    document.getElementById('pagerInfo').textContent =
+      `Página ${currentPage} de ${totalPages} · mostrando ${start + 1}–${Math.min(start + PAGE_SIZE, sorted.length)} de ${sorted.length}`;
+    document.getElementById('btnPrev').disabled = currentPage === 1;
+    document.getElementById('btnNext').disabled = currentPage === totalPages;
+  } else {
+    pager.style.display = 'none';
+  }
+}
+
+// Toggle da expansao: na primeira abertura, busca o financeiro da consulta
+// no bridge e cacheia no proprio dataset do <tr>. Depois so alterna visibilidade.
+const _finCache = new Map();
+async function _toggleExp(trPrincipal, trExp, tdExp, caret, consulta) {
+  const aberto = trExp.style.display !== 'none';
+  if (aberto) {
+    trExp.style.display = 'none';
+    caret.style.transform = '';
+    return;
+  }
+  caret.style.transform = 'rotate(90deg)';
+  trExp.style.display = '';
+  // Monta header se ainda nao renderizou
+  if (!trExp.dataset.rendered) {
+    _renderFinLoading(tdExp, consulta);
+    trExp.dataset.rendered = '1';
+    const id = consulta.id_consulta || '';
+    try {
+      let itens;
+      if (_finCache.has(id)) {
+        itens = _finCache.get(id);
+      } else {
+        const j = await ler('consultas/' + encodeURIComponent(id));
+        itens = (j && j.itens) || [];
+        _finCache.set(id, itens);
+      }
+      _renderFinDetalhe(tdExp, consulta, itens);
+    } catch (e) {
+      tdExp.textContent = '';
+      const div = document.createElement('div');
+      div.style.cssText = 'padding:12px 16px;color:#dc2626;font-size:12px';
+      div.textContent = 'Erro ao carregar financeiro: ' + e.message;
+      tdExp.appendChild(div);
+    }
+  }
+}
+function _renderFinLoading(td, c) {
+  while (td.firstChild) td.removeChild(td.firstChild);
+  const div = document.createElement('div');
+  div.style.cssText = 'padding:12px 16px;color:#64748b;font-size:12px';
+  div.textContent = 'Carregando financeiro de ' + (c.paciente || '') + '…';
+  td.appendChild(div);
+}
+function _renderFinDetalhe(td, c, itens) {
+  while (td.firstChild) td.removeChild(td.firstChild);
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'padding:14px 18px';
+
+  const h = document.createElement('div');
+  h.style.cssText = 'font-size:11px;font-weight:700;color:#1e293b;letter-spacing:.1em;margin-bottom:10px;text-transform:uppercase';
+  h.textContent = 'Financeiro, ' + (c.paciente || '');
+  wrap.appendChild(h);
+
+  if (!itens || itens.length === 0) {
+    const vazio = document.createElement('div');
+    vazio.style.cssText = 'color:#64748b;font-size:12px;font-style:italic;padding:8px 0';
+    vazio.textContent = 'Sem lançamentos financeiros vinculados.';
+    wrap.appendChild(vazio);
+    td.appendChild(wrap);
+    return;
+  }
+
+  const tbl = document.createElement('table');
+  tbl.style.cssText = 'width:100%;border-collapse:collapse;font-size:12px';
+  const thead = document.createElement('thead');
+  const trh = document.createElement('tr');
+  trh.style.cssText = 'background:rgba(37,99,235,.05)';
+  ['DATA','VALOR','ORIGEM','FORMA','TIPO'].forEach(txt => {
+    const th = document.createElement('th');
+    th.style.cssText = 'text-align:left;padding:8px 10px;font-size:10px;color:#2563eb;font-weight:700;letter-spacing:.08em';
+    th.textContent = txt;
+    trh.appendChild(th);
+  });
+  thead.appendChild(trh);
+  tbl.appendChild(thead);
+
+  const tb = document.createElement('tbody');
+  let totalPago = 0;
+  itens.forEach((e, i) => {
+    totalPago += Number(e.valor) || 0;
+    const tr = document.createElement('tr');
+    if (i % 2 === 1) tr.style.background = 'rgba(37,99,235,.02)';
+    const addCell = (txt, extraCss) => {
+      const td2 = document.createElement('td');
+      td2.style.cssText = 'padding:8px 10px;color:#1e293b;border-bottom:1px solid rgba(37,99,235,.06);' + (extraCss || '');
+      td2.textContent = txt;
+      tr.appendChild(td2);
+    };
+    addCell(fmtDataBR(e.data));
+    addCell(fmtMoeda(Number(e.valor) || 0), 'font-weight:600;color:#15803d');
+    addCell(e.origem || '—');
+    addCell(e.forma_pagamento || '—');
+    addCell(e.tipo_lancamento || e.tipo || '—');
+    tb.appendChild(tr);
+  });
+  tbl.appendChild(tb);
+  wrap.appendChild(tbl);
+
+  const totalDiv = document.createElement('div');
+  totalDiv.style.cssText = 'margin-top:10px;font-size:12px;color:#1e293b;font-weight:600';
+  totalDiv.textContent = 'Total pago: ' + fmtMoeda(totalPago);
+  wrap.appendChild(totalDiv);
+
+  td.appendChild(wrap);
+}
+
+document.getElementById('btnPrev').addEventListener('click', () => { if (currentPage > 1) { currentPage--; renderTabela(getFiltered()); } });
+document.getElementById('btnNext').addEventListener('click', () => { currentPage++; renderTabela(getFiltered()); });
+
+function fmtDataBR(iso) {
+  if (!iso) return '—';
+  const [y, m, d] = String(iso).substring(0, 10).split('-');
+  return (y && m && d) ? `${d}/${m}/${y}` : '—';
+}
+
+// Botao "Atualizar dados" interno removido: o shell do painel ja tem um
+// refresh global. O usuario clica no botao do topbar e o iframe recarrega.
+
+function initPeriodoFilter() {
+  if (window.PeriodoFilter && !window.__pfSetupDone) {
+    PeriodoFilter.setup({
+      mount: '#filterPeriodo',
+      default: 'mes_atual',
+      onChange: () => { if (typeof currentPage !== 'undefined') currentPage = 1; if (typeof renderAll === "function" && typeof DATA !== "undefined" && DATA) renderAll(); },
+    });
+    window.__pfSetupDone = true;
+  } else if (!window.PeriodoFilter) {
+    setTimeout(initPeriodoFilter, 50);
+  }
+}
+
+initPeriodoFilter();
+loadData();
+</script>
+</body>
+</html>

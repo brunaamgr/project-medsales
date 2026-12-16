@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+%%CABECALHO%%
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<script>document.documentElement.classList.add('embedded');</script>
+<title>Visão Geral · %%MARCA%%</title>
+<script src="%%PUBLICO:legado-painel/graficos.js%%"></script>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --gold:#2563eb;--gold-light:#60a5fa;--gold-dark:#1e3a8a;
+    --dark:#ffffff;--darker:#f8fafc;--dark-2:#ffffff;--dark-3:#f1f5f9;--dark-4:#e2e8f0;
+    --white:#1e3a8a;--text:#475569;--muted:#94a3b8;
+    --card-bg:rgba(37,99,235,.05);--card-border:rgba(37,99,235,.18);
+    --success:#2ecc71;--danger:#e74c3c;--warning:#f39c12;--info:#3498db;
+  }
+  html,body{background:var(--darker);color:var(--white);font-family:'Poppins','Arial',sans-serif;font-size:14px;line-height:1.5;font-weight:400}
+  h1,h2,h3{font-family:'Poppins','Arial',sans-serif;font-weight:700;letter-spacing:0;color:var(--white)}
+
+  .header{background:linear-gradient(180deg,var(--dark-2),var(--darker));border-bottom:1px solid var(--card-border);padding:24px 32px}
+  .header-row{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+  .brand h1{font-size:28px;color:var(--gold)}
+  .header-meta{font-size:12px;color:var(--muted);text-align:right}
+  .header-meta strong{color:var(--text);font-weight:500}
+
+  .container{max-width:1480px;margin:0 auto;padding:24px 32px}
+
+  .filters{background:transparent;display:flex;align-items:end;justify-content:flex-end;gap:16px;flex-wrap:wrap;padding:8px 0 20px;margin-bottom:8px}
+  .filter-group{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .filter-group label{font-size:10px;text-transform:uppercase;letter-spacing:.16em;color:var(--muted);font-weight:600}
+  .filter-select{min-width:220px;background:transparent;border:none;border-bottom:1px solid var(--card-border);border-radius:0;padding:8px 24px 8px 4px;color:var(--gold-light);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;-webkit-appearance:none;-moz-appearance:none;appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path fill='%23c9a96e' d='M0 0l5 6 5-6z'/></svg>");background-repeat:no-repeat;background-position:right 4px center;background-size:9px}
+  /* Datepicker custom do Periodo (replica o layout do painel-operacao) */
+  .vg-periodo-wrap{position:relative;min-width:220px}
+  .vg-periodo-btn{width:100%;background:#fff;border:1.5px solid #2563eb;border-radius:8px;padding:10px 14px;color:#1e293b;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;transition:all .15s}
+  .vg-periodo-btn:hover{background:#f8fafc}
+  .vg-periodo-caret{color:#94a3b8;font-size:12px}
+  /* Popup alinhado a DIREITA do botao (porque o filtro agora fica na direita
+     da seção, popup abrindo pra left:0 estouraria pra fora da viewport). */
+  .vg-periodo-pop{position:absolute;top:calc(100% + 6px);right:0;background:#fff;border:1px solid rgba(37,99,235,.18);border-radius:10px;box-shadow:0 10px 28px rgba(15,23,42,.14);display:none;z-index:50;min-width:420px}
+  .vg-periodo-pop.open{display:flex}
+  .vg-periodo-presets{list-style:none;margin:0;padding:14px 10px;border-right:1px solid rgba(37,99,235,.1);min-width:170px}
+  .vg-periodo-presets li{padding:10px 14px;font-size:14px;color:#475569;cursor:pointer;border-radius:6px;font-weight:500;transition:background .12s,color .12s}
+  .vg-periodo-presets li:hover{background:rgba(37,99,235,.05);color:#1e293b}
+  .vg-periodo-presets li.active{color:#2563eb;font-weight:600}
+  .vg-periodo-dates{display:flex;flex-direction:column;gap:12px;padding:14px 16px;min-width:220px}
+  .vg-periodo-field label{font-size:10px;letter-spacing:.14em;color:#2563eb;font-weight:700;text-transform:uppercase;margin-bottom:6px;display:block}
+  .vg-periodo-field input[type="date"]{width:100%;border:1px solid rgba(37,99,235,.2);border-radius:8px;padding:10px 12px;font-family:inherit;font-size:14px;color:#1e293b;background:#fff;outline:none}
+  .vg-periodo-field input[type="date"]:focus{border-color:#2563eb}
+  .vg-periodo-aplicar{background:#2563eb;color:#fff;border:0;border-radius:8px;padding:11px;font-family:inherit;font-size:13px;font-weight:700;letter-spacing:.08em;cursor:pointer;margin-top:4px;transition:background .15s}
+  .vg-periodo-aplicar:hover{background:#1e40af}
+  @media(max-width:600px){.vg-periodo-pop{min-width:0;width:100vw;max-width:360px;left:auto;right:0;flex-direction:column}.vg-periodo-presets{border-right:0;border-bottom:1px solid rgba(37,99,235,.1);min-width:0}}
+  .filter-select:hover,.filter-select:focus{border-bottom-color:var(--gold);color:var(--gold);outline:none}
+  .filters-row{display:flex;gap:24px;flex-wrap:wrap;align-items:end}
+  .btn-refresh{background:var(--gold);color:var(--darker);border:none;padding:10px 18px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;display:inline-flex;align-items:center;gap:8px;transition:all .15s}
+  .btn-refresh:hover{background:var(--gold-light)}
+  .btn-refresh:disabled{opacity:.6;cursor:not-allowed}
+
+  .kpi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px}
+  @media(max-width:1100px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:600px){.kpi-grid{grid-template-columns:1fr}}
+  /* Grid dos graficos comparativos mes a mes (um por KPI) */
+  .vg-charts-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:28px}
+  @media(max-width:800px){.vg-charts-grid{grid-template-columns:1fr}}
+  .vg-chart-card{background:#fff;border:1px solid var(--card-border);border-radius:12px;padding:18px 18px 14px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+  .vg-chart-card h3{font-size:14px;font-weight:600;color:#1e293b;letter-spacing:-.01em;margin-bottom:14px}
+  .vg-chart-card .sub{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;font-weight:600;margin-bottom:14px}
+  .vg-chart-wrap{position:relative;height:220px}
+  .kpi{background:linear-gradient(135deg,var(--card-bg),rgba(255,255,255,.01));border:1px solid var(--card-border);border-radius:12px;padding:18px 20px;position:relative;overflow:hidden}
+  .kpi::before{content:"";position:absolute;top:0;left:0;width:3px;height:100%;background:var(--gold)}
+  .kpi-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.14em;font-weight:600;margin-bottom:8px}
+  .kpi-value{font-size:26px;font-weight:700;color:var(--white);line-height:1.15;letter-spacing:-.01em}
+  .kpi-sub{font-size:11px;color:var(--text);margin-top:6px}
+  .kpi.accent::before{background:var(--success)}
+  .kpi.accent .kpi-value{color:var(--gold-light)}
+  .kpi.warning::before{background:var(--warning)}
+  .kpi.info::before{background:var(--info)}
+  .kpi-clickable{cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}
+  .kpi-clickable:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(30,41,59,.12)}
+  .kpi-click-icon{position:absolute;top:10px;right:12px;font-size:16px;opacity:.85;line-height:1;pointer-events:none}
+  /* Modal */
+  .vg-modal-overlay{position:fixed;inset:0;background:rgba(30,58,138,.5);display:none;align-items:center;justify-content:center;z-index:9999;padding:20px}
+  .vg-modal-overlay.open{display:flex}
+  .vg-modal{background:#1a1a1a;border:1px solid var(--card-border);border-radius:12px;max-width:900px;width:100%;max-height:85vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(30,58,138,.4)}
+  .vg-modal-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--card-border)}
+  .vg-modal-title{font-size:16px;font-weight:600;color:var(--white)}
+  .vg-modal-close{background:none;border:none;color:var(--muted);font-size:24px;cursor:pointer;padding:0 4px;line-height:1}
+  .vg-modal-close:hover{color:var(--white)}
+  .vg-modal-body{padding:0;overflow-y:auto;flex:1}
+  .vg-modal-table{width:100%;border-collapse:collapse}
+  .vg-modal-table th,.vg-modal-table td{padding:10px 16px;text-align:left;font-size:13px;border-bottom:1px solid rgba(255,255,255,.05)}
+  .vg-modal-table th{background:#0f0f0f;color:var(--muted);text-transform:uppercase;font-size:10px;letter-spacing:.1em;font-weight:600;position:sticky;top:0}
+  .vg-modal-table td{color:var(--text)}
+  .vg-modal-table td.col-valor{color:var(--gold-light);font-weight:600;text-align:right;white-space:nowrap}
+  .vg-modal-table td.col-data{white-space:nowrap;color:var(--muted)}
+  .vg-modal-empty{padding:30px;text-align:center;color:var(--muted)}
+
+  .embedded #dashboard{display:block !important}
+  .embedded .header{display:none !important} /* evita duplicar título com a topbar do painel */
+  .embedded .container{padding-top:14px}
+  /* Mobile */
+  @media(max-width:640px){
+    .container{padding:12px !important}
+    .filters{flex-direction:column;align-items:stretch;gap:10px}
+    .filters-row{flex-direction:column;gap:10px}
+    .filter-group{width:100%}
+    .btn-refresh{width:100%;justify-content:center}
+    .header{padding:14px 16px}
+    .brand h1{font-size:20px}
+    .header-row{flex-direction:column;align-items:flex-start;gap:8px}
+    .header-meta{text-align:left;font-size:11px}
+    .kpi{padding:14px 16px}
+    .kpi-value{font-size:22px}
+    .kpi-label{font-size:10px}
+    .kpi-sub{font-size:10px}
+    .vg-modal{max-height:92vh}
+    .vg-modal-table th,.vg-modal-table td{padding:8px 10px;font-size:11px}
+  }
+
+  /* === LIGHT THEME OVERRIDES === */
+  select, .filter-select, .field select { background-color:#ffffff !important; color:#1e293b !important; border:1px solid rgba(37,99,235,.20); padding:10px 36px 10px 14px; border-radius:8px; font-family:inherit; font-size:14px; cursor:pointer; -webkit-appearance:none; -moz-appearance:none; appearance:none; background-image:url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%231e293b' d='M0 0l6 8 6-8z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; background-size:10px; transition:border-color .15s,box-shadow .15s; }
+  select:focus, .filter-select:focus, .field select:focus { outline:none; border-color:#1e293b !important; box-shadow:0 0 0 3px rgba(30,41,59,.12); }
+  select option { background:#ffffff; color:#1e293b; }
+  .field input[type="text"], .field input[type="number"], .field input[type="date"], .field input[type="tel"], .field input[type="password"], .field input[type="email"], .field textarea { background-color:#ffffff !important; color:#1e293b !important; border:1px solid rgba(37,99,235,.20); }
+  .field input:focus, .field textarea:focus { border-color:#1e293b !important; box-shadow:0 0 0 3px rgba(30,41,59,.12) !important; }
+
+</style>
+<script defer src="%%PUBLICO:legado-processos/custom-select.js%%"></script>
+<style>
+:root, html, body { color-scheme: light !important; }
+select, .filter-select { color-scheme: light !important; background-color: #ffffff !important; color: #1e293b !important; }
+select option, select optgroup { background-color: #ffffff !important; color: #1e293b !important; }
+</style>
+</head>
+<body>
+
+<div id="dashboard">
+  <header class="header">
+    <div class="header-row">
+      <div class="brand"><h1>Visão Geral</h1></div>
+      <div class="header-meta">
+        <div>Atualizado em <strong id="lastDate">—</strong></div>
+        <div id="periodInfo" style="margin-top:4px"></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <section class="filters">
+      <div class="filters-row">
+        <div class="filter-group">
+          <label>Período</label>
+          <div class="vg-periodo-wrap" id="vgPeriodoWrap">
+            <button type="button" id="vgPeriodoBtn" class="vg-periodo-btn">
+              <span id="vgPeriodoLabel">Este mês</span>
+              <span class="vg-periodo-caret">▾</span>
+            </button>
+            <div id="vgPeriodoPop" class="vg-periodo-pop" role="dialog" aria-hidden="true">
+              <ul class="vg-periodo-presets" id="vgPeriodoPresets">
+                <li data-preset="hoje">Hoje</li>
+                <li data-preset="esta_semana">Esta semana</li>
+                <li data-preset="mes_atual" class="active">Este mês</li>
+                <li data-preset="mes_passado">Mês passado</li>
+                <li data-preset="trimestre">Este trimestre</li>
+                <li data-preset="todos">Período total</li>
+              </ul>
+              <div class="vg-periodo-dates">
+                <div class="vg-periodo-field">
+                  <label>DE</label>
+                  <input type="date" id="vgPeriodoDe">
+                </div>
+                <div class="vg-periodo-field">
+                  <label>ATÉ</label>
+                  <input type="date" id="vgPeriodoAte">
+                </div>
+                <button type="button" class="vg-periodo-aplicar" id="vgPeriodoAplicar">APLICAR</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="kpi-grid">
+      <div class="kpi accent"><div class="kpi-label">Leads de entrada</div><div class="kpi-value" id="kpiLeads">—</div><div class="kpi-sub" id="kpiLeadsSub">CRM ainda não conectado</div></div>
+      <div class="kpi"><div class="kpi-label">Consultas marcadas</div><div class="kpi-value" id="kpiConsultas">—</div><div class="kpi-sub" id="kpiConsultasSub">Agendadas no período</div></div>
+      <div class="kpi info"><div class="kpi-label">Cirurgias realizadas</div><div class="kpi-value" id="kpiRealizadas">—</div><div class="kpi-sub">Calendário cirúrgico (operacional)</div></div>
+      <div class="kpi"><div class="kpi-label">Faturamento</div><div class="kpi-value" id="kpiFaturamento">—</div><div class="kpi-sub" id="kpiFaturamentoSub">Entradas (operacional)</div></div>
+      <div class="kpi"><div class="kpi-label">Receita prevista</div><div class="kpi-value" id="kpiReceitaPrev">—</div><div class="kpi-sub">Lançamentos de próximas cirurgias</div></div>
+      <div class="kpi"><div class="kpi-label">Despesas</div><div class="kpi-value" id="kpiDespesas">—</div><div class="kpi-sub">Saídas (operacional)</div></div>
+    </div>
+
+    <div class="vg-charts-grid" id="vgChartsGrid">
+      <div class="vg-chart-card">
+        <h3>Leads de entrada</h3>
+        <div class="vg-chart-wrap" style="display:flex;align-items:center;justify-content:center;color:#64748b;font-size:13px">O CRM ainda não está conectado ao sistema.</div>
+      </div>
+      <div class="vg-chart-card">
+        <h3>Consultas marcadas</h3>
+        <div class="vg-chart-wrap"><canvas id="chartConsultas"></canvas></div>
+      </div>
+      <div class="vg-chart-card" style="grid-column:1 / -1">
+        <h3>Cirurgias realizadas</h3>
+        <div class="vg-chart-wrap"><canvas id="chartCirurgias"></canvas></div>
+      </div>
+      <div class="vg-chart-card" style="grid-column:1 / -1">
+        <h3>Faturamento, Despesas e Lucro</h3>
+        <div class="vg-chart-wrap" style="height:320px"><canvas id="chartFinanceiro"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de detalhes de Cirurgias Previstas: removido junto com o KPI. -->
+
+<script>
+// Todo dado vem do SaaS; erro de permissao ou de sessao aparece na tela em vez de virar "zero".
+async function ler(caminho) {
+  const r = await fetch(window.MS_CONTEXTO.dadosUrl + caminho, { headers: { 'Accept': 'application/json' }, cache: 'no-store' });
+  if (!r.ok) throw new Error(r.status === 401 || r.status === 419 ? 'sua sessão terminou, entre de novo' : 'não foi possível ler os dados (' + r.status + ')');
+  return r.json();
+}
+function avisarErro(e) {
+  console.error(e);
+  const aviso = document.createElement('p');
+  aviso.setAttribute('role', 'alert');
+  aviso.style.cssText = 'margin:24px 32px;padding:14px 18px;border-radius:10px;background:#fef2f2;color:#b91c1c;font-size:13px';
+  aviso.textContent = 'Erro ao carregar: ' + e.message + '.';
+  document.getElementById('dashboard').replaceChildren(aviso);
+}
+
+document.documentElement.style.minHeight = '0';
+document.body.style.minHeight = '0';
+document.documentElement.style.overflow = 'hidden';
+document.body.style.overflow = 'hidden';
+
+const fmtBR = n => new Intl.NumberFormat('pt-BR').format(Math.round(n||0));
+const fmtMoeda = n => 'R$ ' + new Intl.NumberFormat('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:0}).format(Math.round(n||0));
+const NOMES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const monthKey = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+
+let DATA_FECH = { cirurgias: [], conv_por_mes: {}, agendamentos_por_mes: {}, faturamento_por_mes: {} };
+let DATA_CRM = { leads: [] };
+let DATA_AGD = { agendamentos: [] };
+let CANAL_POR_PACIENTE = {};
+const HOJE = new Date();
+HOJE.setHours(23, 59, 59, 999);
+
+// ═══ DATEPICKER CUSTOM DO PERIODO ═══════════════════════════════════════════
+function _iso(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function _fmtRangeLabel(ini, fim) {
+  // Formato amigavel pro botao: "01/10/2026 : 31/10/2026" ou "Todos"
+  if (!ini || !fim) return 'Período total';
+  const a = ini.split('-'), b = fim.split('-');
+  return `${a[2]}/${a[1]}/${a[0]} : ${b[2]}/${b[1]}/${b[0]}`;
+}
+// Mapa de presets para o range correspondente.
+function _rangePreset(preset) {
+  const h = new Date();
+  const y = h.getFullYear(), m = h.getMonth();
+  if (preset === 'todos') return { ini: null, fim: null, label: 'Período total' };
+  if (preset === 'hoje') {
+    const t = _iso(h);
+    return { ini: t, fim: t, label: 'Hoje' };
+  }
+  if (preset === 'esta_semana') {
+    // Semana atual, de segunda a domingo (semana comercial).
+    const dow = h.getDay(); // 0=domingo ... 6=sabado
+    const diffSeg = (dow === 0 ? -6 : 1 - dow);
+    const seg = new Date(y, m, h.getDate() + diffSeg);
+    const dom = new Date(y, m, h.getDate() + diffSeg + 6);
+    return { ini: _iso(seg), fim: _iso(dom), label: 'Esta semana' };
+  }
+  if (preset === 'mes_atual') {
+    return { ini: _iso(new Date(y, m, 1)), fim: _iso(new Date(y, m+1, 0)), label: 'Este mês' };
+  }
+  if (preset === 'mes_passado') {
+    return { ini: _iso(new Date(y, m-1, 1)), fim: _iso(new Date(y, m, 0)), label: 'Mês passado' };
+  }
+  if (preset === 'trimestre') {
+    // Ultimos 3 meses: mes atual + 2 anteriores (ex: out => ago, set, out)
+    return {
+      ini: _iso(new Date(y, m-2, 1)),
+      fim: _iso(new Date(y, m+1, 0)),
+      label: 'Este trimestre',
+    };
+  }
+  return { ini: null, fim: null, label: 'Período total' };
+}
+function _aplicarPeriodo(ini, fim, labelBtn, presetAtivo) {
+  VG_PERIODO_INI = ini;
+  VG_PERIODO_FIM = fim;
+  document.getElementById('vgPeriodoLabel').textContent = labelBtn || _fmtRangeLabel(ini, fim);
+  const de = document.getElementById('vgPeriodoDe');
+  const ate = document.getElementById('vgPeriodoAte');
+  if (de) de.value = ini || '';
+  if (ate) ate.value = fim || '';
+  // Marca preset ativo visualmente
+  document.querySelectorAll('#vgPeriodoPresets li').forEach(li => {
+    li.classList.toggle('active', li.dataset.preset === presetAtivo);
+  });
+  // Rerenderiza se o dashboard ja carregou
+  if (typeof renderKPIs === 'function' && document.getElementById('kpiLeads')) {
+    try { renderKPIs(); } catch(e) {}
+  }
+}
+function setupPeriodo() {
+  const btn = document.getElementById('vgPeriodoBtn');
+  const pop = document.getElementById('vgPeriodoPop');
+  if (!btn || !pop) return;
+  // Default: Este mes
+  const def = _rangePreset('mes_atual');
+  _aplicarPeriodo(def.ini, def.fim, def.label, 'mes_atual');
+
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    pop.classList.toggle('open');
+  });
+  document.addEventListener('click', (e) => {
+    if (!document.getElementById('vgPeriodoWrap').contains(e.target)) {
+      pop.classList.remove('open');
+    }
+  });
+  document.querySelectorAll('#vgPeriodoPresets li').forEach(li => {
+    li.addEventListener('click', () => {
+      const p = li.dataset.preset;
+      const r = _rangePreset(p);
+      _aplicarPeriodo(r.ini, r.fim, r.label, p);
+      pop.classList.remove('open');
+    });
+  });
+  document.getElementById('vgPeriodoAplicar').addEventListener('click', () => {
+    const de = document.getElementById('vgPeriodoDe').value || null;
+    const ate = document.getElementById('vgPeriodoAte').value || null;
+    if (de && ate && de > ate) {
+      alert('Data inicial maior que a final.');
+      return;
+    }
+    _aplicarPeriodo(de, ate, _fmtRangeLabel(de, ate), '');
+    pop.classList.remove('open');
+  });
+}
+
+function el(tag, attrs, ...children) {
+  const node = document.createElement(tag);
+  if (attrs) for (const k in attrs) {
+    if (k === 'class') node.className = attrs[k];
+    else if (k.startsWith('on')) node.addEventListener(k.slice(2), attrs[k]);
+    else node.setAttribute(k, attrs[k]);
+  }
+  for (const c of children) {
+    if (c == null || c === false) continue;
+    node.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c);
+  }
+  return node;
+}
+
+function norm(s) {
+  if (s == null) return '';
+  return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim().replace(/\s+/g, ' ');
+}
+
+function buildCanalMap() {
+  // Mapa paciente_k -> 'Tráfego' | 'Não rastreado' baseado no CRM Kommo.
+  // "Tráfego" = lead veio por site/anuncio (custom field "Site?" = Sim).
+  CANAL_POR_PACIENTE = {};
+  (DATA_CRM.leads || []).forEach(l => {
+    const k = norm(l.contato || l.titulo);
+    if (!k) return;
+    const dCrm = l.data_criada || '';
+    const origem = l.site_sim === true ? 'Tráfego' : 'Não rastreado';
+    // Para multiplos leads do mesmo paciente, "Tráfego" vence (upgrade),
+    // senao mantem o mais recente.
+    const atual = CANAL_POR_PACIENTE[k];
+    if (!atual || origem === 'Tráfego' || (dCrm > (atual._data || ''))) {
+      CANAL_POR_PACIENTE[k] = { origem, _data: dCrm };
+    }
+  });
+}
+function getCanalDoPaciente(paciente_k) {
+  return CANAL_POR_PACIENTE[paciente_k] ? CANAL_POR_PACIENTE[paciente_k].origem : 'Não rastreado';
+}
+
+// Periodo custom: dois ISO (YYYY-MM-DD) representando o range selecionado.
+// null = sem filtro ("Todos"). Inicializa pre-selecionado como "Este mes"
+// no DOMContentLoaded via setupPeriodo().
+let VG_PERIODO_INI = null;
+let VG_PERIODO_FIM = null;
+
+// Filtro Trafego removido a pedido. Mantem o getCanalSel retornando null
+// pra nao quebrar as checagens espalhadas no renderKPIs/graficos.
+function getCanalSel() { return null; }
+
+// Verifica se a data (ISO YYYY-MM-DD) cai dentro do range selecionado.
+// Mantem o nome inMes por compatibilidade com os callers existentes.
+function inMes(dateStr, _ignorado) {
+  if (!dateStr) return false;
+  if (!VG_PERIODO_INI || !VG_PERIODO_FIM) return true; // "Todos"
+  const d = String(dateStr).substring(0, 10);
+  return d >= VG_PERIODO_INI && d <= VG_PERIODO_FIM;
+}
+
+// Shim: getMesSel retorna "YYYY-MM" so quando o range cobre exatamente um mes
+// unico (pra manter compat com os call sites que fazem .startsWith(mes) ou
+// comparam substring(0,7)).
+function getMesSel() {
+  if (!VG_PERIODO_INI || !VG_PERIODO_FIM) return null;
+  const a = VG_PERIODO_INI.substring(0, 7);
+  const b = VG_PERIODO_FIM.substring(0, 7);
+  // E "um mes inteiro" quando inicio e dia 1 e fim e ultimo dia do mesmo mes.
+  if (a !== b) return null;
+  const [y, m] = a.split('-').map(Number);
+  const diaIni = Number(VG_PERIODO_INI.substring(8, 10));
+  const diaFim = Number(VG_PERIODO_FIM.substring(8, 10));
+  const ultDia = new Date(y, m, 0).getDate();
+  if (diaIni === 1 && diaFim === ultDia) return a;
+  return null;
+}
+
+function renderKPIs() {
+  const mes = getMesSel();
+  const canal = getCanalSel();
+
+  // 1. Leads gerados
+  const leads = (DATA_CRM.leads || []).filter(l => {
+    if (!l.data_criada) return false;
+    if (!inMes(l.data_criada)) return false;
+    if (canal) {
+      const leadCanal = l.site_sim === true ? 'Tráfego' : 'Não rastreado';
+      if (leadCanal !== canal) return false;
+    }
+    return true;
+  });
+  document.getElementById('kpiLeads').textContent = '—';
+
+  const cirsAll = DATA_FECH.cirurgias || [];
+  const matchCanal = c => !canal || getCanalDoPaciente(c.paciente_k) === canal;
+
+  // 2. Consultas marcadas: puxa de DATA_AGD.agendamentos pelo campo
+  // data_agendamento (quando a consultora preencheu/marcou no painel-operacao).
+  // SEM fallback: se o registro nao tem data_agendamento, nao conta.
+  let consultasTotal = 0;
+  let consultasSubExtra = '';
+  if ((DATA_AGD.agendamentos || []).length > 0) {
+    const consFiltradas = DATA_AGD.agendamentos.filter(a => {
+      if (!a.data_agendamento) return false;
+      if (!inMes(a.data_agendamento)) return false;
+      // Filtro Trafego aplica via mapa de paciente (depende do CRM Kommo).
+      if (canal) {
+        const k = a.paciente_k || norm(a.nome);
+        if (getCanalDoPaciente(k) !== canal) return false;
+      }
+      return true;
+    });
+    consultasTotal = consFiltradas.length;
+    consultasSubExtra = canal ? `Filtrado: ${canal}` : 'Agendadas no período';
+  } else {
+    consultasTotal = 0;
+    consultasSubExtra = 'Sem dados de agendamento';
+  }
+  document.getElementById('kpiConsultas').textContent = fmtBR(consultasTotal);
+  document.getElementById('kpiConsultasSub').textContent = consultasSubExtra;
+
+  // Helper: ignora cirurgias canceladas (soft-delete no backend). O payload de
+  // /api/fechamentos NAO filtra isso, entao filtramos aqui.
+  const _naoCancelada = c => String(c.status || '').toLowerCase() !== 'cancelada';
+
+  // 3. Cirurgias realizadas: calendário cirúrgico (operacional). Uma cirurgia é
+  // considerada realizada quando data_cirurgia já passou (<= HOJE).
+  const realizadas = cirsAll.filter(c => {
+    if (!_naoCancelada(c)) return false;
+    if (!c.data_cirurgia || new Date(c.data_cirurgia) > HOJE) return false;
+    if (!inMes(c.data_cirurgia)) return false;
+    return matchCanal(c);
+  });
+  document.getElementById('kpiRealizadas').textContent = fmtBR(realizadas.length);
+
+  // Próximas cirurgias (usado apenas internamente para calcular a Receita prevista
+  // logo abaixo). O KPI "Cirurgias previstas" foi removido da tela a pedido.
+  const previstas = cirsAll.filter(c => {
+    if (!_naoCancelada(c)) return false;
+    if (!c.data_cirurgia || new Date(c.data_cirurgia) <= HOJE) return false;
+    if (!inMes(c.data_cirurgia)) return false;
+    return matchCanal(c);
+  });
+
+  // 5. Faturamento: Entradas (operacional) somadas por data da entrada no período.
+  // Como o backend não traz mais faturamento_por_mes pré-agregado, calculamos aqui.
+  // Ignora entradas canceladas (status='Cancelada' no backend, soft-delete).
+  const entradasAll = DATA_FECH.entradas || [];
+  const faturamento = entradasAll
+    .filter(e => _naoCancelada(e) && inMes(e.data))
+    .reduce((s, e) => s + (Number(e.valor) || 0), 0);
+  document.getElementById('kpiFaturamento').textContent = fmtMoeda(faturamento);
+  document.getElementById('kpiFaturamentoSub').textContent = (VG_PERIODO_INI && VG_PERIODO_FIM)
+    ? 'Entradas no período'
+    : 'Total de entradas';
+
+  // 6. Receita prevista: valor das cirurgias que ainda vão acontecer nos
+  // próximos meses (data_cirurgia > hoje). Soma o campo valor dessas cirurgias.
+  const receitaPrev = previstas.reduce((s, c) => s + (Number(c.valor) || 0), 0);
+  document.getElementById('kpiReceitaPrev').textContent = fmtMoeda(receitaPrev);
+
+  // 7. Despesas: Saídas (operacional) no período. Ignora canceladas.
+  const saidas = (DATA_FECH.saidas || []).filter(s => _naoCancelada(s) && inMes(s.data));
+  const totDespesas = saidas.reduce((sum, s) => sum + (s.valor || 0), 0);
+  document.getElementById('kpiDespesas').textContent = fmtMoeda(totDespesas);
+
+  // Redesenha os graficos comparativos mes a mes.
+  renderGraficosComparativos();
+}
+
+// ═══ GRAFICOS COMPARATIVOS MES A MES ═════════════════════════════════════════
+// Serie fixa: os 12 meses do ano atual. Pra cada KPI com dado datado, agrega
+// o total por mes. Nao respeita o filtro de mes (sempre serie anual completa),
+// mas respeita o filtro de canal onde faz sentido.
+const _vgCharts = {};
+function _mesesAnoAtual() {
+  const y = new Date().getFullYear();
+  const out = [];
+  for (let m = 1; m <= 12; m++) out.push(`${y}-${String(m).padStart(2,'0')}`);
+  return out;
+}
+// Mesma coisa, mas corta nos meses futuros do ano atual (ex: em outubro
+// retorna jan..out, nao mostra nov e dez vazios). Usado pelo grafico
+// Faturamento/Despesas/Lucro pra ter mais espaco pros labels em cima.
+function _mesesAnoAteHoje() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const mesAtual = d.getMonth() + 1;
+  const out = [];
+  for (let m = 1; m <= mesAtual; m++) out.push(`${y}-${String(m).padStart(2,'0')}`);
+  return out;
+}
+function _label(mesKey) {
+  const [y, m] = mesKey.split('-');
+  return NOMES[+m-1].substring(0, 3);
+}
+// Formato compacto SEM espaço entre R$ e numero (aproveita melhor a largura
+// quando os labels sao renderizados em cima das barras do grafico financeiro).
+//   15000 -> "R$15k"  |  150000 -> "R$150k"  |  1500000 -> "R$1,5M"
+function _fmtCompacto(v) {
+  const n = Math.round(v || 0);
+  if (Math.abs(n) >= 1_000_000) return 'R$' + (n / 1_000_000).toFixed(1).replace('.', ',') + 'M';
+  if (Math.abs(n) >= 1_000)     return 'R$' + Math.round(n / 1_000) + 'k';
+  return 'R$' + n;
+}
+function _desenhar(canvasId, serie, cor, formatoValor) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas || typeof Chart === 'undefined') return;
+  const meses = _mesesAnoAtual();
+  const labels = meses.map(_label);
+  const data = meses.map(m => serie[m] || 0);
+  const maxV = Math.max(1, ...data);
+  const minV = Math.min(0, ...data);
+  // Suporte a cores por barra (ex: Lucro verde/vermelho). Se cor for funcao,
+  // chama pra cada valor; senao usa cor fixa.
+  const bgPorBarra = typeof cor === 'function' ? data.map(cor) : cor;
+
+  // Formatacao de labels em cima das barras (compacto pra moeda) e tooltip.
+  const fmtTop = v => formatoValor === 'moeda' ? _fmtCompacto(v) : fmtBR(v);
+  const fmtTip = v => formatoValor === 'moeda' ? fmtMoeda(v) : fmtBR(v);
+  // Plugin inline: valor em cima/abaixo de cada barra (so pros que nao sao zero).
+  const topLabels = {
+    id: 'vgTopLabels_' + canvasId,
+    afterDatasetsDraw(chart) {
+      const { ctx } = chart;
+      const meta = chart.getDatasetMeta(0);
+      if (!meta || !meta.data) return;
+      ctx.save();
+      ctx.font = '600 10px Poppins, Arial, sans-serif';
+      ctx.fillStyle = '#1e293b';
+      ctx.textAlign = 'center';
+      meta.data.forEach((bar, i) => {
+        const v = data[i];
+        if (!v) return;
+        if (v >= 0) {
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(fmtTop(v), bar.x, bar.y - 4);
+        } else {
+          ctx.textBaseline = 'top';
+          ctx.fillText(fmtTop(v), bar.x, bar.y + 4);
+        }
+      });
+      ctx.restore();
+    }
+  };
+  if (_vgCharts[canvasId]) _vgCharts[canvasId].destroy();
+  _vgCharts[canvasId] = new Chart(canvas.getContext('2d'), {
+    type: 'bar',
+    data: { labels, datasets: [{
+      data,
+      backgroundColor: bgPorBarra,
+      borderColor: '#1e293b',
+      borderWidth: 0, borderRadius: 4, maxBarThickness: 40,
+    }]},
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      layout: { padding: { top: 24, bottom: minV < 0 ? 20 : 0 } },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1e293b',
+          titleColor: '#fff',
+          bodyColor: '#fff',
+          callbacks: {
+            label: ctx => fmtTip(ctx.parsed.y),
+          }
+        }
+      },
+      scales: {
+        x: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { display: false } },
+        y: {
+          ticks: { color: '#64748b', font: { size: 10 }, maxTicksLimit: 4,
+            callback: v => formatoValor === 'moeda' ? _fmtCompacto(v) : fmtBR(v) },
+          grid: { color: 'rgba(37,99,235,.06)' },
+          beginAtZero: true,
+          suggestedMax: maxV + maxV * 0.25,
+          suggestedMin: minV < 0 ? minV + minV * 0.25 : 0,
+        }
+      }
+    },
+    plugins: [topLabels]
+  });
+}
+
+function renderGraficosComparativos() {
+  // Guard: Chart.js pode nao ter carregado ainda (cdn lento). Tenta de novo.
+  if (typeof Chart === 'undefined') {
+    setTimeout(renderGraficosComparativos, 400);
+    return;
+  }
+  const canal = getCanalSel();
+  const matchCanal = c => !canal || getCanalDoPaciente(c.paciente_k) === canal;
+
+  // 1. Leads: data_criada do CRM
+  const serieLeads = {};
+  (DATA_CRM.leads || []).forEach(l => {
+    if (!l.data_criada) return;
+    if (canal) {
+      const leadCanal = l.site_sim === true ? 'Tráfego' : 'Não rastreado';
+      if (leadCanal !== canal) return;
+    }
+    const k = l.data_criada.substring(0, 7);
+    serieLeads[k] = (serieLeads[k] || 0) + 1;
+  });
+  _desenhar('chartLeads', serieLeads, 'rgba(46,204,113,.85)', 'num');
+
+  // 2. Consultas marcadas: pelo data_agendamento (quando foi agendada)
+  const serieCons = {};
+  (DATA_AGD.agendamentos || []).forEach(a => {
+    if (!a.data_agendamento) return;
+    // Filtro de trafego aplica via mapa de paciente (CANAL_POR_PACIENTE).
+    if (canal) {
+      const k2 = a.paciente_k || norm(a.nome);
+      if (getCanalDoPaciente(k2) !== canal) return;
+    }
+    const k = a.data_agendamento.substring(0, 7);
+    serieCons[k] = (serieCons[k] || 0) + 1;
+  });
+  _desenhar('chartConsultas', serieCons, 'rgba(37,99,235,.85)', 'num');
+
+  // 3. Cirurgias realizadas: data_cirurgia <= hoje (ignora canceladas).
+  const _naoCanceladaG = c => String(c.status || '').toLowerCase() !== 'cancelada';
+  const serieCir = {};
+  (DATA_FECH.cirurgias || []).forEach(c => {
+    if (!_naoCanceladaG(c)) return;
+    if (!c.data_cirurgia) return;
+    if (new Date(c.data_cirurgia) > HOJE) return;
+    if (!matchCanal(c)) return;
+    const k = c.data_cirurgia.substring(0, 7);
+    serieCir[k] = (serieCir[k] || 0) + 1;
+  });
+  _desenhar('chartCirurgias', serieCir, 'rgba(52,152,219,.85)', 'num');
+
+  // 4-5-6. Gráfico financeiro combinado: Faturamento + Despesas + Lucro agrupados por mês.
+  // Ignora entradas/saidas canceladas (status='Cancelada' no backend).
+  const serieFat = {};
+  (DATA_FECH.entradas || []).forEach(e => {
+    if (!_naoCanceladaG(e)) return;
+    if (!e.data) return;
+    const k = e.data.substring(0, 7);
+    serieFat[k] = (serieFat[k] || 0) + (Number(e.valor) || 0);
+  });
+  const serieDesp = {};
+  (DATA_FECH.saidas || []).forEach(s => {
+    if (!_naoCanceladaG(s)) return;
+    if (!s.data) return;
+    const k = s.data.substring(0, 7);
+    serieDesp[k] = (serieDesp[k] || 0) + (Number(s.valor) || 0);
+  });
+  const serieLucro = {};
+  new Set([...Object.keys(serieFat), ...Object.keys(serieDesp)]).forEach(m => {
+    serieLucro[m] = (serieFat[m] || 0) - (serieDesp[m] || 0);
+  });
+  _desenharFinanceiro(serieFat, serieDesp, serieLucro);
+}
+
+// Desenha o gráfico combinado (3 séries agrupadas por mês).
+// Usado só pelo card "Faturamento, Despesas e Lucro" na Visão Geral.
+function _desenharFinanceiro(serieFat, serieDesp, serieLucro) {
+  const canvas = document.getElementById('chartFinanceiro');
+  if (!canvas || typeof Chart === 'undefined') return;
+  // So os meses ate o mes atual (nao mostra nov/dez em outubro).
+  const meses = _mesesAnoAteHoje();
+  const labels = meses.map(_label);
+  const dataFat = meses.map(m => serieFat[m] || 0);
+  const dataDesp = meses.map(m => serieDesp[m] || 0);
+  const dataLucro = meses.map(m => serieLucro[m] || 0);
+  const todos = [...dataFat, ...dataDesp, ...dataLucro];
+  const maxV = Math.max(1, ...todos);
+  const minV = Math.min(0, ...dataLucro); // só o lucro pode ser negativo
+
+  // Plugin: valor em cima de cada barra, HORIZONTAL.
+  // Com as 3 séries visíveis, as 36 barras ficam muito finas pra caber label
+  // horizontal legível. Então o plugin só desenha quando no máximo 2 séries
+  // estão visíveis (ex: ao esconder "Despesas" clicando na legenda).
+  // Com 1 ou 2 séries visíveis, as barras ficam mais largas e o label cabe.
+  const topLabels = {
+    id: 'vgFinLabels',
+    afterDatasetsDraw(chart) {
+      // Conta datasets visíveis (isDatasetVisible respeita cliques na legenda).
+      const totalVisiveis = chart.data.datasets
+        .reduce((n, _, idx) => n + (chart.isDatasetVisible(idx) ? 1 : 0), 0);
+      if (totalVisiveis >= 3) return; // esconde labels pra não bagunçar
+
+      const { ctx } = chart;
+      ctx.save();
+      ctx.font = '700 10px Poppins, Arial, sans-serif';
+      ctx.fillStyle = '#1e293b';
+      ctx.textAlign = 'center';
+      chart.data.datasets.forEach((ds, dsIdx) => {
+        if (!chart.isDatasetVisible(dsIdx)) return;
+        const meta = chart.getDatasetMeta(dsIdx);
+        if (!meta || !meta.data) return;
+        meta.data.forEach((bar, i) => {
+          const v = ds.data[i];
+          if (!v) return;
+          const txt = _fmtCompacto(v);
+          if (v >= 0) {
+            ctx.textBaseline = 'bottom';
+            ctx.fillText(txt, bar.x, bar.y - 4);
+          } else {
+            ctx.textBaseline = 'top';
+            ctx.fillText(txt, bar.x, bar.y + 4);
+          }
+        });
+      });
+      ctx.restore();
+    },
+  };
+
+  if (_vgCharts['chartFinanceiro']) _vgCharts['chartFinanceiro'].destroy();
+  _vgCharts['chartFinanceiro'] = new Chart(canvas.getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Faturamento',
+          data: dataFat,
+          backgroundColor: 'rgba(30,58,138,.85)',
+          borderWidth: 0, borderRadius: 4, maxBarThickness: 24,
+        },
+        {
+          label: 'Despesas',
+          data: dataDesp,
+          backgroundColor: 'rgba(231,76,60,.85)',
+          borderWidth: 0, borderRadius: 4, maxBarThickness: 24,
+        },
+        {
+          label: 'Lucro',
+          data: dataLucro,
+          // Cor por barra: verde quando positivo, vermelho quando negativo
+          backgroundColor: dataLucro.map(v => v >= 0 ? 'rgba(46,204,113,.85)' : 'rgba(192,57,43,.85)'),
+          borderWidth: 0, borderRadius: 4, maxBarThickness: 24,
+        },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      // Espaço no topo pros labels horizontais caberem quando aparecem (<=2 séries).
+      layout: { padding: { top: 22, bottom: minV < 0 ? 22 : 0 } },
+      plugins: {
+        legend: {
+          display: true, position: 'top', align: 'end',
+          labels: {
+            color: '#1e293b',
+            font: { size: 11, weight: '600' },
+            boxWidth: 12, boxHeight: 12, padding: 14, usePointStyle: true,
+          },
+        },
+        tooltip: {
+          backgroundColor: '#1e293b',
+          titleColor: '#fff',
+          bodyColor: '#fff',
+          callbacks: {
+            label: ctx => `${ctx.dataset.label}: ${fmtMoeda(ctx.parsed.y)}`,
+          },
+        },
+      },
+      scales: {
+        x: { ticks: { color: '#64748b', font: { size: 10 } }, grid: { display: false } },
+        y: {
+          ticks: {
+            color: '#64748b', font: { size: 10 }, maxTicksLimit: 5,
+            callback: v => _fmtCompacto(v),
+          },
+          grid: { color: 'rgba(37,99,235,.06)' },
+          beginAtZero: true,
+          suggestedMax: maxV + maxV * 0.15,
+          suggestedMin: minV < 0 ? minV + minV * 0.25 : 0,
+        },
+      },
+    },
+    plugins: [topLabels],
+  });
+}
+
+function setupFilters() {
+  // Datepicker custom do Periodo e inicializado em setupPeriodo() (chamado 1x
+  // no init). Aqui so mantem compat com o fluxo de carregamento.
+}
+
+async function loadData() {
+  try {
+    const [fech, agd] = await Promise.all([ler('fechamentos'), ler('agendamentos')]);
+    DATA_FECH = fech; DATA_AGD = agd;
+    buildCanalMap();
+    document.getElementById('lastDate').textContent = DATA_FECH.gerado_em || '—';
+    document.getElementById('periodInfo').textContent =
+      `${(DATA_AGD.agendamentos || []).length} agend · ${(DATA_FECH.cirurgias || []).length} cirurgias`;
+    setupFilters();
+    renderKPIs();
+  } catch (e) {
+    avisarErro(e);
+  }
+}
+
+// Botão "Atualizar dados" próprio do iframe foi removido: o shell do painel
+// (index.html) já tem o botão global de refresh que recarrega o iframe inteiro.
+
+// ===== Modal: Detalhes de Cirurgias Previstas =====
+function fmtDataBR(iso){
+  if(!iso) return '—';
+  const [y,m,d] = String(iso).substring(0,10).split('-');
+  return (y && m && d) ? `${d}/${m}/${y}` : '—';
+}
+// Modal de "Cirurgias previstas" removido junto com o KPI correspondente.
+
+// Setup do datepicker de periodo roda sempre (independente de auth) pra
+// que o default "Este mes" ja esteja definido antes do primeiro renderKPIs.
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', setupPeriodo);
+} else {
+  setupPeriodo();
+}
+loadData();
+</script>
+</body>
+</html>

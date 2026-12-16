@@ -1,0 +1,4061 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+%%CABECALHO%%
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scripts do Comercial · %%MARCA%%</title>
+<meta name="theme-color" content="#F0F2F5">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --gold: #1E3A6B;
+  --gold-light: #3B6FC9;
+  --gold-dark: #142C52;
+  --gold-glow: rgba(30,58,107,0.30);
+  --dark: #F0F2F5;
+  --darker: #E7EAEF;
+  --card-bg: rgba(30,58,107,0.04);
+  --card-border: rgba(30,58,107,0.18);
+  --white: #1F2937;
+  --text: #4A5568;
+  --muted: #94A3B8;
+  --serif: 'Poppins', -apple-system, sans-serif;
+  --sans: 'Inter', -apple-system, sans-serif;
+  --poppins: 'Poppins', -apple-system, sans-serif;
+  --input-bg: rgba(30,58,107,0.05);
+  --input-border: rgba(30,58,107,0.22);
+  --input-focus: rgba(30,58,107,0.45);
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--dark);
+  color: var(--white);
+  font-family: var(--sans);
+  font-weight: 400;
+  font-size: 16px;
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+img { max-width: 100%; height: auto; display: block; }
+
+.texture-noise::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+}
+
+.bg-glow {
+  position: fixed;
+  top: -200px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 600px;
+  height: 600px;
+  background: radial-gradient(circle, rgba(30,58,107,0.07) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.page-container {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 32px 24px 60px;
+  position: relative;
+  z-index: 1;
+}
+
+.header { text-align: center; margin-bottom: 32px; }
+
+.header-logo {
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: clamp(30px, 6vw, 44px);
+  letter-spacing: 0.5px;
+  color: var(--gold-dark);
+  line-height: 1.1;
+  margin: 8px auto 18px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 20px;
+  border: 1px solid rgba(30,58,107,0.3);
+  border-radius: 100px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 16px;
+  background: rgba(30,58,107,0.06);
+}
+
+.badge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
+  flex-shrink: 0;
+}
+
+.header h1 {
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: clamp(28px, 5vw, 38px);
+  color: var(--white);
+  line-height: 1.2;
+  margin-bottom: 12px;
+}
+
+.header h1 span {
+  background: linear-gradient(135deg, var(--gold-light), var(--gold), var(--gold-dark));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.header-subtitle {
+  font-size: 14px;
+  color: var(--text);
+  line-height: 1.6;
+  max-width: 540px;
+  margin: 0 auto;
+}
+
+.toolbar {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  padding: 24px 28px;
+  margin-bottom: 24px;
+  position: relative;
+  overflow: hidden;
+}
+
+.toolbar::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-glow), transparent);
+}
+
+.toolbar-label {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 13px;
+  color: var(--gold);
+  font-weight: 500;
+  letter-spacing: 1px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toolbar-label::before {
+  content: '';
+  width: 24px;
+  height: 1px;
+  background: var(--gold);
+  display: inline-block;
+}
+
+.toolbar-row {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.search-wrap { position: relative; flex: 1; min-width: 220px; }
+
+.search-wrap input {
+  width: 100%;
+  padding: 14px 16px 14px 44px;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 10px;
+  color: var(--white);
+  font-family: var(--sans);
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+.search-wrap input::placeholder { color: var(--muted); font-weight: 300; }
+.search-wrap input:focus {
+  border-color: var(--input-focus);
+  box-shadow: 0 0 0 3px rgba(30,58,107,0.1);
+}
+
+.search-icon {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.btn-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 18px;
+  background: transparent;
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.25s;
+  flex-shrink: 0;
+}
+
+.btn-action:hover { border-color: var(--gold); color: var(--gold); }
+.btn-action svg { width: 14px; height: 14px; }
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  color: var(--dark);
+  border: none;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 22px rgba(30,58,107,0.25);
+  color: var(--dark);
+}
+
+.results-meta {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 14px;
+  letter-spacing: 0.5px;
+}
+
+.cards { display: flex; flex-direction: column; gap: 16px; }
+
+.card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  overflow: hidden;
+  transition: border-color 0.3s;
+  position: relative;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-glow), transparent);
+}
+
+.card:hover { border-color: rgba(30,58,107,0.28); }
+
+.card-header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 16px;
+  padding: 24px 28px;
+  cursor: pointer;
+  align-items: center;
+  user-select: none;
+}
+
+.card-name {
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 22px;
+  color: var(--white);
+  margin-bottom: 6px;
+  letter-spacing: 0.3px;
+}
+
+.card-objective {
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.5;
+  font-style: italic;
+}
+
+.card-objective .label {
+  font-family: var(--serif);
+  color: var(--gold);
+  font-weight: 500;
+  font-style: normal;
+  margin-right: 6px;
+  letter-spacing: 0.5px;
+}
+
+.card-aside {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.tag {
+  display: inline-block;
+  padding: 5px 12px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  border-radius: 100px;
+  background: rgba(30,58,107,0.12);
+  color: var(--gold-light);
+  border: 1px solid rgba(30,58,107,0.3);
+}
+
+.expand-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--card-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gold);
+  transition: transform 0.35s, background 0.25s, border-color 0.25s;
+  background: rgba(30,58,107,0.04);
+}
+
+.expand-icon svg { width: 12px; height: 12px; }
+
+.card.is-open .expand-icon {
+  transform: rotate(180deg);
+  border-color: var(--gold);
+  background: rgba(30,58,107,0.1);
+}
+
+.card-body {
+  display: none;
+  padding: 8px 28px 28px;
+  border-top: 1px solid rgba(30,58,107,0.08);
+}
+
+.card.is-open .card-body { display: block; animation: slideDown 0.4s ease; }
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.card-actions-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+  margin-bottom: 4px;
+  flex-wrap: wrap;
+}
+
+.btn-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  background: transparent;
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-mini:hover { border-color: var(--gold); color: var(--gold); }
+.btn-mini.danger:hover { border-color: rgba(231,76,60,0.5); color: #e74c3c; }
+.btn-mini svg { width: 12px; height: 12px; }
+
+.msg {
+  padding: 22px 0;
+  border-bottom: 1px solid rgba(30,58,107,0.08);
+}
+
+.msg:last-of-type { border-bottom: none; }
+.msg:first-child { padding-top: 16px; }
+
+.msg-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.msg-number {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 13px;
+  color: var(--gold);
+  font-weight: 500;
+  letter-spacing: 1px;
+}
+
+.msg-number::before {
+  content: '';
+  width: 24px;
+  height: 1px;
+  background: var(--gold);
+  display: inline-block;
+}
+
+.msg-text {
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 12px;
+  padding: 16px 18px;
+  color: var(--white);
+  font-size: 15px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  font-family: var(--sans);
+}
+
+.msg-preference {
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: var(--text);
+  line-height: 1.55;
+  padding-left: 4px;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.msg-preference .label {
+  font-family: var(--serif);
+  font-style: italic;
+  color: var(--gold);
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  flex-shrink: 0;
+}
+
+.msg-preference .text { color: var(--muted); }
+
+.msg-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.add-msg-row {
+  margin-top: 18px;
+  display: flex;
+  justify-content: center;
+}
+
+.btn-add-msg {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  background: rgba(30,58,107,0.06);
+  border: 1px dashed rgba(30,58,107,0.35);
+  border-radius: 10px;
+  color: var(--gold);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.25s;
+}
+
+.btn-add-msg:hover {
+  background: rgba(30,58,107,0.12);
+  border-style: solid;
+  border-color: var(--gold);
+}
+
+.btn-add-msg svg { width: 14px; height: 14px; }
+
+.empty {
+  text-align: center;
+  padding: 60px 20px;
+  background: var(--card-bg);
+  border: 1px dashed var(--card-border);
+  border-radius: 16px;
+}
+
+.empty-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: rgba(30,58,107,0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gold);
+}
+
+.empty-icon svg { width: 24px; height: 24px; }
+
+.empty h3 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 22px;
+  color: var(--white);
+  margin-bottom: 8px;
+}
+
+.empty p {
+  font-size: 13px;
+  color: var(--muted);
+  max-width: 380px;
+  margin: 0 auto;
+  line-height: 1.6;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(60,40,40,0.45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 20px;
+}
+
+.modal-overlay.active { display: flex; animation: fade 0.25s ease; }
+
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+.modal {
+  background: #ffffff;
+  border: 1px solid var(--card-border);
+  border-radius: 18px;
+  padding: 32px;
+  max-width: 560px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  position: relative;
+}
+
+.modal::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-glow), transparent);
+  border-radius: 18px 18px 0 0;
+}
+
+.modal h2 {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 26px;
+  color: var(--white);
+  margin-bottom: 6px;
+}
+
+.modal h2 span {
+  background: linear-gradient(135deg, var(--gold-light), var(--gold));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.modal .subtitle {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 22px;
+  line-height: 1.5;
+}
+
+.field { margin-bottom: 16px; }
+
+.field label {
+  display: block;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 13px;
+  color: var(--gold);
+  font-weight: 500;
+  letter-spacing: 0.8px;
+  margin-bottom: 6px;
+}
+
+.field input, .field textarea {
+  width: 100%;
+  padding: 12px 14px;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 10px;
+  color: var(--white);
+  font-family: var(--sans);
+  font-size: 14.5px;
+  line-height: 1.55;
+  outline: none;
+  transition: border-color 0.3s, box-shadow 0.3s;
+  resize: vertical;
+}
+
+.field textarea { min-height: 110px; }
+.field input::placeholder, .field textarea::placeholder { color: var(--muted); font-weight: 300; }
+
+.field input:focus, .field textarea:focus {
+  border-color: var(--input-focus);
+  box-shadow: 0 0 0 3px rgba(30,58,107,0.1);
+}
+
+.field-hint {
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 6px;
+  font-style: italic;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 24px;
+}
+
+.btn-secondary {
+  padding: 12px 22px;
+  background: transparent;
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.25s;
+}
+
+.btn-secondary:hover { border-color: var(--gold); color: var(--gold); }
+
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  color: var(--dark);
+  padding: 12px 22px;
+  border-radius: 100px;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  box-shadow: 0 10px 30px rgba(30,58,107,0.12);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s, transform 0.25s;
+  z-index: 200;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast svg { width: 14px; height: 14px; }
+
+mark.search-hl {
+  background: rgba(30,58,107,0.28);
+  color: var(--gold-light);
+  padding: 1px 3px;
+  border-radius: 3px;
+  font-weight: 600;
+}
+
+.sync-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.5px;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.sync-status .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex-shrink: 0;
+}
+
+/* Tudo em dia: não precisa avisar. Só aparece carregando/salvando ou com erro. */
+.sync-status.idle { display: none; }
+.sync-status.idle .dot     { background: #2ecc71; box-shadow: 0 0 8px rgba(46,204,113,0.4); }
+.sync-status.saving .dot   { background: var(--gold); animation: pulse 1.2s ease-in-out infinite; }
+.sync-status.error .dot    { background: #e74c3c; }
+.sync-status.offline .dot  { background: var(--muted); }
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.4; transform: scale(0.85); }
+  50%      { opacity: 1;   transform: scale(1.1); }
+}
+
+.footer {
+  text-align: center;
+  margin-top: 50px;
+  padding-top: 32px;
+  font-size: 11.5px;
+  color: var(--muted);
+  letter-spacing: 0.6px;
+  position: relative;
+}
+
+.footer-line {
+  width: 60px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  margin: 0 auto 18px;
+}
+
+.footer-name {
+  font-family: var(--serif);
+  font-style: italic;
+  color: var(--gold);
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.login-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 20px;
+}
+
+.login-overlay.hidden { display: none; }
+
+.login-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 20px;
+  padding: 40px 32px;
+  max-width: 380px;
+  width: 100%;
+  position: relative;
+}
+
+.login-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-glow), transparent);
+  border-radius: 20px 20px 0 0;
+}
+
+.login-logo {
+  text-align: center;
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: 28px;
+  color: var(--gold);
+  margin-bottom: 6px;
+  letter-spacing: 1px;
+}
+
+.login-subtitle {
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 28px;
+}
+
+.login-field { margin-bottom: 14px; }
+
+.login-field input {
+  width: 100%;
+  padding: 14px 16px;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 12px;
+  color: var(--white);
+  font-family: var(--sans);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+.login-field input::placeholder { color: var(--muted); }
+.login-field input:focus {
+  border-color: var(--input-focus);
+  box-shadow: 0 0 0 3px rgba(30,58,107,0.1);
+}
+
+.login-error {
+  color: #e74c3c;
+  font-size: 13px;
+  margin: -4px 0 12px;
+  display: none;
+  font-weight: 500;
+}
+
+.login-error.show { display: block; }
+
+.login-btn {
+  width: 100%;
+  margin-top: 12px;
+  padding: 16px;
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  border: none;
+  border-radius: 12px;
+  color: var(--dark);
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.3s;
+}
+
+.login-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px rgba(30,58,107,0.3);
+}
+
+.app { display: none; }
+.app.active { display: block; }
+
+.btn-logout {
+  background: transparent;
+  border: 1px solid var(--card-border);
+  padding: 8px 14px;
+  border-radius: 100px;
+  color: var(--muted);
+  font-size: 11px;
+  font-family: var(--sans);
+  cursor: pointer;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  font-weight: 500;
+  transition: all 0.25s;
+}
+
+.btn-logout:hover {
+  color: #e74c3c;
+  border-color: rgba(231,76,60,0.3);
+}
+
+/* ══════════════════════════════════════════════════════════
+   HEADER BAR (profissional + engrenagem)
+══════════════════════════════════════════════════════════ */
+.header-bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 12px 18px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  position: relative;
+  flex-wrap: wrap;
+}
+
+.header-bar .prof-select-wrap {
+  flex: 1 1 220px;
+}
+
+#tipoSelectWrap.is-hidden { display: none; }
+
+.cat-type-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  margin-top: 6px;
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--gold);
+  background: rgba(30,58,107,0.10);
+  border: 1px solid rgba(30,58,107,0.25);
+  border-radius: 100px;
+}
+.cat-type-pill::before {
+  content: '';
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.header-bar::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-glow), transparent);
+  border-radius: 14px 14px 0 0;
+}
+
+.prof-select-wrap { flex: 1; min-width: 0; position: relative; }
+
+.prof-label {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 11px;
+  color: var(--gold);
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+  display: block;
+}
+
+/* Native <select> ainda usado no modal de vídeo */
+.prof-select {
+  width: 100%;
+  padding: 10px 36px 10px 14px;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 10px;
+  color: var(--white);
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23c9a96e' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 12px;
+}
+
+.prof-select:focus {
+  outline: none;
+  border-color: var(--input-focus);
+  box-shadow: 0 0 0 3px rgba(30,58,107,0.1);
+}
+
+/* Dropdown custom de Profissional (header) */
+.prof-dropdown { position: relative; }
+
+.prof-dropdown-btn {
+  width: 100%;
+  padding: 12px 44px 12px 16px;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 12px;
+  color: var(--white);
+  font-family: var(--sans);
+  font-size: 14.5px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  cursor: pointer;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+  transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+}
+
+.prof-dropdown-btn:hover {
+  border-color: rgba(30,58,107,0.32);
+  background: rgba(30,58,107,0.08);
+}
+
+.prof-dropdown.open .prof-dropdown-btn {
+  border-color: var(--input-focus);
+  box-shadow: 0 0 0 3px rgba(30,58,107,0.1);
+}
+
+.prof-dropdown-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--gold-light), var(--gold-dark));
+  color: var(--dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: 12px;
+  flex-shrink: 0;
+  letter-spacing: 0.5px;
+}
+
+.prof-dropdown-avatar.muted {
+  background: rgba(30,58,107,0.12);
+  color: var(--gold);
+  border: 1px solid rgba(30,58,107,0.28);
+}
+
+.prof-dropdown-current {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prof-dropdown-chevron {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 14px;
+  color: var(--gold);
+  transition: transform 0.25s ease;
+  pointer-events: none;
+}
+
+.prof-dropdown.open .prof-dropdown-chevron {
+  transform: translateY(-50%) rotate(180deg);
+}
+
+.prof-dropdown-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  background: linear-gradient(165deg, #ffffff 0%, #f7f7f7 100%);
+  border: 1px solid rgba(30,58,107,0.18);
+  border-radius: 14px;
+  padding: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+  box-shadow:
+    0 24px 60px rgba(30,58,107,0.10),
+    0 4px 16px rgba(30,58,107,0.06),
+    inset 0 1px 0 rgba(255,255,255,0.02);
+  z-index: 60;
+  display: none;
+}
+
+.prof-dropdown.open .prof-dropdown-panel {
+  display: block;
+  animation: popIn 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+
+.prof-dropdown-panel::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 14px; right: 14px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  opacity: 0.5;
+}
+
+.prof-dropdown-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 13.5px;
+  color: var(--text);
+  font-weight: 500;
+  border: 1px solid transparent;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+  font-family: var(--sans);
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.prof-dropdown-option:hover {
+  background: rgba(30,58,107,0.07);
+  color: var(--white);
+}
+
+.prof-dropdown-option.is-active {
+  background: rgba(30,58,107,0.14);
+  border-color: rgba(30,58,107,0.35);
+  color: var(--gold-light);
+}
+
+.prof-dropdown-option .check {
+  margin-left: auto;
+  color: var(--gold);
+  width: 14px;
+  height: 14px;
+  opacity: 0;
+}
+
+.prof-dropdown-option.is-active .check { opacity: 1; }
+
+.prof-dropdown-option-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prof-dropdown-empty {
+  padding: 14px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.gear-corner {
+  position: absolute;
+  top: 18px;
+  right: 22px;
+  z-index: 30;
+}
+
+.gear-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid rgba(30,58,107,0.18);
+  background: rgba(30,58,107,0.04);
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s, background-color 0.2s, transform 0.3s;
+  padding: 0;
+}
+
+.gear-btn:hover {
+  border-color: rgba(30,58,107,0.45);
+  color: var(--gold);
+  background: rgba(30,58,107,0.08);
+  transform: rotate(40deg);
+}
+
+.gear-btn svg { width: 14px; height: 14px; }
+
+/* Settings popup, clean, identidade da clínica */
+.settings-popup {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  background: linear-gradient(165deg, #ffffff 0%, #f7f7f7 100%);
+  border: 1px solid rgba(30,58,107,0.18);
+  border-radius: 16px;
+  padding: 14px;
+  min-width: 280px;
+  box-shadow:
+    0 24px 60px rgba(30,58,107,0.10),
+    0 4px 16px rgba(30,58,107,0.06),
+    inset 0 1px 0 rgba(255,255,255,0.02);
+  z-index: 50;
+  display: none;
+  transform-origin: top right;
+}
+
+.settings-popup.active {
+  display: block;
+  animation: popIn 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+
+@keyframes popIn {
+  from { opacity: 0; transform: translateY(-8px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.settings-popup::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 16px; right: 16px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  opacity: 0.7;
+}
+
+.settings-popup::after {
+  /* arrow apontando pro botão da engrenagem */
+  content: '';
+  position: absolute;
+  top: -6px;
+  right: 18px;
+  width: 12px;
+  height: 12px;
+  background: linear-gradient(135deg, #ffffff 50%, transparent 50%);
+  border-top: 1px solid rgba(30,58,107,0.18);
+  border-left: 1px solid rgba(30,58,107,0.18);
+  transform: rotate(45deg);
+}
+
+.settings-section-label {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 10.5px;
+  color: var(--gold);
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 8px 14px 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-section-label::before {
+  content: '';
+  width: 14px;
+  height: 1px;
+  background: var(--gold);
+  opacity: 0.6;
+}
+
+.settings-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  font-family: var(--sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
+  text-decoration: none;
+  background: transparent;
+  border: none;
+  width: 100%;
+  text-align: left;
+  letter-spacing: 0.2px;
+  position: relative;
+}
+
+.settings-item:hover {
+  background: rgba(30,58,107,0.07);
+  color: var(--white);
+}
+
+.settings-item:hover .settings-icon {
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  color: var(--dark);
+  border-color: transparent;
+}
+
+.settings-item:active { transform: scale(0.98); }
+
+.settings-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: rgba(30,58,107,0.06);
+  border: 1px solid rgba(30,58,107,0.18);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gold);
+  flex-shrink: 0;
+  transition: all 0.18s ease;
+}
+
+.settings-icon svg { width: 14px; height: 14px; }
+
+.settings-item-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.settings-item-title {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--white);
+  letter-spacing: 0.2px;
+}
+
+.settings-item-hint {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 400;
+  letter-spacing: 0.1px;
+}
+
+.settings-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(30,58,107,0.15) 30%, rgba(30,58,107,0.15) 70%, transparent);
+  margin: 10px 4px;
+}
+
+/* ══════════════════════════════════════════════════════════
+   TABS
+══════════════════════════════════════════════════════════ */
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--card-border);
+  padding: 0 4px;
+}
+
+.tab-btn {
+  padding: 14px 20px;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  cursor: pointer;
+  position: relative;
+  transition: color 0.25s;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tab-btn svg { width: 14px; height: 14px; }
+.tab-btn:hover { color: var(--text); }
+
+.tab-btn.active { color: var(--gold); }
+.tab-btn.active::after {
+  content: '';
+  position: absolute;
+  bottom: -1px; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--gold-light), var(--gold), var(--gold-dark));
+  border-radius: 2px;
+}
+
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* ══════════════════════════════════════════════════════════
+   VIDEO CARDS
+══════════════════════════════════════════════════════════ */
+.cat-filter {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.cat-chip {
+  padding: 8px 14px;
+  background: rgba(30,58,107,0.06);
+  border: 1px solid var(--card-border);
+  border-radius: 100px;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cat-chip:hover { border-color: var(--gold); color: var(--gold); }
+.cat-chip.active {
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  color: var(--dark);
+  border-color: var(--gold);
+  font-weight: 700;
+}
+.cat-chip .count {
+  font-size: 10px;
+  opacity: 0.7;
+}
+
+.video-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  padding: 22px 26px;
+  position: relative;
+  transition: border-color 0.3s;
+}
+
+.video-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold-glow), transparent);
+  border-radius: 16px 16px 0 0;
+}
+
+.video-card:hover { border-color: rgba(30,58,107,0.28); }
+
+.video-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.video-title {
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 21px;
+  color: var(--white);
+  line-height: 1.25;
+  margin-bottom: 6px;
+}
+
+.video-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.video-tag {
+  display: inline-block;
+  padding: 4px 10px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  border-radius: 100px;
+  background: rgba(30,58,107,0.12);
+  color: var(--gold-light);
+  border: 1px solid rgba(30,58,107,0.28);
+}
+
+.video-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  background: rgba(30,58,107,0.08);
+  border: 1px solid rgba(30,58,107,0.3);
+  border-radius: 10px;
+  color: var(--gold-light);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-decoration: none;
+  margin-top: 6px;
+  margin-bottom: 14px;
+  transition: all 0.25s;
+  word-break: break-all;
+}
+
+.video-link:hover {
+  border-color: var(--gold);
+  background: rgba(30,58,107,0.16);
+  color: var(--gold);
+}
+
+.video-link svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+.video-mensagem {
+  margin: 10px 0 8px;
+  padding: 12px 14px;
+  background: rgba(30,58,107,0.05);
+  border-left: 2px solid var(--gold-light);
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--white);
+  white-space: pre-wrap;
+}
+
+.video-suggestion {
+  font-size: 13.5px;
+  color: var(--text);
+  line-height: 1.6;
+  padding: 14px 16px;
+  background: var(--input-bg);
+  border-left: 2px solid var(--gold);
+  border-radius: 0 10px 10px 0;
+  margin-bottom: 14px;
+}
+
+.video-suggestion .label {
+  font-family: var(--serif);
+  font-style: italic;
+  color: var(--gold);
+  font-weight: 500;
+  margin-right: 6px;
+  letter-spacing: 0.5px;
+}
+
+.video-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* ══════════════════════════════════════════════════════════
+   MULTI-CHIP INPUT (categorias do vídeo)
+══════════════════════════════════════════════════════════ */
+.chip-input-wrap {
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 10px;
+  padding: 8px 8px 4px;
+  min-height: 46px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  cursor: text;
+}
+
+.chip-input-wrap:focus-within {
+  border-color: var(--input-focus);
+  box-shadow: 0 0 0 3px rgba(30,58,107,0.1);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px 5px 12px;
+  background: rgba(30,58,107,0.18);
+  border: 1px solid rgba(30,58,107,0.35);
+  border-radius: 100px;
+  font-size: 12px;
+  color: var(--gold-light);
+  font-weight: 500;
+}
+
+.chip-remove {
+  background: transparent;
+  border: none;
+  color: var(--gold-light);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0 2px;
+  font-weight: 700;
+}
+
+.chip-remove:hover { color: var(--white); }
+
+.chip-input {
+  flex: 1;
+  min-width: 120px;
+  border: none;
+  background: transparent;
+  color: var(--white);
+  font-family: var(--sans);
+  font-size: 14px;
+  outline: none;
+  padding: 4px;
+}
+
+.chip-add {
+  margin-left: auto;
+  padding: 6px 12px;
+  border: 1px solid var(--input-border);
+  border-radius: 100px;
+  background: #ffffff;
+  color: var(--gold);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.chip-add:hover { border-color: var(--gold); }
+
+.chip-suggestions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.chip-suggestion {
+  padding: 4px 10px;
+  background: transparent;
+  border: 1px dashed rgba(30,58,107,0.35);
+  border-radius: 100px;
+  color: var(--muted);
+  font-size: 11px;
+  cursor: pointer;
+  font-family: var(--sans);
+  transition: all 0.2s;
+}
+
+.chip-suggestion:hover {
+  background: rgba(30,58,107,0.1);
+  color: var(--gold);
+  border-style: solid;
+  border-color: var(--gold);
+}
+
+@media (max-width: 600px) {
+  .page-container { padding: 24px 16px 48px; }
+  .header-bar { padding: 10px 14px; }
+  .toolbar { padding: 20px 18px; }
+  .toolbar-row { flex-direction: column; align-items: stretch; }
+  .btn-action { width: 100%; }
+  .card-header { padding: 20px 20px; }
+  .card-body { padding: 8px 20px 24px; }
+  .card-name { font-size: 19px; }
+  .msg-text { font-size: 14px; padding: 14px 14px; }
+  .modal { padding: 24px 22px; }
+  .modal h2 { font-size: 22px; }
+  .video-card { padding: 18px 18px; }
+  .video-title { font-size: 18px; }
+  .tab-btn { padding: 12px 14px; font-size: 12px; }
+  .settings-popup { right: -8px; min-width: 220px; }
+}
+
+/* iOS dá zoom automático ao focar campos com fonte < 16px (a tela fica torta e
+   não desfaz). Forçar 16px nos campos no celular evita isso. */
+@media (max-width: 640px) {
+  input, textarea, select { font-size: 16px !important; }
+  /* Nos modais, Cancelar e Salvar dividem a linha (antes o Salvar ocupava 100% e escondia o Cancelar) */
+  .modal-actions .btn-action, .modal-actions .btn-secondary { width: auto; flex: 1; }
+}
+
+/* Campo de chips: o input interno não tem caixa própria (a caixa é o .chip-input-wrap) */
+.field .chip-input,
+.field .chip-input:focus { border: 0; background: transparent; box-shadow: none; padding: 4px; min-width: 120px; }
+
+/* ═══════════ Tela de entrada: a MESMA do Painel de Operação (painel-operacao/index.html) ═══════════ */
+.entrada {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  background: #f8fafc;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  font-family: 'Poppins', Arial, sans-serif;
+}
+.entrada.active { display: flex; }
+body:has(.entrada.active) { overflow: hidden; }
+.entrada-box { width: 100%; max-width: 420px; text-align: center; padding: 40px; }
+.entrada-simbolo { display: block; width: 118px; height: auto; margin: 0 auto 20px; }
+.entrada-nome {
+  font-family: 'Poppins', Arial, sans-serif;
+  font-size: 44px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: #1e293b;
+  white-space: nowrap;
+  letter-spacing: -.01em;
+  line-height: 1.5;
+}
+.entrada-sub { color: #94a3b8; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; margin-bottom: 24px; }
+.entrada-campo { position: relative; margin-bottom: 14px; }
+.entrada-campo input {
+  width: 100%;
+  padding: 14px 46px 14px 20px;
+  background: rgba(37,99,235,.07);
+  border: 1px solid rgba(37,99,235,.18);
+  border-radius: 10px;
+  color: #1e3a8a;
+  font-family: inherit;
+  font-size: 15px;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+.entrada-campo input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.22); }
+.entrada-olho {
+  position: absolute;
+  right: 6px; top: 50%;
+  transform: translateY(-50%);
+  width: 34px; height: 34px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  color: rgba(37,99,235,.55);
+  transition: color .15s, background .15s;
+}
+.entrada-olho:hover { color: #60a5fa; background: rgba(37,99,235,.10); }
+.entrada-olho svg { width: 20px; height: 20px; }
+.entrada-olho .olho-fechado { display: none; }
+.entrada-olho.ver .olho-aberto { display: none; }
+.entrada-olho.ver .olho-fechado { display: block; }
+.entrada-erro { display: none; color: #e74c3c; font-size: 12px; margin: -4px 0 12px; }
+.entrada-btn {
+  width: 100%;
+  padding: 14px;
+  background: #1e293b;
+  color: #f8fafc;
+  border: 0;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: opacity .15s;
+}
+.entrada-btn:hover { opacity: .9; }
+.entrada-btn:disabled { opacity: .5; cursor: default; }
+@media (max-width: 480px) { .entrada-nome { font-size: 34px; } .entrada-box { padding: 24px 8px; } }
+
+/* ═══════════ Identidade: símbolo + linhas equilibradas ═══════════ */
+.header-simbolo { width: 52px; height: auto; margin: 0 auto 14px; }
+.header-logo { font-weight: 600; letter-spacing: 0; font-size: clamp(20px, 3.6vw, 26px); margin: 4px auto 14px; }
+.entrada-nome { font-weight: 600; }
+h1, h2, h3, h4, label, button, .badge, .card-title, .video-title,
+.settings-item-title, .settings-item-hint, .empty-state p, .entrada-sub { text-wrap: balance; }
+p, .msg-text, .header-subtitle { text-wrap: pretty; }
+/* ═══════════ Jornada do paciente ═══════════ */
+.header-bar.is-hidden { display: none; }
+.jornada-etapas { list-style: none; display: flex; flex-direction: column; gap: 0; margin: 4px 0 14px; position: relative; }
+.jornada-etapa { display: flex; gap: 14px; position: relative; padding-bottom: 18px; }
+.jornada-etapa:not(:last-child)::before {
+  content: ''; position: absolute; left: 14px; top: 30px; bottom: 0; width: 2px;
+  background: rgba(30,58,107,0.15);
+}
+.etapa-num {
+  flex: none; width: 30px; height: 30px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--gold); color: #fff; font-family: var(--sans); font-size: 13px; font-weight: 700;
+}
+.etapa-texto { flex: 1; min-width: 0; padding-top: 4px; }
+.etapa-titulo { font-family: var(--serif); font-weight: 600; font-size: 16px; color: var(--white); text-wrap: balance; }
+.etapa-desc { margin-top: 4px; font-size: 14px; line-height: 1.6; color: var(--text); white-space: pre-wrap; text-wrap: pretty; }
+.jornada-vazia { color: var(--muted); font-size: 14px; margin: 4px 0 14px; }
+.modal-jornada { max-width: 640px; }
+.jor-etapas-edit { display: flex; flex-direction: column; gap: 12px; margin-bottom: 12px; }
+.jor-etapa-edit { padding: 12px; background: var(--input-bg); border: 1px solid var(--input-border); border-radius: 12px; display: flex; flex-direction: column; gap: 8px; }
+.jor-etapa-topo { display: flex; align-items: center; gap: 8px; }
+.field .jor-etapa-titulo { flex: 1; min-width: 0; background: #fff; }
+.field .jor-etapa-desc { min-height: 84px; background: #fff; }
+.jor-etapa-acoes { display: flex; gap: 4px; flex: none; }
+.jor-etapa-acoes .btn-mini { padding: 6px 9px; }
+.jor-etapa-acoes .btn-mini[disabled] { opacity: .35; cursor: default; }
+@media (max-width: 640px) {
+  .jor-etapa-topo { flex-wrap: wrap; }
+  .jor-etapa-acoes { width: 100%; justify-content: flex-end; }
+}
+</style>
+<style>
+/* Quem só consulta não vê os botões de edição (o servidor também recusa). */
+.so-leitura .gear-corner,.so-leitura #btnPrimary,.so-leitura .add-msg-row,.so-leitura .card-actions-row{display:none!important}
+.ms-voltar{display:inline-block;font-size:12.5px;font-weight:500;text-decoration:none;color:inherit;opacity:.7;margin-bottom:4px}.ms-voltar:hover{opacity:1}@media print{.ms-voltar{display:none}}</style>
+</head>
+<body class="texture-noise">
+
+<div class="bg-glow"></div>
+
+<div id="app" class="app active">
+<div class="page-container">
+
+  <header class="header">
+    <a class="ms-voltar" href="%%INICIO_URL%%">&larr; Início</a>
+    <img class="header-simbolo" src="%%LOGO_URL%%" alt="%%MARCA%%" width="56" height="66" style="object-fit:contain">
+    <div class="badge">Time Comercial</div>
+    <h1><span>Scripts e Cadências</span></h1>
+  </header>
+
+  <div class="gear-corner">
+    <button class="gear-btn" id="btnSettings" type="button" title="Configurações" aria-haspopup="true" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </button>
+    <div class="settings-popup" id="settingsPopup" role="menu">
+        <div class="settings-section-label">Criar conteúdo</div>
+        <button type="button" class="settings-item" id="menuNewCategory">
+          <span class="settings-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </span>
+          <span class="settings-item-text">
+            <span class="settings-item-title">Nova categoria</span>
+            <span class="settings-item-hint">Bloco de scripts (ex: Contato Inicial)</span>
+          </span>
+        </button>
+        <button type="button" class="settings-item" id="menuNewVideo">
+          <span class="settings-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+          </span>
+          <span class="settings-item-text">
+            <span class="settings-item-title">Novo vídeo</span>
+            <span class="settings-item-hint">Material para mandar na conversa</span>
+          </span>
+        </button>
+
+        <div class="settings-divider"></div>
+        <div class="settings-section-label">Profissionais</div>
+        <button type="button" class="settings-item" id="menuNewProfissional">
+          <span class="settings-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+          </span>
+          <span class="settings-item-text">
+            <span class="settings-item-title">Cadastrar profissional</span>
+            <span class="settings-item-hint">Cada um tem seus próprios scripts</span>
+          </span>
+        </button>
+        <button type="button" class="settings-item" id="menuListProfissionais">
+          <span class="settings-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </span>
+          <span class="settings-item-text">
+            <span class="settings-item-title">Gerenciar profissionais</span>
+            <span class="settings-item-hint">Editar ou remover cadastros</span>
+          </span>
+        </button>
+
+        <div class="settings-divider"></div>
+        <div class="settings-section-label">Configurações</div>
+        <button type="button" class="settings-item" id="menuTiposAtendimento">
+          <span class="settings-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+          </span>
+          <span class="settings-item-text">
+            <span class="settings-item-title">Tipos de atendimento</span>
+            <span class="settings-item-hint">Lista única para todos os profissionais</span>
+          </span>
+        </button>
+
+    </div>
+  </div>
+
+  <div class="header-bar">
+    <div class="prof-select-wrap">
+      <span class="prof-label">Profissional</span>
+      <div class="prof-dropdown" id="profDropdown">
+        <button type="button" class="prof-dropdown-btn" id="profDropdownBtn" aria-haspopup="listbox" aria-expanded="false">
+          <span class="prof-dropdown-avatar muted" id="profDropdownAvatar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+          </span>
+          <span class="prof-dropdown-current" id="profDropdownCurrent">Todos os profissionais</span>
+          <svg class="prof-dropdown-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+        <div class="prof-dropdown-panel" id="profDropdownPanel" role="listbox"></div>
+      </div>
+    </div>
+    <div class="prof-select-wrap" id="tipoSelectWrap">
+      <span class="prof-label">Tipo de atendimento</span>
+      <div class="prof-dropdown" id="tipoDropdown">
+        <button type="button" class="prof-dropdown-btn" id="tipoDropdownBtn" aria-haspopup="listbox" aria-expanded="false">
+          <span class="prof-dropdown-avatar muted" id="tipoDropdownAvatar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;">
+              <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>
+            </svg>
+          </span>
+          <span class="prof-dropdown-current" id="tipoDropdownCurrent">Todos os tipos</span>
+          <svg class="prof-dropdown-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+        <div class="prof-dropdown-panel" id="tipoDropdownPanel" role="listbox"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button type="button" class="tab-btn active" data-tab="jornada">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 6h6a4 4 0 0 1 0 8h-2a4 4 0 0 0 0 8"/></svg>
+      Jornada do paciente
+    </button>
+    <button type="button" class="tab-btn" data-tab="scripts">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      Scripts
+    </button>
+    <button type="button" class="tab-btn" data-tab="videos">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+      Vídeos para Cadência
+    </button>
+  </div>
+
+  <section class="toolbar">
+    <div class="toolbar-label" id="toolbarLabel">Buscar scripts</div>
+    <div class="toolbar-row">
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="search" id="searchInput" placeholder="Buscar..." autocomplete="off">
+      </div>
+      <button class="btn-action btn-primary" id="btnPrimary" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"/>
+          <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        <span id="btnPrimaryText">Nova Categoria</span>
+      </button>
+    </div>
+    <p class="results-meta" id="resultsMeta"></p>
+    <div class="sync-status" id="syncStatus">
+      <span class="dot"></span>
+      <span id="syncText">Carregando…</span>
+    </div>
+  </section>
+
+  <div class="tab-content active" id="tabJornada">
+    <div id="jornadaContent"></div>
+  </div>
+
+  <div class="tab-content" id="tabScripts">
+    <div id="content"></div>
+  </div>
+
+  <div class="tab-content" id="tabVideos">
+    <div id="catFilter" class="cat-filter"></div>
+    <div id="videosContent"></div>
+  </div>
+
+  <footer class="footer">
+    <div class="footer-line"></div>
+    <p class="footer-name">%%MARCA%%</p>
+  </footer>
+
+</div>
+</div>
+
+<div class="modal-overlay" id="modalCategory">
+  <div class="modal">
+    <h2><span id="modalCategoryTitle">Nova categoria</span></h2>
+    <p class="subtitle">Defina o nome do momento da conversa e o objetivo deste bloco de scripts.</p>
+    <form id="formCategory" novalidate>
+      <div class="field" id="catProfField">
+        <label for="catProfissional">Profissional</label>
+        <select id="catProfissional" class="prof-select" style="background-color: var(--input-bg);"></select>
+      </div>
+      <div class="field" id="catTipoField">
+        <label for="catTipo">Tipo de atendimento</label>
+        <select id="catTipo" class="prof-select" style="background-color: var(--input-bg);"></select>
+        <p class="field-hint">Escolha o tipo a que esta categoria pertence. Os tipos ficam em Configurações (engrenagem).</p>
+      </div>
+      <div class="field">
+        <label for="catName">Nome da categoria</label>
+        <input type="text" id="catName" placeholder="Ex: Contato Inicial" maxlength="80" required>
+      </div>
+      <div class="field">
+        <label for="catObjective">Objetivo</label>
+        <textarea id="catObjective" placeholder="Ex: mandar no primeiro contato com o paciente" maxlength="500"></textarea>
+        <p class="field-hint">Descreva quando e por que esse bloco é usado.</p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" data-close>Cancelar</button>
+        <button type="submit" class="btn-action btn-primary">Salvar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalMessage">
+  <div class="modal">
+    <h2><span id="modalMessageTitle">Nova mensagem</span></h2>
+    <p class="subtitle">Adicione uma variação de abordagem para este objetivo.</p>
+    <form id="formMessage" novalidate>
+      <div class="field">
+        <label for="msgText">Mensagem</label>
+        <textarea id="msgText" placeholder="Digite o texto exato que será copiado..." required></textarea>
+        <p class="field-hint">Use {{nome}} para substituir pelo nome do paciente na hora de copiar.</p>
+      </div>
+      <div class="field">
+        <label for="msgPreference">Quando dar preferência</label>
+        <textarea id="msgPreference" placeholder="Ex: quando o paciente vier de indicação"></textarea>
+        <p class="field-hint">Critério que ajuda o time a escolher entre as variações.</p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" data-close>Cancelar</button>
+        <button type="submit" class="btn-action btn-primary">Salvar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalFill">
+  <div class="modal">
+    <h2><span>Personalizar antes de copiar</span></h2>
+    <p class="subtitle">Esta mensagem usa variáveis entre <strong style="color:var(--gold)">{{chaves}}</strong>. Preencha os valores para copiar pronta.</p>
+    <form id="formFill" novalidate>
+      <div id="fillVars"></div>
+      <div class="field">
+        <label>Pré-visualização</label>
+        <div id="fillPreview" style="white-space:pre-wrap;word-wrap:break-word;background:var(--input-bg);border:1px dashed var(--input-border);border-radius:10px;padding:12px 14px;max-height:220px;overflow-y:auto;font-size:14px;line-height:1.55;"></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" data-close>Cancelar</button>
+        <button type="submit" class="btn-action btn-primary">Copiar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalProf">
+  <div class="modal">
+    <h2><span id="modalProfTitle">Cadastrar profissional</span></h2>
+    <p class="subtitle">Cada profissional tem sua própria lista de scripts e vídeos.</p>
+    <form id="formProf" novalidate>
+      <div class="field">
+        <label for="profName">Nome do profissional</label>
+        <input type="text" id="profName" placeholder="Ex: Dra. Ana Souza" maxlength="80" required>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" data-close>Cancelar</button>
+        <button type="submit" class="btn-action btn-primary">Salvar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalProfList">
+  <div class="modal">
+    <h2><span>Profissionais cadastrados</span></h2>
+    <p class="subtitle">Edite o nome ou exclua. Excluir um profissional remove os scripts e vídeos associados.</p>
+    <div id="profListBody" style="display:flex;flex-direction:column;gap:8px;margin-bottom:18px;"></div>
+    <div class="modal-actions" style="justify-content: space-between;">
+      <button type="button" class="btn-action btn-primary" id="btnNewProfFromList">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Cadastrar
+      </button>
+      <button type="button" class="btn-secondary" data-close>Fechar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalJornada">
+  <div class="modal modal-jornada">
+    <h2><span id="modalJornadaTitle">Nova jornada</span></h2>
+    <p class="subtitle">Dê um nome à jornada e escreva cada etapa com a explicação, na ordem em que acontece.</p>
+    <form id="formJornada" novalidate>
+      <div class="field">
+        <label for="jorNome">Nome da jornada</label>
+        <input type="text" id="jorNome" placeholder="Ex: Agendamento" maxlength="80" required>
+      </div>
+      <div class="field">
+        <label>Etapas</label>
+        <div id="jorEtapas" class="jor-etapas-edit"></div>
+        <button type="button" class="btn-add-msg" id="jorAddEtapa">+ Adicionar etapa</button>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" data-close>Cancelar</button>
+        <button type="submit" class="btn-action btn-primary">Salvar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalEtapa">
+  <div class="modal">
+    <h2><span>Nova etapa</span></h2>
+    <p class="subtitle" id="modalEtapaSub"></p>
+    <form id="formEtapa" novalidate>
+      <div class="field">
+        <label for="etapaTitulo">Nome da etapa</label>
+        <input type="text" id="etapaTitulo" placeholder="Ex: Primeiro contato" maxlength="120">
+      </div>
+      <div class="field">
+        <label for="etapaDesc">Explicação</label>
+        <textarea id="etapaDesc" placeholder="Explique essa etapa: o que fazer, quando e como." maxlength="3000"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" data-close>Cancelar</button>
+        <button type="submit" class="btn-action btn-primary">Salvar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalTipos">
+  <div class="modal">
+    <h2><span>Tipos de atendimento</span></h2>
+    <p class="subtitle">Valem para todos os profissionais. Ao criar uma categoria ou um vídeo, escolha o profissional e o tipo.</p>
+    <div id="tiposListBody" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;"></div>
+    <form id="formTipoNovo" novalidate style="display:flex;gap:8px;">
+      <input type="text" id="tipoNovoNome" placeholder="Ex: Primeira consulta" maxlength="60" enterkeyhint="done"
+        style="flex:1;min-width:0;padding:12px 14px;background:var(--input-bg);border:1px solid var(--input-border);border-radius:10px;color:var(--white);font-family:var(--sans);font-size:14px;outline:none;">
+      <button type="submit" class="btn-action btn-primary" style="width:auto;flex:none;">+ Adicionar</button>
+    </form>
+    <div class="modal-actions">
+      <button type="button" class="btn-secondary" data-close>Fechar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalVideo">
+  <div class="modal">
+    <h2><span id="modalVideoTitle">Novo vídeo</span></h2>
+    <p class="subtitle">Cadastre um vídeo para ser usado em conversas com pacientes.</p>
+    <form id="formVideo" novalidate>
+      <div class="field">
+        <label for="vidProfissional">Profissional</label>
+        <select id="vidProfissional" class="prof-select" style="background-color: var(--input-bg);"></select>
+      </div>
+      <div class="field" id="vidTipoField">
+        <label for="vidTipo">Tipo de atendimento</label>
+        <select id="vidTipo" class="prof-select" style="background-color: var(--input-bg);"></select>
+        <p class="field-hint">Cada vídeo é vinculado a um tipo de atendimento.</p>
+      </div>
+      <div class="field">
+        <label for="vidAssunto">Assunto</label>
+        <input type="text" id="vidAssunto" maxlength="120" required>
+      </div>
+      <div class="field">
+        <label for="vidMensagem">Mensagem</label>
+        <textarea id="vidMensagem"></textarea>
+        <p class="field-hint">Vai junto ao copiar, com o link logo abaixo. Use {{assim}} para o que muda a cada lead (ex: {{nome}}), o site pergunta antes de copiar.</p>
+      </div>
+      <div class="field">
+        <label for="vidLink">Link do vídeo</label>
+        <input type="url" id="vidLink" placeholder="https://..." required>
+        <p class="field-hint">Cole o link do YouTube, Drive, Vimeo, etc.</p>
+      </div>
+      <div class="field">
+        <label for="vidSugestao">Sugestão de uso</label>
+        <textarea id="vidSugestao"></textarea>
+      </div>
+      <div class="field">
+        <label>Categorias</label>
+        <div class="chip-input-wrap" id="vidCatChips">
+          <input type="text" id="vidCatInput" class="chip-input" placeholder="Digite e toque em Adicionar" enterkeyhint="done">
+          <button type="button" class="chip-add" id="vidCatAdd">+ Adicionar</button>
+        </div>
+        <div class="chip-suggestions" id="vidCatSuggestions"></div>
+        <p class="field-hint">Pode adicionar mais de uma.</p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" data-close>Cancelar</button>
+        <button type="submit" class="btn-action btn-primary">Salvar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="20 6 9 17 4 12"/>
+  </svg>
+  <span id="toastText">Copiado!</span>
+</div>
+
+<script>
+/* Scripts do Comercial: cópia do app de produção (ADR 0021). Muda só a camada de dados, que fala com o SaaS. */
+
+'use strict';
+
+
+
+const T_PROF = 'scripts_profissionais';
+const T_CAT  = 'scripts_categorias';
+const T_VID  = 'scripts_videos';
+const T_JOR  = 'scripts_jornadas';          // Jornada do paciente: [{ id, titulo, descricao }] por jornada
+const T_TIPO = 'scripts_tipos_atendimento'; // lista única, vale pra todos os profissionais
+
+const PODE_EDITAR = window.MS_CONTEXTO.podeEditar === true;
+if (!PODE_EDITAR) document.body.classList.add('so-leitura');
+
+// Mesmos pedidos que a tela fazia ao banco (from/select/insert/update/delete), atendidos pela API do SaaS.
+let ultimoErro = '';
+async function pedirAoServidor(pedido) {
+  try {
+    const r = await fetch(window.MS_CONTEXTO.apiUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': window.MS_CONTEXTO.csrf },
+      body: JSON.stringify(pedido)
+    });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) { ultimoErro = ''; return { data: j.dados, error: null }; }
+    ultimoErro = j.erro || (r.status === 419 || r.status === 401 ? 'Sua sessão expirou. Atualize a página e entre de novo.' : '');
+    return { data: null, error: { message: ultimoErro || 'erro ' + r.status } };
+  } catch (e) {
+    ultimoErro = '';
+    return { data: null, error: { message: 'sem conexão' } };
+  }
+}
+const sb = {
+  from(tabela) {
+    const pedido = { tabela, acao: 'listar' };
+    const q = {
+      select: () => q, order: () => q, single: () => q,
+      eq: (campo, valor) => { pedido.id = valor; return q; },
+      insert: dados => { pedido.acao = 'criar'; pedido.dados = dados; return q; },
+      update: dados => { pedido.acao = 'alterar'; pedido.dados = dados; return q; },
+      delete: () => { pedido.acao = 'excluir'; return q; },
+      then: (ok, falha) => pedirAoServidor(pedido).then(ok, falha)
+    };
+    return q;
+  }
+};
+
+// Só preferência de UI (quais categorias ficam expandidas), pode viver no navegador.
+const OPEN_KEY = 'scripts-comercial-open';
+
+function cryptoId() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return 'id-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+}
+
+let profissionais = [];
+let categorias = [];
+let videos = [];
+let jornadas = [];             // [{ id, nome, etapas, ordem }]
+let editingJornadaId = null;
+let jorEtapasAtual = [];       // etapas em edição no modal
+let tiposAtendimento = [];     // [{ id, nome, ordem }] gerenciados em Configurações
+let profissionalAtivo = '';     // '' = todos
+let tipoAtivo = '';             // '' = todos os tipos
+let tabAtiva = 'jornada';      // primeira aba: Jornada do paciente
+let filtroCategoriaVideo = '';
+let termoBusca = '';
+let abertos = new Set();
+let editingCategoryId = null;
+let editingMessageContext = null;
+let editingProfId = null;
+let editingVideoId = null;
+let videoCatsAtual = [];
+let pendingCopyText = '';
+let pendingCopyVars = null;
+
+function setSyncStatus(state, text) {
+  const wrap = document.getElementById('syncStatus');
+  const tx   = document.getElementById('syncText');
+  if (!wrap || !tx) return;
+  wrap.className = 'sync-status ' + state;
+  tx.textContent = text;
+}
+
+function loadOpen() {
+  try {
+    const op = localStorage.getItem(OPEN_KEY);
+    if (op) abertos = new Set(JSON.parse(op));
+  } catch (e) { abertos = new Set(); }
+}
+function saveOpen() {
+  try { localStorage.setItem(OPEN_KEY, JSON.stringify([...abertos])); } catch (e) {}
+}
+
+/* ════════════════════════════════════════════════════
+   DADOS · API do SaaS
+   Listas auxiliares (tipos, mensagens, categorias de
+   vídeo) são jsonb no banco, mesmo shape do app.
+════════════════════════════════════════════════════ */
+function rowToProf(r) {
+  return {
+    id: r.id,
+    nome: r.nome || '',
+    tipos: Array.isArray(r.tipos) ? r.tipos : []          // [{ id, nome }]
+  };
+}
+
+function rowToCat(r) {
+  return {
+    id: r.id,
+    profissional_id: r.profissional_id || '',
+    tipo_id: r.tipo_id || '',
+    nome: r.nome || '',
+    objetivo: r.objetivo || '',
+    mensagens: Array.isArray(r.mensagens) ? r.mensagens : [] // [{ id, texto, preferencia }]
+  };
+}
+
+function rowToVideo(r) {
+  return {
+    id: r.id,
+    profissional_id: r.profissional_id || '',
+    tipo_id: r.tipo_id || '',
+    assunto: r.assunto || '',
+    link: r.link || '',
+    mensagem: r.mensagem || '',                              // texto enviado junto com o link
+    sugestao_uso: r.sugestao_uso || '',
+    categorias: Array.isArray(r.categorias) ? r.categorias : [] // ["Prova social", ...]
+  };
+}
+
+async function carregarTudo() {
+  const [p, c, v] = await Promise.all([
+    sb.from(T_PROF).select('*').order('criado_em', { ascending: true }),
+    sb.from(T_CAT).select('*').order('criado_em', { ascending: true }),
+    sb.from(T_VID).select('*').order('criado_em', { ascending: true })
+  ]);
+  if (p.error) throw p.error;
+  if (c.error) throw c.error;
+  if (v.error) throw v.error;
+  profissionais = (p.data || []).map(rowToProf);
+  categorias    = (c.data || []).map(rowToCat);
+  videos        = (v.data || []).map(rowToVideo);
+
+  // Tipos de atendimento: separado, pra uma falha aqui (ex.: tabela ainda não criada)
+  // não impedir de carregar os scripts.
+  const t = await sb.from(T_TIPO).select('id,nome,ordem')
+    .order('ordem', { ascending: true }).order('criado_em', { ascending: true });
+  if (t.error) console.error('[scripts] falha ao carregar tipos de atendimento:', t.error);
+  tiposAtendimento = (t.data || []).map(r => ({ id: r.id, nome: r.nome || '', ordem: r.ordem || 0 }));
+
+  // Jornadas: também separado (não derruba os scripts se falhar)
+  const j = await sb.from(T_JOR).select('id,nome,etapas,ordem')
+    .order('ordem', { ascending: true }).order('criado_em', { ascending: true });
+  if (j.error) console.error('[scripts] falha ao carregar jornadas:', j.error);
+  jornadas = (j.data || []).map(rowToJornada);
+}
+
+function rowToJornada(r) {
+  return {
+    id: r.id,
+    nome: r.nome || '',
+    etapas: Array.isArray(r.etapas) ? r.etapas : [],   // [{ id, titulo, descricao }]
+    ordem: r.ordem || 0
+  };
+}
+
+function toastErroConexao(acao) {
+  toast(ultimoErro || 'Sem conexão com o servidor: não foi possível ' + acao + '.');
+  setSyncStatus('error', 'Erro ao salvar na nuvem');
+}
+
+async function aposLogin() {
+  setSyncStatus('saving', 'Carregando da nuvem…');
+  try {
+    await carregarTudo();
+    setSyncStatus('idle', 'Sincronizado com a nuvem');
+  } catch (e) {
+    console.error('[scripts] falha ao carregar:', e);
+    const motivo = (e && (e.message || e.code)) || String(e);
+    setSyncStatus('error', 'Não foi possível carregar (' + motivo + ')');
+    toast('Não foi possível carregar: ' + motivo);
+  }
+  renderProfSelect();
+  renderTipoSelect();
+  render();
+}
+
+function el(tag, props, children) {
+  const node = document.createElement(tag);
+  if (props) {
+    for (const k in props) {
+      if (k === 'class') node.className = props[k];
+      else if (k === 'text') node.textContent = props[k];
+      else if (k === 'on') {
+        for (const ev in props[k]) node.addEventListener(ev, props[k][ev]);
+      } else if (k in node) {
+        node[k] = props[k];
+      } else {
+        node.setAttribute(k, props[k]);
+      }
+    }
+  }
+  if (children) {
+    for (const c of children) {
+      if (c == null) continue;
+      node.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    }
+  }
+  return node;
+}
+
+function svg(d) {
+  const wrap = document.createElement('span');
+  wrap.style.display = 'inline-flex';
+  const tpl = document.createElement('template');
+  tpl.innerHTML = d.trim();
+  wrap.appendChild(tpl.content.firstChild);
+  return wrap.firstChild;
+}
+
+const ICON = {
+  expand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
+  plus:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+  edit:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
+  trash:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>',
+  copy:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+  file:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>'
+};
+
+function toast(text) {
+  const elT = document.getElementById('toast');
+  document.getElementById('toastText').textContent = text;
+  elT.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => elT.classList.remove('show'), 1800);
+}
+
+function highlight(text, termo) {
+  const frag = document.createDocumentFragment();
+  if (!text) return frag;
+  if (!termo) { frag.appendChild(document.createTextNode(text)); return frag; }
+  const lower = text.toLowerCase();
+  const t = termo.toLowerCase();
+  let i = 0;
+  while (i < text.length) {
+    const idx = lower.indexOf(t, i);
+    if (idx === -1) {
+      frag.appendChild(document.createTextNode(text.slice(i)));
+      break;
+    }
+    if (idx > i) frag.appendChild(document.createTextNode(text.slice(i, idx)));
+    const mark = document.createElement('mark');
+    mark.className = 'search-hl';
+    mark.textContent = text.slice(idx, idx + t.length);
+    frag.appendChild(mark);
+    i = idx + t.length;
+  }
+  return frag;
+}
+
+function matchTexto(s, termo) {
+  return termo && (s || '').toLowerCase().includes(termo);
+}
+
+async function copyToClipboard(text) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch {}
+    document.body.removeChild(ta);
+    return ok;
+  }
+}
+
+function nomeTipo(tipoId) {
+  if (!tipoId) return '';
+  return tiposAtendimento.find(t => t.id === tipoId)?.nome || '';
+}
+function nomeTipoCategoria(c) { return nomeTipo(c?.tipo_id); }
+function nomeTipoVideo(v) { return nomeTipo(v?.tipo_id); }
+
+function categoriasDoProfissional() {
+  let lista = categorias;
+  if (profissionalAtivo) lista = lista.filter(c => c.profissional_id === profissionalAtivo);
+  if (tipoAtivo) lista = lista.filter(c => (c.tipo_id || '') === tipoAtivo);
+  return lista;
+}
+
+function videosDoProfissional() {
+  let lista = videos;
+  if (profissionalAtivo) lista = lista.filter(v => v.profissional_id === profissionalAtivo);
+  if (tipoAtivo) lista = lista.filter(v => (v.tipo_id || '') === tipoAtivo);
+  return lista;
+}
+
+function categoriasDeVideoExistentes() {
+  // Conta vídeos por categoria (no escopo do profissional ativo)
+  const map = new Map();
+  videosDoProfissional().forEach(v => {
+    (v.categorias || []).forEach(c => {
+      const k = c.trim();
+      if (!k) return;
+      map.set(k, (map.get(k) || 0) + 1);
+    });
+  });
+  return [...map.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+
+function render() {
+  if (tabAtiva === 'jornada') renderJornadas();
+  else if (tabAtiva === 'scripts') renderScripts();
+  else renderVideos();
+}
+
+// ═══════════════════════════════════════════════════════════
+// JORNADA DO PACIENTE: jornadas com etapas (título + explicação)
+// ═══════════════════════════════════════════════════════════
+function renderJornadas() {
+  const meta = document.getElementById('resultsMeta');
+  const content = document.getElementById('jornadaContent');
+  const termo = termoBusca.trim().toLowerCase();
+  const filtradas = jornadas.filter(j => !termo || matchTexto(j.nome, termo) ||
+    j.etapas.some(e => matchTexto(e.titulo, termo) || matchTexto(e.descricao, termo)));
+
+  const n = jornadas.length;
+  meta.textContent = termo
+    ? (filtradas.length ? `${filtradas.length} ${filtradas.length === 1 ? 'jornada' : 'jornadas'} com "${termoBusca}"` : '')
+    : (n ? `${n} ${n === 1 ? 'jornada' : 'jornadas'}` : '');
+
+  content.replaceChildren();
+  if (!n) {
+    content.appendChild(emptyState('Nenhuma jornada criada', 'Clique em "Nova Jornada" para criar a primeira (ex.: Agendamento, Negociação).'));
+    return;
+  }
+  if (!filtradas.length) {
+    content.appendChild(emptyState('Nada encontrado', `Nenhuma jornada ou etapa com "${termoBusca}".`));
+    return;
+  }
+  filtradas.forEach(j => content.appendChild(renderJornada(j, termo)));
+}
+
+function renderJornada(j, termo) {
+  const aberto = abertos.has(j.id) || !!termo;
+  const card = el('div', { class: 'card' + (aberto ? ' is-open' : '') });
+
+  const nomeEl = el('div', { class: 'card-name' });
+  nomeEl.appendChild(highlight(j.nome, termo));
+  const qtd = j.etapas.length;
+  const tag = el('span', { class: 'tag', text: `${qtd} ${qtd === 1 ? 'etapa' : 'etapas'}` });
+  const aside = el('div', { class: 'card-aside' }, [tag, el('div', { class: 'expand-icon' }, [svg(ICON.expand)])]);
+  card.appendChild(el('div', { class: 'card-header', on: {
+    click: () => {
+      if (abertos.has(j.id)) abertos.delete(j.id); else abertos.add(j.id);
+      saveOpen(); render();
+    }
+  }}, [el('div', null, [nomeEl]), aside]));
+
+  const body = el('div', { class: 'card-body' });
+  if (!qtd) {
+    body.appendChild(el('p', { class: 'jornada-vazia', text: 'Nenhuma etapa ainda. Clique em "Editar jornada" para escrever as etapas.' }));
+  } else {
+    const lista = el('ol', { class: 'jornada-etapas' });
+    j.etapas.forEach((e, i) => {
+      const titulo = el('div', { class: 'etapa-titulo' });
+      titulo.appendChild(highlight(e.titulo || `Etapa ${i + 1}`, termo));
+      const desc = el('div', { class: 'etapa-desc' });
+      desc.appendChild(highlight(e.descricao || '', termo));
+      lista.appendChild(el('li', { class: 'jornada-etapa' }, [
+        el('span', { class: 'etapa-num', text: String(i + 1) }),
+        el('div', { class: 'etapa-texto' }, [titulo, desc])
+      ]));
+    });
+    body.appendChild(lista);
+  }
+  body.appendChild(el('div', { class: 'add-msg-row' }, [
+    el('button', { type: 'button', class: 'btn-add-msg', on: { click: () => openEtapaModal(j.id) } },
+      [svg(ICON.plus), document.createTextNode('Adicionar etapa')])
+  ]));
+  body.appendChild(el('div', { class: 'card-actions-row' }, [
+    el('button', { type: 'button', class: 'btn-mini', on: { click: () => openJornadaModal(j.id) } },
+      [svg(ICON.edit), document.createTextNode('Editar jornada')]),
+    el('button', { type: 'button', class: 'btn-mini danger', on: { click: () => deleteJornada(j.id) } },
+      [svg(ICON.trash), document.createTextNode('Excluir jornada')])
+  ]));
+  card.appendChild(body);
+  return card;
+}
+
+function openJornadaModal(id = null) {
+  editingJornadaId = id;
+  const j = id ? jornadas.find(x => x.id === id) : null;
+  document.getElementById('modalJornadaTitle').textContent = j ? 'Editar jornada' : 'Nova jornada';
+  document.getElementById('jorNome').value = j?.nome || '';
+  jorEtapasAtual = j ? j.etapas.map(e => ({ ...e })) : [{ id: cryptoId(), titulo: '', descricao: '' }];
+  renderJorEtapas();
+  document.getElementById('modalJornada').classList.add('active');
+  setTimeout(() => document.getElementById('jorNome').focus(), 50);
+}
+
+// Guarda o que já foi digitado nos campos antes de redesenhar a lista
+function lerJorEtapasDoDom() {
+  document.querySelectorAll('#jorEtapas .jor-etapa-edit').forEach((row, i) => {
+    if (!jorEtapasAtual[i]) return;
+    jorEtapasAtual[i].titulo = row.querySelector('.jor-etapa-titulo').value;
+    jorEtapasAtual[i].descricao = row.querySelector('.jor-etapa-desc').value;
+  });
+}
+
+function renderJorEtapas() {
+  const wrap = document.getElementById('jorEtapas');
+  wrap.replaceChildren();
+  const ult = jorEtapasAtual.length - 1;
+  jorEtapasAtual.forEach((e, i) => {
+    const mover = (de, para) => {
+      lerJorEtapasDoDom();
+      const [item] = jorEtapasAtual.splice(de, 1);
+      jorEtapasAtual.splice(para, 0, item);
+      renderJorEtapas();
+    };
+    const acoes = el('div', { class: 'jor-etapa-acoes' }, [
+      el('button', { type: 'button', class: 'btn-mini', title: 'Subir', disabled: i === 0,
+        on: { click: () => mover(i, i - 1) } }, [document.createTextNode('↑')]),
+      el('button', { type: 'button', class: 'btn-mini', title: 'Descer', disabled: i === ult,
+        on: { click: () => mover(i, i + 1) } }, [document.createTextNode('↓')]),
+      el('button', { type: 'button', class: 'btn-mini danger', title: 'Remover etapa',
+        on: { click: () => { lerJorEtapasDoDom(); jorEtapasAtual.splice(i, 1); renderJorEtapas(); } } },
+        [svg(ICON.trash)])
+    ]);
+    const titulo = el('input', { type: 'text', class: 'jor-etapa-titulo', maxlength: '120',
+      placeholder: 'Nome da etapa (ex: Primeiro contato)' });
+    titulo.value = e.titulo || '';
+    const desc = el('textarea', { class: 'jor-etapa-desc', maxlength: '3000',
+      placeholder: 'Explique essa etapa: o que fazer, quando e como.' });
+    desc.value = e.descricao || '';
+    wrap.appendChild(el('div', { class: 'jor-etapa-edit' }, [
+      el('div', { class: 'jor-etapa-topo' }, [el('span', { class: 'etapa-num', text: String(i + 1) }), titulo, acoes]),
+      desc
+    ]));
+  });
+}
+
+async function saveJornada(e) {
+  e.preventDefault();
+  lerJorEtapasDoDom();
+  const nome = document.getElementById('jorNome').value.trim();
+  if (!nome) { document.getElementById('jorNome').focus(); return; }
+  const etapas = jorEtapasAtual
+    .map(x => ({ id: x.id || cryptoId(), titulo: (x.titulo || '').trim(), descricao: (x.descricao || '').trim() }))
+    .filter(x => x.titulo || x.descricao);
+  const btn = e.target.querySelector('button[type="submit"]');
+  if (btn) btn.disabled = true;
+
+  let res;
+  if (editingJornadaId) {
+    res = await sb.from(T_JOR).update({ nome, etapas }).eq('id', editingJornadaId).select('id,nome,etapas,ordem').single();
+  } else {
+    const ordem = jornadas.reduce((m, x) => Math.max(m, x.ordem), 0) + 1;
+    res = await sb.from(T_JOR).insert({ nome, etapas, ordem }).select('id,nome,etapas,ordem').single();
+  }
+  if (btn) btn.disabled = false;
+  if (res.error) { console.error('[scripts] falha ao salvar jornada:', res.error); toastErroConexao('salvar'); return; }
+
+  const salva = rowToJornada(res.data);
+  if (editingJornadaId) {
+    const i = jornadas.findIndex(x => x.id === editingJornadaId);
+    if (i >= 0) jornadas[i] = salva;
+    toast('Jornada atualizada');
+  } else {
+    jornadas.push(salva);
+    abertos.add(salva.id); saveOpen();
+    toast('Jornada criada');
+  }
+  closeAllModals(); render();
+}
+
+// Adicionar uma etapa direto do card (sem abrir o editor da jornada inteira)
+let etapaJornadaId = null;
+function openEtapaModal(jornadaId) {
+  etapaJornadaId = jornadaId;
+  const j = jornadas.find(x => x.id === jornadaId);
+  document.getElementById('modalEtapaSub').textContent =
+    `Jornada "${j?.nome || ''}": a etapa entra no fim, como etapa ${(j?.etapas.length || 0) + 1}.`;
+  document.getElementById('etapaTitulo').value = '';
+  document.getElementById('etapaDesc').value = '';
+  document.getElementById('modalEtapa').classList.add('active');
+  setTimeout(() => document.getElementById('etapaTitulo').focus(), 50);
+}
+
+async function saveEtapa(e) {
+  e.preventDefault();
+  const j = jornadas.find(x => x.id === etapaJornadaId);
+  if (!j) return;
+  const titulo = document.getElementById('etapaTitulo').value.trim();
+  const descricao = document.getElementById('etapaDesc').value.trim();
+  if (!titulo && !descricao) { document.getElementById('etapaTitulo').focus(); return; }
+  const etapas = [...j.etapas, { id: cryptoId(), titulo, descricao }];
+  const btn = e.target.querySelector('button[type="submit"]');
+  if (btn) btn.disabled = true;
+  const { data, error } = await sb.from(T_JOR).update({ etapas }).eq('id', j.id)
+    .select('id,nome,etapas,ordem').single();
+  if (btn) btn.disabled = false;
+  if (error) { console.error('[scripts] falha ao adicionar etapa:', error); toastErroConexao('salvar'); return; }
+  Object.assign(j, rowToJornada(data));
+  abertos.add(j.id); saveOpen();
+  closeAllModals(); render();
+  toast('Etapa adicionada');
+}
+
+async function deleteJornada(id) {
+  const j = jornadas.find(x => x.id === id);
+  if (!j) return;
+  if (!confirm(`Excluir a jornada "${j.nome}" e as ${j.etapas.length} etapas?`)) return;
+  const { error } = await sb.from(T_JOR).delete().eq('id', id);
+  if (error) { console.error('[scripts] falha ao excluir jornada:', error); toastErroConexao('excluir'); return; }
+  jornadas = jornadas.filter(x => x.id !== id);
+  abertos.delete(id); saveOpen(); render();
+  toast('Jornada excluída');
+}
+
+function renderScripts() {
+  const meta = document.getElementById('resultsMeta');
+  const content = document.getElementById('content');
+  const termo = termoBusca.trim().toLowerCase();
+  const lista = categoriasDoProfissional();
+
+  const filtradas = lista.filter(c => {
+    if (!termo) return true;
+    if (matchTexto(c.nome, termo)) return true;
+    if (matchTexto(c.objetivo, termo)) return true;
+    return (c.mensagens || []).some(m =>
+      matchTexto(m.texto, termo) || matchTexto(m.preferencia, termo)
+    );
+  });
+
+  const totalMatches = termo
+    ? lista.reduce((acc, c) => acc + (c.mensagens || []).filter(m =>
+        matchTexto(m.texto, termo) || matchTexto(m.preferencia, termo)
+      ).length, 0)
+    : 0;
+
+  const total = lista.length;
+  const totalMsg = lista.reduce((acc, c) => acc + (c.mensagens?.length || 0), 0);
+
+  if (termo) {
+    if (filtradas.length) {
+      const cParte = `${filtradas.length} ${filtradas.length === 1 ? 'categoria' : 'categorias'}`;
+      const mParte = totalMatches ? ` · ${totalMatches} ${totalMatches === 1 ? 'mensagem' : 'mensagens'} com "${termoBusca}"` : '';
+      meta.textContent = cParte + mParte;
+    } else {
+      meta.textContent = 'Nenhum resultado para "' + termoBusca + '"';
+    }
+  } else {
+    meta.textContent = total
+      ? `${total} ${total === 1 ? 'categoria' : 'categorias'} · ${totalMsg} ${totalMsg === 1 ? 'mensagem' : 'mensagens'}`
+      : '';
+  }
+
+  content.replaceChildren();
+
+  if (!profissionais.length) {
+    content.appendChild(emptyState(
+      'Nenhum profissional cadastrado',
+      'Clique na engrenagem (⚙️) e em "Cadastrar profissional" para começar.'
+    ));
+    return;
+  }
+
+  if (!total) {
+    content.appendChild(emptyState(
+      'Nenhuma categoria ainda',
+      'Use o botão "Nova Categoria" para criar o primeiro bloco de scripts deste profissional.'
+    ));
+    return;
+  }
+  if (!filtradas.length) {
+    content.appendChild(emptyState('Nenhum resultado', 'Ajuste os termos da busca ou limpe o filtro.'));
+    return;
+  }
+
+  const cards = el('div', { class: 'cards' });
+  filtradas.forEach(c => cards.appendChild(renderCategoria(c, termo)));
+  content.appendChild(cards);
+}
+
+function renderVideos() {
+  const meta = document.getElementById('resultsMeta');
+  const content = document.getElementById('videosContent');
+  const filtroEl = document.getElementById('catFilter');
+  const termo = termoBusca.trim().toLowerCase();
+  const lista = videosDoProfissional();
+
+  // Renderiza chips de categoria
+  filtroEl.replaceChildren();
+  const todosChip = el('button', {
+    type: 'button',
+    class: 'cat-chip' + (filtroCategoriaVideo ? '' : ' active'),
+    on: { click: () => { filtroCategoriaVideo = ''; render(); } }
+  }, [document.createTextNode('Todos'), el('span', { class: 'count', text: ` ${lista.length}` })]);
+  filtroEl.appendChild(todosChip);
+
+  categoriasDeVideoExistentes().forEach(([cat, count]) => {
+    filtroEl.appendChild(el('button', {
+      type: 'button',
+      class: 'cat-chip' + (filtroCategoriaVideo === cat ? ' active' : ''),
+      on: { click: () => { filtroCategoriaVideo = cat; render(); } }
+    }, [document.createTextNode(cat), el('span', { class: 'count', text: ` ${count}` })]));
+  });
+
+  // Filtra
+  const filtrados = lista.filter(v => {
+    if (filtroCategoriaVideo && !(v.categorias || []).includes(filtroCategoriaVideo)) return false;
+    if (!termo) return true;
+    if (matchTexto(v.assunto, termo)) return true;
+    if (matchTexto(v.mensagem, termo)) return true;
+    if (matchTexto(v.sugestao_uso, termo)) return true;
+    if (matchTexto(v.link, termo)) return true;
+    return (v.categorias || []).some(c => matchTexto(c, termo));
+  });
+
+  if (termo) {
+    meta.textContent = filtrados.length
+      ? `${filtrados.length} ${filtrados.length === 1 ? 'vídeo encontrado' : 'vídeos encontrados'}`
+      : 'Nenhum vídeo para "' + termoBusca + '"';
+  } else if (filtroCategoriaVideo) {
+    meta.textContent = `${filtrados.length} em "${filtroCategoriaVideo}"`;
+  } else {
+    meta.textContent = lista.length
+      ? `${lista.length} ${lista.length === 1 ? 'vídeo' : 'vídeos'}`
+      : '';
+  }
+
+  content.replaceChildren();
+
+  if (!profissionais.length) {
+    content.appendChild(emptyState('Nenhum profissional cadastrado',
+      'Clique na engrenagem (⚙️) e em "Cadastrar profissional" para começar.'));
+    return;
+  }
+
+  if (!lista.length) {
+    content.appendChild(emptyState(
+      'Nenhum vídeo cadastrado ainda',
+      'Use o botão "Novo Vídeo" para cadastrar vídeos sobre procedimentos, dúvidas frequentes, prova social, etc.'
+    ));
+    return;
+  }
+  if (!filtrados.length) {
+    content.appendChild(emptyState('Nenhum resultado', 'Ajuste a busca ou troque o filtro de categoria.'));
+    return;
+  }
+
+  const wrap = el('div', { class: 'cards' });
+  filtrados.forEach(v => wrap.appendChild(renderVideo(v, termo)));
+  content.appendChild(wrap);
+}
+
+function emptyState(titulo, texto) {
+  const iconWrap = el('div', { class: 'empty-icon' }, [svg(ICON.file)]);
+  return el('div', { class: 'empty' }, [
+    iconWrap,
+    el('h3', { text: titulo }),
+    el('p', { text: texto })
+  ]);
+}
+
+function renderCategoria(c, termo) {
+  const buscando = !!termo;
+  const matchCat = buscando && (matchTexto(c.nome, termo) || matchTexto(c.objetivo, termo));
+
+  const mensagensVisiveis = (c.mensagens || []).map((m, i) => ({ m, i }))
+    .filter(({ m }) => {
+      if (!buscando) return true;
+      if (matchCat) return true;
+      return matchTexto(m.texto, termo) || matchTexto(m.preferencia, termo);
+    });
+
+  const aberto = abertos.has(c.id) || buscando;
+
+  const card = el('div', { class: 'card' + (aberto ? ' is-open' : '') });
+  card.dataset.id = c.id;
+
+  const cardNameEl = el('div', { class: 'card-name' });
+  cardNameEl.appendChild(highlight(c.nome || '', termo));
+
+  // Pill de tipo de atendimento (se houver)
+  const tipoNome = nomeTipoCategoria(c);
+  const tipoPill = tipoNome
+    ? el('span', { class: 'cat-type-pill', text: tipoNome })
+    : null;
+
+  const objectiveEl = el('div', { class: 'card-objective' }, [
+    el('span', { class: 'label', text: 'Objetivo:' })
+  ]);
+  objectiveEl.appendChild(highlight(c.objetivo || '-', termo));
+
+  const titleBlockChildren = [cardNameEl];
+  if (tipoPill) titleBlockChildren.push(tipoPill);
+  titleBlockChildren.push(objectiveEl);
+  const titleBlock = el('div', null, titleBlockChildren);
+
+  const count = (c.mensagens?.length || 0);
+  const tag = el('span', { class: 'tag', text: `${count} ${count === 1 ? 'mensagem' : 'mensagens'}` });
+  const expand = el('div', { class: 'expand-icon' }, [svg(ICON.expand)]);
+  const aside = el('div', { class: 'card-aside' }, [tag, expand]);
+
+  const header = el('div', { class: 'card-header', on: {
+    click: () => {
+      if (abertos.has(c.id)) abertos.delete(c.id); else abertos.add(c.id);
+      saveOpen(); render();
+    }
+  }}, [titleBlock, aside]);
+
+  card.appendChild(header);
+
+  const body = el('div', { class: 'card-body' });
+  mensagensVisiveis.forEach(({ m, i }) => body.appendChild(renderMensagem(c.id, m, i, termo)));
+
+  const addBtn = el('button', {
+    type: 'button', class: 'btn-add-msg',
+    on: { click: () => openMessageModal(c.id) }
+  }, [svg(ICON.plus), document.createTextNode('Adicionar mais uma')]);
+  body.appendChild(el('div', { class: 'add-msg-row' }, [addBtn]));
+
+  const editCat = el('button', {
+    type: 'button', class: 'btn-mini',
+    on: { click: () => openCategoryModal(c.id) }
+  }, [svg(ICON.edit), document.createTextNode('Editar categoria')]);
+
+  const delCat = el('button', {
+    type: 'button', class: 'btn-mini danger',
+    on: { click: () => deleteCategoria(c.id) }
+  }, [svg(ICON.trash), document.createTextNode('Excluir categoria')]);
+
+  body.appendChild(el('div', { class: 'card-actions-row' }, [editCat, delCat]));
+  card.appendChild(body);
+  return card;
+}
+
+function renderMensagem(catId, m, i, termo) {
+  const hasVar = extractVars(m.texto).length > 0;
+  const numero = el('span', { class: 'msg-number', text: `Mensagem ${String(i + 1).padStart(2, '0')}` });
+
+  const btnCopy = el('button', {
+    type: 'button', class: 'btn-mini',
+    on: { click: () => handleCopy(m.texto || '') }
+  }, [svg(ICON.copy), document.createTextNode(hasVar ? 'Personalizar e copiar' : 'Copiar')]);
+
+  const btnEdit = el('button', {
+    type: 'button', class: 'btn-mini',
+    on: { click: () => openMessageModal(catId, m.id) }
+  }, [svg(ICON.edit), document.createTextNode('Editar')]);
+
+  const btnDel = el('button', {
+    type: 'button', class: 'btn-mini danger',
+    on: { click: () => deleteMensagem(catId, m.id) }
+  }, [svg(ICON.trash), document.createTextNode('Excluir')]);
+
+  const actions = el('div', { class: 'msg-actions' }, PODE_EDITAR ? [btnCopy, btnEdit, btnDel] : [btnCopy]);
+  const header = el('div', { class: 'msg-header' }, [numero, actions]);
+
+  const text = el('div', { class: 'msg-text' });
+  text.appendChild(highlight(m.texto || '', termo));
+
+  const children = [header, text];
+  if (m.preferencia) {
+    const prefText = el('span', { class: 'text' });
+    prefText.appendChild(highlight(m.preferencia, termo));
+    children.push(el('div', { class: 'msg-preference' }, [
+      el('span', { class: 'label', text: 'Quando dar preferência:' }),
+      prefText
+    ]));
+  }
+  return el('div', { class: 'msg' }, children);
+}
+
+function renderVideo(v, termo) {
+  const card = el('div', { class: 'video-card' });
+
+  const titulo = el('div', { class: 'video-title' });
+  titulo.appendChild(highlight(v.assunto || '(sem assunto)', termo));
+
+  // Pill de tipo (se houver)
+  const tipoNome = nomeTipoVideo(v);
+  const tipoPill = tipoNome
+    ? el('span', { class: 'cat-type-pill', text: tipoNome })
+    : null;
+
+  const tagsWrap = el('div', { class: 'video-tags' });
+  (v.categorias || []).forEach(cat => {
+    tagsWrap.appendChild(el('span', { class: 'video-tag', text: cat }));
+  });
+
+  const titleSideChildren = [titulo];
+  if (tipoPill) titleSideChildren.push(tipoPill);
+  titleSideChildren.push(tagsWrap);
+  const head = el('div', { class: 'video-head' }, [
+    el('div', null, titleSideChildren)
+  ]);
+
+  card.appendChild(head);
+
+  if (v.mensagem) {
+    const msg = el('div', { class: 'video-mensagem' });
+    msg.appendChild(highlight(v.mensagem, termo));
+    card.appendChild(msg);
+  }
+
+  if (v.link) {
+    const link = el('a', {
+      class: 'video-link',
+      href: v.link,
+      target: '_blank',
+      rel: 'noopener'
+    }, [
+      svg('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>'),
+      document.createTextNode(v.link)
+    ]);
+    card.appendChild(link);
+  }
+
+  if (v.sugestao_uso) {
+    const sug = el('div', { class: 'video-suggestion' }, [
+      el('span', { class: 'label', text: 'Sugestão de uso:' })
+    ]);
+    sug.appendChild(highlight(v.sugestao_uso, termo));
+    card.appendChild(sug);
+  }
+
+  // Copia a mensagem e, na linha de baixo, o link (pronto para colar no WhatsApp)
+  const textoCompleto = [v.mensagem, v.link].filter(Boolean).join('\n');
+  const temVar = extractVars(textoCompleto).length > 0;
+  const btnCopy = el('button', {
+    type: 'button', class: 'btn-mini',
+    on: { click: () => handleCopy(textoCompleto) }
+  }, [svg(ICON.copy), document.createTextNode(
+    !v.mensagem ? 'Copiar link' : temVar ? 'Personalizar e copiar' : 'Copiar mensagem e link'
+  )]);
+
+  const btnCopyLink = v.mensagem ? el('button', {
+    type: 'button', class: 'btn-mini',
+    on: { click: async () => {
+      const ok = await copyToClipboard(v.link || '');
+      toast(ok ? 'Link copiado!' : 'Não foi possível copiar');
+    }}
+  }, [svg(ICON.copy), document.createTextNode('Só o link')]) : null;
+
+  const btnEdit = el('button', {
+    type: 'button', class: 'btn-mini',
+    on: { click: () => openVideoModal(v.id) }
+  }, [svg(ICON.edit), document.createTextNode('Editar')]);
+
+  const btnDel = el('button', {
+    type: 'button', class: 'btn-mini danger',
+    on: { click: () => deleteVideo(v.id) }
+  }, [svg(ICON.trash), document.createTextNode('Excluir')]);
+
+  card.appendChild(el('div', { class: 'video-actions' }, (PODE_EDITAR ? [btnCopy, btnCopyLink, btnEdit, btnDel] : [btnCopy, btnCopyLink]).filter(Boolean)));
+  return card;
+}
+
+// ═══════════════════════════════════════════════════════════
+// PROFISSIONAIS
+// ═══════════════════════════════════════════════════════════
+function iniciaisDe(nome) {
+  return (nome || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(s => s[0]?.toUpperCase()).join('') || '?';
+}
+
+function renderProfSelect() {
+  const current = document.getElementById('profDropdownCurrent');
+  const panel   = document.getElementById('profDropdownPanel');
+  const avatar  = document.getElementById('profDropdownAvatar');
+
+  // Sanity: se o profissional ativo não existe mais, volta pra "Todos"
+  if (profissionalAtivo && !profissionais.some(p => p.id === profissionalAtivo)) {
+    profissionalAtivo = '';
+  }
+
+  // Botão atual
+  if (!profissionais.length) {
+    current.textContent = 'Sem profissionais';
+    avatar.classList.add('muted');
+    avatar.replaceChildren(svg('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>'));
+  } else if (!profissionalAtivo) {
+    current.textContent = 'Todos os profissionais';
+    avatar.classList.add('muted');
+    avatar.replaceChildren(svg('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>'));
+  } else {
+    const p = profissionais.find(x => x.id === profissionalAtivo);
+    current.textContent = p?.nome || 'Profissional';
+    avatar.classList.remove('muted');
+    avatar.textContent = iniciaisDe(p?.nome);
+  }
+
+  // Painel
+  panel.replaceChildren();
+  if (!profissionais.length) {
+    panel.appendChild(el('div', {
+      class: 'prof-dropdown-empty',
+      text: 'Nenhum profissional cadastrado. Use a engrenagem ⚙️ para cadastrar.'
+    }));
+    return;
+  }
+
+  // Opção "Todos"
+  panel.appendChild(buildProfOption('', 'Todos os profissionais', null, profissionalAtivo === ''));
+  profissionais.forEach(p => {
+    panel.appendChild(buildProfOption(p.id, p.nome, iniciaisDe(p.nome), profissionalAtivo === p.id));
+  });
+}
+
+function buildProfOption(id, nome, iniciais, ativo) {
+  const avatar = el('span', { class: 'prof-dropdown-avatar' + (iniciais ? '' : ' muted') });
+  if (iniciais) {
+    avatar.textContent = iniciais;
+  } else {
+    avatar.appendChild(svg('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>'));
+  }
+  const nomeEl = el('span', { class: 'prof-dropdown-option-name', text: nome });
+  const check = svg('<svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>');
+  return el('button', {
+    type: 'button',
+    class: 'prof-dropdown-option' + (ativo ? ' is-active' : ''),
+    role: 'option',
+    on: { click: () => selecionarProfissional(id) }
+  }, [avatar, nomeEl, check]);
+}
+
+function selecionarProfissional(id) {
+  profissionalAtivo = id;
+  fecharProfDropdown();
+  renderProfSelect();
+  renderTipoSelect();
+  render();
+}
+
+// ═══════════════════════════════════════════════════════════
+// DROPDOWN DE TIPOS DE ATENDIMENTO
+// ═══════════════════════════════════════════════════════════
+function tiposDisponiveis() {
+  // Lista única (Configurações → Tipos de atendimento), igual pra todos os profissionais
+  return [...tiposAtendimento];
+}
+
+function renderTipoSelect() {
+  const wrap = document.getElementById('tipoSelectWrap');
+  const panel = document.getElementById('tipoDropdownPanel');
+  const current = document.getElementById('tipoDropdownCurrent');
+  const avatar = document.getElementById('tipoDropdownAvatar');
+  if (!wrap || !panel || !current || !avatar) return;
+
+  const tipos = tiposDisponiveis();
+
+  // Sanity: se o tipo ativo não está mais disponível, volta pra "Todos"
+  if (tipoAtivo && !tipos.some(t => t.id === tipoAtivo)) tipoAtivo = '';
+
+  // Esconde o seletor se não há tipos
+  if (!tipos.length) {
+    wrap.classList.add('is-hidden');
+    return;
+  }
+  wrap.classList.remove('is-hidden');
+
+  // Botão atual
+  if (!tipoAtivo) {
+    current.textContent = 'Todos os tipos';
+    avatar.classList.add('muted');
+    avatar.replaceChildren(svg('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>'));
+  } else {
+    const t = tipos.find(x => x.id === tipoAtivo);
+    current.textContent = t?.nome || 'Tipo de atendimento';
+    avatar.classList.remove('muted');
+    avatar.textContent = iniciaisDe(t?.nome);
+  }
+
+  // Painel
+  panel.replaceChildren();
+  panel.appendChild(buildTipoOption('', 'Todos os tipos', null, tipoAtivo === ''));
+  tipos.forEach(t => {
+    panel.appendChild(buildTipoOption(t.id, t.nome, iniciaisDe(t.nome), tipoAtivo === t.id));
+  });
+}
+
+function buildTipoOption(id, nome, iniciais, ativo) {
+  const avatar = el('span', { class: 'prof-dropdown-avatar' + (iniciais ? '' : ' muted') });
+  if (iniciais) {
+    avatar.textContent = iniciais;
+  } else {
+    avatar.appendChild(svg('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:14px;height:14px;"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>'));
+  }
+  const nomeEl = el('span', { class: 'prof-dropdown-option-name', text: nome });
+  const check = svg('<svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>');
+  return el('button', {
+    type: 'button',
+    class: 'prof-dropdown-option' + (ativo ? ' is-active' : ''),
+    role: 'option',
+    on: { click: () => selecionarTipo(id) }
+  }, [avatar, nomeEl, check]);
+}
+
+function selecionarTipo(id) {
+  tipoAtivo = id;
+  fecharTipoDropdown();
+  renderTipoSelect();
+  render();
+}
+
+function abrirTipoDropdown() {
+  document.getElementById('tipoDropdown').classList.add('open');
+  document.getElementById('tipoDropdownBtn').setAttribute('aria-expanded', 'true');
+}
+function fecharTipoDropdown() {
+  document.getElementById('tipoDropdown').classList.remove('open');
+  document.getElementById('tipoDropdownBtn').setAttribute('aria-expanded', 'false');
+}
+function toggleTipoDropdown() {
+  const dd = document.getElementById('tipoDropdown');
+  if (dd.classList.contains('open')) fecharTipoDropdown();
+  else abrirTipoDropdown();
+}
+
+function abrirProfDropdown() {
+  document.getElementById('profDropdown').classList.add('open');
+  document.getElementById('profDropdownBtn').setAttribute('aria-expanded', 'true');
+}
+
+function fecharProfDropdown() {
+  document.getElementById('profDropdown').classList.remove('open');
+  document.getElementById('profDropdownBtn').setAttribute('aria-expanded', 'false');
+}
+
+function toggleProfDropdown() {
+  const dd = document.getElementById('profDropdown');
+  if (dd.classList.contains('open')) fecharProfDropdown();
+  else abrirProfDropdown();
+}
+
+// Tipos saíram do cadastro do profissional: agora são uma lista única em
+// Configurações (tiposAtendimento). A coluna tipos do profissional fica intocada.
+let profTiposAtual = []; // [{ id, nome }]
+
+function openProfModal(id = null) {
+  editingProfId = id;
+  const titulo = document.getElementById('modalProfTitle');
+  const inp = document.getElementById('profName');
+  if (id) {
+    const p = profissionais.find(p => p.id === id);
+    titulo.textContent = 'Editar profissional';
+    inp.value = p?.nome || '';
+    profTiposAtual = (p?.tipos || []).map(t => ({ ...t }));
+  } else {
+    titulo.textContent = 'Cadastrar profissional';
+    inp.value = '';
+    profTiposAtual = [];
+  }
+  document.getElementById('modalProf').classList.add('active');
+  setTimeout(() => inp.focus(), 50);
+}
+
+async function saveProf(e) {
+  e.preventDefault();
+  const nome = document.getElementById('profName').value.trim();
+  if (!nome) return;
+  const tipos = profTiposAtual.map(t => ({ id: t.id, nome: t.nome }));
+  const btn = e.target.querySelector('button[type="submit"]');
+  if (btn) btn.disabled = true;
+
+  if (editingProfId) {
+    const { error } = await sb.from(T_PROF)
+      .update({ nome, tipos }).eq('id', editingProfId);
+    if (btn) btn.disabled = false;
+    if (error) { console.error('[scripts] falha ao salvar profissional:', error); toastErroConexao('salvar'); return; }
+
+    const p = profissionais.find(p => p.id === editingProfId);
+    if (p) { p.nome = nome; p.tipos = tipos; }
+
+    toast('Profissional atualizado');
+  } else {
+    const { data, error } = await sb.from(T_PROF)
+      .insert({ nome, tipos }).select().single();
+    if (btn) btn.disabled = false;
+    if (error) { console.error('[scripts] falha ao cadastrar profissional:', error); toastErroConexao('salvar'); return; }
+    const novo = rowToProf(data);
+    profissionais.push(novo);
+    if (!profissionalAtivo) profissionalAtivo = novo.id;
+    toast('Profissional cadastrado');
+  }
+  closeAllModals();
+  renderProfSelect();
+  renderTipoSelect();
+  render();
+  if (document.getElementById('modalProfList').style.display === 'flex' ||
+      document.getElementById('modalProfList').classList.contains('active')) {
+    renderProfList();
+  }
+}
+
+async function deleteProf(id) {
+  const p = profissionais.find(p => p.id === id);
+  if (!p) return;
+  const cats = categorias.filter(c => c.profissional_id === id).length;
+  const vids = videos.filter(v => v.profissional_id === id).length;
+  const msg = `Excluir "${p.nome}"?` +
+    (cats || vids ? `\nIsso vai apagar ${cats} categoria(s) e ${vids} vídeo(s) ligados a ele.` : '');
+  if (!confirm(msg)) return;
+  // ON DELETE CASCADE no banco apaga categorias e vídeos ligados.
+  const { error } = await sb.from(T_PROF).delete().eq('id', id);
+  if (error) { console.error('[scripts] falha ao excluir profissional:', error); toastErroConexao('excluir'); return; }
+  profissionais = profissionais.filter(x => x.id !== id);
+  categorias    = categorias.filter(c => c.profissional_id !== id);
+  videos        = videos.filter(v => v.profissional_id !== id);
+  if (profissionalAtivo === id) profissionalAtivo = profissionais[0]?.id || '';
+  tipoAtivo = ''; // Reseta filtro de tipo quando profissional muda por exclusão
+  renderProfSelect();
+  renderTipoSelect();
+  render();
+  renderProfList();
+  toast('Profissional removido');
+}
+
+function renderProfList() {
+  const body = document.getElementById('profListBody');
+  body.replaceChildren();
+  if (!profissionais.length) {
+    body.appendChild(el('p', {
+      text: 'Ninguém cadastrado ainda. Clique em "Cadastrar" abaixo.',
+      class: 'subtitle'
+    }));
+    return;
+  }
+  profissionais.forEach(p => {
+    const row = el('div', {
+      style: 'display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--input-bg);border:1px solid var(--input-border);border-radius:10px;'
+    });
+    const info = el('div', { style: 'flex:1;display:flex;flex-direction:column;gap:2px;min-width:0;' });
+    info.appendChild(el('span', { text: p.nome, style: 'color:var(--white);font-weight:500;' }));
+    row.appendChild(info);
+    const editBtn = el('button', {
+      type: 'button', class: 'btn-mini',
+      on: { click: () => openProfModal(p.id) }
+    }, [svg(ICON.edit), document.createTextNode('Editar')]);
+    const delBtn = el('button', {
+      type: 'button', class: 'btn-mini danger',
+      on: { click: () => deleteProf(p.id) }
+    }, [svg(ICON.trash), document.createTextNode('Excluir')]);
+    row.appendChild(editBtn);
+    row.appendChild(delBtn);
+    body.appendChild(row);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+// VIDEOS · modal e ações
+// ═══════════════════════════════════════════════════════════
+function openVideoModal(id = null) {
+  if (!profissionais.length) {
+    if (confirm('Cadastre um profissional antes de adicionar vídeos. Cadastrar agora?')) {
+      openProfModal();
+    }
+    return;
+  }
+  editingVideoId = id;
+  videoCatsAtual = [];
+  const profSel  = document.getElementById('vidProfissional');
+  const titulo   = document.getElementById('modalVideoTitle');
+  const inpAss   = document.getElementById('vidAssunto');
+  const inpLink  = document.getElementById('vidLink');
+  const inpSug   = document.getElementById('vidSugestao');
+  const inpMsg   = document.getElementById('vidMensagem');
+
+  // Preenche profissionais
+  profSel.replaceChildren();
+  profissionais.forEach(p => {
+    profSel.appendChild(el('option', { value: p.id, text: p.nome }));
+  });
+
+  let profIdInicial;
+  let tipoIdInicial = '';
+  if (id) {
+    const v = videos.find(v => v.id === id);
+    titulo.textContent = 'Editar vídeo';
+    profIdInicial = v?.profissional_id || profissionais[0]?.id;
+    profSel.value = profIdInicial;
+    inpAss.value  = v?.assunto || '';
+    inpLink.value = v?.link || '';
+    inpMsg.value  = v?.mensagem || '';
+    inpSug.value  = v?.sugestao_uso || '';
+    videoCatsAtual = [...(v?.categorias || [])];
+    tipoIdInicial = v?.tipo_id || '';
+  } else {
+    titulo.textContent = 'Novo vídeo';
+    profIdInicial = profissionalAtivo || profissionais[0]?.id;
+    profSel.value = profIdInicial;
+    inpAss.value  = '';
+    inpLink.value = '';
+    inpMsg.value  = '';
+    inpSug.value  = '';
+    tipoIdInicial = tipoAtivo || '';
+  }
+  renderVidTipoSelect(profIdInicial, tipoIdInicial);
+  renderVideoChips();
+  renderVideoCatSuggestions();
+  document.getElementById('modalVideo').classList.add('active');
+  setTimeout(() => inpAss.focus(), 50);
+}
+
+function renderVidTipoSelect(profId, tipoIdSelecionado) {
+  const sel = document.getElementById('vidTipo');
+  const field = document.getElementById('vidTipoField');
+  if (!sel || !field) return;
+  sel.replaceChildren();
+  const tipos = tiposDisponiveis();
+  if (!tipos.length) {
+    field.style.display = 'none';
+    return;
+  }
+  field.style.display = '';
+  sel.appendChild(el('option', { value: '', text: 'Sem tipo' }));
+  tipos.forEach(t => {
+    sel.appendChild(el('option', { value: t.id, text: t.nome }));
+  });
+  sel.value = tipoIdSelecionado || '';
+}
+
+function renderVideoChips() {
+  const wrap = document.getElementById('vidCatChips');
+  // Remove chips existentes (mantém o input)
+  [...wrap.querySelectorAll('.chip')].forEach(c => c.remove());
+  const inp = document.getElementById('vidCatInput');
+  videoCatsAtual.forEach(cat => {
+    const chip = el('span', { class: 'chip', text: cat });
+    const rm = el('button', {
+      type: 'button', class: 'chip-remove', text: '×',
+      on: { click: () => {
+        videoCatsAtual = videoCatsAtual.filter(c => c !== cat);
+        renderVideoChips(); renderVideoCatSuggestions();
+      }}
+    });
+    chip.appendChild(rm);
+    wrap.insertBefore(chip, inp);
+  });
+}
+
+function renderVideoCatSuggestions() {
+  const sug = document.getElementById('vidCatSuggestions');
+  sug.replaceChildren();
+  // Sugestões: categorias já existentes em outros vídeos, menos as já adicionadas
+  const todas = [...new Set(videos.flatMap(v => v.categorias || []))];
+  const disponiveis = todas.filter(c => !videoCatsAtual.includes(c)).sort();
+  disponiveis.forEach(cat => {
+    sug.appendChild(el('button', {
+      type: 'button', class: 'chip-suggestion', text: '+ ' + cat,
+      on: { click: () => {
+        videoCatsAtual.push(cat);
+        renderVideoChips(); renderVideoCatSuggestions();
+      }}
+    }));
+  });
+}
+
+function addCatChipFromInput() {
+  const inp = document.getElementById('vidCatInput');
+  const valor = inp.value.trim().replace(/,$/, '').trim();
+  if (!valor) return;
+  if (!videoCatsAtual.includes(valor)) videoCatsAtual.push(valor);
+  inp.value = '';
+  renderVideoChips(); renderVideoCatSuggestions();
+}
+
+async function saveVideo(e) {
+  e.preventDefault();
+  if (!e.submitter && document.activeElement === document.getElementById('vidCatInput')) {
+    addCatChipFromInput();
+    return;
+  }
+  const profissional_id = document.getElementById('vidProfissional').value;
+  const tipo_id = document.getElementById('vidTipo').value || '';
+  const assunto = document.getElementById('vidAssunto').value.trim();
+  const link    = document.getElementById('vidLink').value.trim();
+  const sugestao_uso = document.getElementById('vidSugestao').value.trim();
+  const mensagem = document.getElementById('vidMensagem').value.trim();
+  // Se ainda há texto digitado no input de categorias, transforma em chip
+  const txtRem = document.getElementById('vidCatInput').value.trim();
+  if (txtRem) addCatChipFromInput();
+
+  if (!assunto || !link || !profissional_id) return;
+  const cats = [...videoCatsAtual];
+  const payload = { profissional_id, tipo_id, assunto, mensagem, link, sugestao_uso, categorias: cats };
+  const btn = e.target.querySelector('button[type="submit"]');
+  if (btn) btn.disabled = true;
+
+  const q = editingVideoId
+    ? sb.from(T_VID).update(payload).eq('id', editingVideoId).select().single()
+    : sb.from(T_VID).insert(payload).select().single();
+  const { data, error } = await q;
+  if (btn) btn.disabled = false;
+  if (error) { console.error('[scripts] falha ao salvar vídeo:', error); toastErroConexao('salvar'); return; }
+
+  const salvo = rowToVideo(data);
+  if (editingVideoId) {
+    const i = videos.findIndex(v => v.id === editingVideoId);
+    if (i >= 0) videos[i] = salvo;
+    toast('Vídeo atualizado');
+  } else {
+    videos.push(salvo);
+    toast('Vídeo cadastrado');
+  }
+  closeAllModals(); render();
+}
+
+async function deleteVideo(id) {
+  const v = videos.find(v => v.id === id);
+  if (!v) return;
+  if (!confirm(`Excluir o vídeo "${v.assunto}"?`)) return;
+  const { error } = await sb.from(T_VID).delete().eq('id', id);
+  if (error) { console.error('[scripts] falha ao excluir vídeo:', error); toastErroConexao('excluir'); return; }
+  videos = videos.filter(x => x.id !== id);
+  render();
+  toast('Vídeo excluído');
+}
+
+// ═══════════════════════════════════════════════════════════
+// CATEGORIA · modal (refeito pra incluir profissional_id)
+// ═══════════════════════════════════════════════════════════
+function openCategoryModal(id = null) {
+  if (!id && !profissionais.length) {
+    if (confirm('Cadastre um profissional antes de criar categorias. Cadastrar agora?')) {
+      openProfModal();
+    }
+    return;
+  }
+  editingCategoryId = id;
+  const titulo = document.getElementById('modalCategoryTitle');
+  const inpName = document.getElementById('catName');
+  const inpObj  = document.getElementById('catObjective');
+  const selProf = document.getElementById('catProfissional');
+
+  // Preenche profissionais
+  selProf.replaceChildren();
+  profissionais.forEach(p => {
+    selProf.appendChild(el('option', { value: p.id, text: p.nome }));
+  });
+
+  let profIdInicial;
+  if (id) {
+    const c = categorias.find(c => c.id === id);
+    titulo.textContent = 'Editar categoria';
+    inpName.value = c?.nome || '';
+    inpObj.value  = c?.objetivo || '';
+    profIdInicial = c?.profissional_id || profissionais[0]?.id;
+    selProf.value = profIdInicial;
+    renderCatTipoSelect(profIdInicial, c?.tipo_id || '');
+  } else {
+    titulo.textContent = 'Nova categoria';
+    inpName.value = '';
+    inpObj.value  = '';
+    profIdInicial = profissionalAtivo || profissionais[0]?.id;
+    selProf.value = profIdInicial;
+    renderCatTipoSelect(profIdInicial, tipoAtivo || '');
+  }
+  document.getElementById('modalCategory').classList.add('active');
+  setTimeout(() => inpName.focus(), 50);
+}
+
+function renderCatTipoSelect(profId, tipoIdSelecionado) {
+  const sel = document.getElementById('catTipo');
+  const field = document.getElementById('catTipoField');
+  if (!sel || !field) return;
+  sel.replaceChildren();
+  const tipos = tiposDisponiveis();
+  if (!tipos.length) {
+    field.style.display = 'none';
+    return;
+  }
+  field.style.display = '';
+  sel.appendChild(el('option', { value: '', text: 'Sem tipo' }));
+  tipos.forEach(t => {
+    sel.appendChild(el('option', { value: t.id, text: t.nome }));
+  });
+  sel.value = tipoIdSelecionado || '';
+}
+
+async function saveCategory(e) {
+  e.preventDefault();
+  const nome = document.getElementById('catName').value.trim();
+  const objetivo = document.getElementById('catObjective').value.trim();
+  const profissional_id = document.getElementById('catProfissional').value;
+  const tipo_id = document.getElementById('catTipo').value || '';
+  if (!nome || !profissional_id) return;
+  const btn = e.target.querySelector('button[type="submit"]');
+  if (btn) btn.disabled = true;
+
+  const payload = { nome, objetivo, profissional_id, tipo_id };
+  const q = editingCategoryId
+    ? sb.from(T_CAT).update(payload).eq('id', editingCategoryId).select().single()
+    : sb.from(T_CAT).insert(payload).select().single();
+  const { data, error } = await q;
+  if (btn) btn.disabled = false;
+  if (error) { console.error('[scripts] falha ao salvar categoria:', error); toastErroConexao('salvar'); return; }
+
+  const salvo = rowToCat(data);
+  if (editingCategoryId) {
+    const i = categorias.findIndex(c => c.id === editingCategoryId);
+    if (i >= 0) categorias[i] = salvo;
+    toast('Categoria atualizada');
+  } else {
+    categorias.push(salvo);
+    abertos.add(salvo.id);
+    saveOpen();
+    toast('Categoria criada');
+  }
+  closeAllModals(); render();
+}
+
+async function deleteCategoria(id) {
+  const c = categorias.find(c => c.id === id);
+  if (!c) return;
+  if (!confirm(`Excluir a categoria "${c.nome}" e todas as ${c.mensagens?.length || 0} mensagens?`)) return;
+  const { error } = await sb.from(T_CAT).delete().eq('id', id);
+  if (error) { console.error('[scripts] falha ao excluir categoria:', error); toastErroConexao('excluir'); return; }
+  categorias = categorias.filter(c => c.id !== id);
+  abertos.delete(id);
+  saveOpen(); render();
+  toast('Categoria excluída');
+}
+
+function openMessageModal(catId, msgId = null) {
+  editingMessageContext = { catId, msgId };
+  const titulo = document.getElementById('modalMessageTitle');
+  const inpTxt = document.getElementById('msgText');
+  const inpPref = document.getElementById('msgPreference');
+
+  if (msgId) {
+    const c = categorias.find(c => c.id === catId);
+    const m = c?.mensagens.find(m => m.id === msgId);
+    titulo.textContent = 'Editar mensagem';
+    inpTxt.value  = m?.texto || '';
+    inpPref.value = m?.preferencia || '';
+  } else {
+    titulo.textContent = 'Nova mensagem';
+    inpTxt.value  = '';
+    inpPref.value = '';
+  }
+  document.getElementById('modalMessage').classList.add('active');
+  setTimeout(() => inpTxt.focus(), 50);
+}
+
+// Mensagens vivem no jsonb `mensagens` da categoria: atualiza a lista inteira.
+async function persistMensagens(catId, novaLista) {
+  const { data, error } = await sb.from(T_CAT)
+    .update({ mensagens: novaLista }).eq('id', catId).select().single();
+  if (error) return { error };
+  const salvo = rowToCat(data);
+  const i = categorias.findIndex(c => c.id === catId);
+  if (i >= 0) categorias[i] = salvo;
+  return { error: null };
+}
+
+async function saveMessage(e) {
+  e.preventDefault();
+  const texto = document.getElementById('msgText').value.trim();
+  const preferencia = document.getElementById('msgPreference').value.trim();
+  if (!texto || !editingMessageContext) return;
+
+  const { catId, msgId } = editingMessageContext;
+  const c = categorias.find(c => c.id === catId);
+  if (!c) return;
+
+  const novaLista = (c.mensagens || []).map(m => ({ ...m }));
+  if (msgId) {
+    const m = novaLista.find(m => m.id === msgId);
+    if (m) { m.texto = texto; m.preferencia = preferencia; }
+  } else {
+    novaLista.push({ id: cryptoId(), texto, preferencia });
+  }
+
+  const btn = e.target.querySelector('button[type="submit"]');
+  if (btn) btn.disabled = true;
+  const { error } = await persistMensagens(catId, novaLista);
+  if (btn) btn.disabled = false;
+  if (error) { console.error('[scripts] falha ao salvar mensagem:', error); toastErroConexao('salvar'); return; }
+
+  if (msgId) {
+    toast('Mensagem atualizada');
+  } else {
+    abertos.add(catId); saveOpen();
+    toast('Mensagem adicionada');
+  }
+  closeAllModals(); render();
+}
+
+async function deleteMensagem(catId, msgId) {
+  if (!confirm('Excluir esta mensagem?')) return;
+  const c = categorias.find(c => c.id === catId);
+  if (!c) return;
+  const novaLista = (c.mensagens || []).filter(m => m.id !== msgId);
+  const { error } = await persistMensagens(catId, novaLista);
+  if (error) { console.error('[scripts] falha ao excluir mensagem:', error); toastErroConexao('excluir'); return; }
+  render();
+  toast('Mensagem excluída');
+}
+
+// ═══════════════════════════════════════════════════════════
+// PERSONALIZAR ANTES DE COPIAR · variáveis genéricas {{assim}}
+// (recurso herdado do dashboard-scripts do Painel de Gestão:
+//  além de {{nome}}, aceita {{data}}, {{hora}}, {{valor}}, etc.)
+// ═══════════════════════════════════════════════════════════
+function extractVars(texto) {
+  const set = new Set();
+  const re = /\{\{\s*([a-z0-9_]+)\s*\}\}/gi;
+  let m;
+  while ((m = re.exec(texto || '')) !== null) set.add(m[1]);
+  return [...set];
+}
+
+function applyVars(texto, mapa) {
+  return (texto || '').replace(/\{\{\s*([a-z0-9_]+)\s*\}\}/gi,
+    (full, key) => (mapa[key] && mapa[key].trim()) ? mapa[key] : full);
+}
+
+function renderFillPreview() {
+  const prev = document.getElementById('fillPreview');
+  if (prev && pendingCopyVars) prev.textContent = applyVars(pendingCopyText, pendingCopyVars);
+}
+
+function renderFillForm() {
+  const wrap = document.getElementById('fillVars');
+  wrap.replaceChildren();
+  Object.keys(pendingCopyVars).forEach((k, idx) => {
+    const inp = el('input', { type: 'text', id: 'fillVar-' + k, placeholder: 'Valor de ' + k });
+    inp.value = pendingCopyVars[k] || '';
+    inp.addEventListener('input', e => { pendingCopyVars[k] = e.target.value; renderFillPreview(); });
+    const field = el('div', { class: 'field' }, [
+      el('label', { for: 'fillVar-' + k, text: k }),
+      inp
+    ]);
+    wrap.appendChild(field);
+    if (idx === 0) setTimeout(() => inp.focus(), 50);
+  });
+  renderFillPreview();
+}
+
+async function handleCopy(text) {
+  const vars = extractVars(text);
+  if (vars.length) {
+    pendingCopyText = text;
+    pendingCopyVars = {};
+    vars.forEach(v => { pendingCopyVars[v] = ''; });
+    renderFillForm();
+    document.getElementById('modalFill').classList.add('active');
+    return;
+  }
+  const ok = await copyToClipboard(text);
+  toast(ok ? 'Copiado!' : 'Não foi possível copiar');
+}
+
+async function submitFill(e) {
+  e.preventDefault();
+  if (!pendingCopyVars) return;
+  const final = applyVars(pendingCopyText, pendingCopyVars);
+  closeAllModals();
+  const ok = await copyToClipboard(final);
+  toast(ok ? 'Copiado!' : 'Não foi possível copiar');
+}
+
+function closeAllModals() {
+  document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active'));
+  editingCategoryId = null;
+  editingMessageContext = null;
+  editingProfId = null;
+  editingVideoId = null;
+  editingJornadaId = null;
+}
+
+function closeSettingsPopup() {
+  document.getElementById('settingsPopup').classList.remove('active');
+  document.getElementById('btnSettings').setAttribute('aria-expanded', 'false');
+}
+
+function toggleSettingsPopup() {
+  const pop = document.getElementById('settingsPopup');
+  const open = pop.classList.toggle('active');
+  document.getElementById('btnSettings').setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+const TAB_UI = {
+  jornada: { label: 'Buscar jornadas', ph: 'Buscar por jornada ou etapa...', btn: 'Nova Jornada' },
+  scripts: { label: 'Buscar scripts', ph: 'Buscar por categoria, objetivo ou texto...', btn: 'Nova Categoria' },
+  videos:  { label: 'Buscar vídeos', ph: 'Buscar por assunto, mensagem ou link...', btn: 'Novo Vídeo' }
+};
+
+function aplicarTabUI() {
+  const tab = tabAtiva;
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.getElementById('tabJornada').classList.toggle('active', tab === 'jornada');
+  document.getElementById('tabScripts').classList.toggle('active', tab === 'scripts');
+  document.getElementById('tabVideos').classList.toggle('active', tab === 'videos');
+  // A jornada vale pra clínica toda: esconde os filtros de profissional/tipo
+  document.querySelector('.header-bar').classList.toggle('is-hidden', tab === 'jornada');
+  document.getElementById('toolbarLabel').textContent = TAB_UI[tab].label;
+  document.getElementById('searchInput').placeholder = TAB_UI[tab].ph;
+  document.getElementById('btnPrimaryText').textContent = TAB_UI[tab].btn;
+}
+
+function switchTab(tab) {
+  if (tabAtiva === tab) return;
+  tabAtiva = tab;
+  aplicarTabUI();
+  termoBusca = '';
+  document.getElementById('searchInput').value = '';
+  render();
+}
+
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeAllModals));
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) closeAllModals(); });
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeAllModals();
+    fecharProfDropdown();
+    closeSettingsPopup();
+  }
+});
+
+document.getElementById('searchInput').addEventListener('input', e => {
+  termoBusca = e.target.value;
+  render();
+});
+
+// Profissional dropdown (custom)
+document.getElementById('profDropdownBtn').addEventListener('click', e => {
+  e.stopPropagation();
+  toggleProfDropdown();
+});
+document.addEventListener('click', e => {
+  const dd = document.getElementById('profDropdown');
+  if (dd?.classList.contains('open') && !dd.contains(e.target)) {
+    fecharProfDropdown();
+  }
+});
+
+// Tipo de atendimento dropdown (custom)
+document.getElementById('tipoDropdownBtn').addEventListener('click', e => {
+  e.stopPropagation();
+  toggleTipoDropdown();
+});
+document.addEventListener('click', e => {
+  const dd = document.getElementById('tipoDropdown');
+  if (dd?.classList.contains('open') && !dd.contains(e.target)) {
+    fecharTipoDropdown();
+  }
+});
+
+// Tabs
+document.querySelectorAll('.tab-btn').forEach(b => {
+  b.addEventListener('click', () => switchTab(b.dataset.tab));
+});
+aplicarTabUI();
+
+// Botão primário (muda função conforme tab ativa)
+document.getElementById('btnPrimary').addEventListener('click', () => {
+  if (tabAtiva === 'jornada') openJornadaModal();
+  else if (tabAtiva === 'scripts') openCategoryModal();
+  else openVideoModal();
+});
+
+// Settings popup
+document.getElementById('btnSettings').addEventListener('click', e => {
+  e.stopPropagation();
+  toggleSettingsPopup();
+});
+document.addEventListener('click', e => {
+  const pop = document.getElementById('settingsPopup');
+  if (pop.classList.contains('active') &&
+      !pop.contains(e.target) &&
+      e.target.id !== 'btnSettings') {
+    closeSettingsPopup();
+  }
+});
+document.getElementById('menuNewCategory').addEventListener('click', () => {
+  closeSettingsPopup(); openCategoryModal();
+});
+document.getElementById('menuNewVideo').addEventListener('click', () => {
+  closeSettingsPopup(); openVideoModal();
+});
+document.getElementById('menuNewProfissional').addEventListener('click', () => {
+  closeSettingsPopup(); openProfModal();
+});
+document.getElementById('menuListProfissionais').addEventListener('click', () => {
+  closeSettingsPopup();
+  document.getElementById('modalProfList').classList.add('active');
+  renderProfList();
+});
+
+document.getElementById('menuTiposAtendimento').addEventListener('click', () => {
+  closeSettingsPopup(); openTiposModal();
+});
+
+// ═══════════════════════════════════════════════════════════
+// TIPOS DE ATENDIMENTO (Configurações): lista única pra todos os profissionais
+// ═══════════════════════════════════════════════════════════
+function openTiposModal() {
+  document.getElementById('tipoNovoNome').value = '';
+  renderTiposList();
+  document.getElementById('modalTipos').classList.add('active');
+  setTimeout(() => document.getElementById('tipoNovoNome').focus(), 50);
+}
+
+function depoisDeMudarTipos() {
+  renderTipoSelect();
+  render();
+  renderTiposList();
+}
+
+function renderTiposList() {
+  const body = document.getElementById('tiposListBody');
+  body.replaceChildren();
+  if (!tiposAtendimento.length) {
+    body.appendChild(el('p', { class: 'subtitle', text: 'Nenhum tipo cadastrado ainda. Adicione o primeiro abaixo.' }));
+    return;
+  }
+  tiposAtendimento.forEach(t => {
+    const usos = categorias.filter(c => c.tipo_id === t.id).length + videos.filter(v => v.tipo_id === t.id).length;
+    const row = el('div', {
+      style: 'display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--input-bg);border:1px solid var(--input-border);border-radius:10px;'
+    });
+    const info = el('div', { style: 'flex:1;display:flex;flex-direction:column;gap:2px;min-width:0;' });
+    info.appendChild(el('span', { text: t.nome, style: 'color:var(--white);font-weight:500;' }));
+    if (usos) info.appendChild(el('span', {
+      text: `${usos} ${usos === 1 ? 'categoria ou vídeo' : 'categorias e vídeos'}`,
+      style: 'color:var(--muted);font-size:12px;'
+    }));
+    row.appendChild(info);
+    row.appendChild(el('button', {
+      type: 'button', class: 'btn-mini', on: { click: () => renomearTipo(t.id) }
+    }, [svg(ICON.edit), document.createTextNode('Renomear')]));
+    row.appendChild(el('button', {
+      type: 'button', class: 'btn-mini danger', on: { click: () => excluirTipo(t.id) }
+    }, [svg(ICON.trash), document.createTextNode('Excluir')]));
+    body.appendChild(row);
+  });
+}
+
+async function adicionarTipo(e) {
+  e.preventDefault();
+  const inp = document.getElementById('tipoNovoNome');
+  const nome = inp.value.trim();
+  if (!nome) return;
+  if (tiposAtendimento.some(t => t.nome.toLowerCase() === nome.toLowerCase())) {
+    toast('Esse tipo já existe'); return;
+  }
+  const ordem = tiposAtendimento.reduce((m, t) => Math.max(m, t.ordem), 0) + 1;
+  const { data, error } = await sb.from(T_TIPO).insert({ nome, ordem }).select('id,nome,ordem').single();
+  if (error) { console.error('[scripts] falha ao criar tipo:', error); toastErroConexao('salvar'); return; }
+  tiposAtendimento.push({ id: data.id, nome: data.nome, ordem: data.ordem });
+  inp.value = '';
+  inp.focus();
+  depoisDeMudarTipos();
+  toast('Tipo adicionado');
+}
+
+async function renomearTipo(id) {
+  const t = tiposAtendimento.find(x => x.id === id);
+  if (!t) return;
+  const nome = (prompt('Novo nome do tipo de atendimento:', t.nome) || '').trim();
+  if (!nome || nome === t.nome) return;
+  const { error } = await sb.from(T_TIPO).update({ nome }).eq('id', id);
+  if (error) { console.error('[scripts] falha ao renomear tipo:', error); toastErroConexao('salvar'); return; }
+  t.nome = nome;
+  depoisDeMudarTipos();
+  toast('Tipo renomeado');
+}
+
+async function excluirTipo(id) {
+  const t = tiposAtendimento.find(x => x.id === id);
+  if (!t) return;
+  const cats = categorias.filter(c => c.tipo_id === id);
+  const vids = videos.filter(v => v.tipo_id === id);
+  const aviso = (cats.length || vids.length)
+    ? `\n\n${cats.length + vids.length} categoria(s)/vídeo(s) usam esse tipo. Eles NÃO serão apagados, só ficam "sem tipo".`
+    : '';
+  if (!confirm(`Excluir o tipo "${t.nome}"?${aviso}`)) return;
+  // Primeiro solta categorias/vídeos do tipo; só depois apaga o tipo
+  const results = await Promise.all([
+    ...cats.map(c => sb.from(T_CAT).update({ tipo_id: '' }).eq('id', c.id)),
+    ...vids.map(v => sb.from(T_VID).update({ tipo_id: '' }).eq('id', v.id))
+  ]);
+  if (results.some(r => r.error)) { toastErroConexao('excluir'); return; }
+  cats.forEach(c => { c.tipo_id = ''; });
+  vids.forEach(v => { v.tipo_id = ''; });
+  const { error } = await sb.from(T_TIPO).delete().eq('id', id);
+  if (error) { console.error('[scripts] falha ao excluir tipo:', error); toastErroConexao('excluir'); return; }
+  tiposAtendimento = tiposAtendimento.filter(x => x.id !== id);
+  if (tipoAtivo === id) tipoAtivo = '';
+  depoisDeMudarTipos();
+  toast('Tipo excluído');
+}
+
+// Forms
+document.getElementById('formJornada').addEventListener('submit', saveJornada);
+document.getElementById('formEtapa').addEventListener('submit', saveEtapa);
+document.getElementById('jorAddEtapa').addEventListener('click', () => {
+  lerJorEtapasDoDom();
+  jorEtapasAtual.push({ id: cryptoId(), titulo: '', descricao: '' });
+  renderJorEtapas();
+  const titulos = document.querySelectorAll('#jorEtapas .jor-etapa-titulo');
+  titulos[titulos.length - 1]?.focus();
+});
+document.getElementById('formTipoNovo').addEventListener('submit', adicionarTipo);
+document.getElementById('formCategory').addEventListener('submit', saveCategory);
+document.getElementById('catProfissional').addEventListener('change', e => {
+  renderCatTipoSelect(e.target.value, '');
+});
+document.getElementById('vidProfissional').addEventListener('change', e => {
+  renderVidTipoSelect(e.target.value, '');
+});
+document.getElementById('formMessage').addEventListener('submit', saveMessage);
+document.getElementById('formFill').addEventListener('submit', submitFill);
+document.getElementById('formProf').addEventListener('submit', saveProf);
+document.getElementById('formVideo').addEventListener('submit', saveVideo);
+
+// "Cadastrar" dentro do modal de listagem
+document.getElementById('btnNewProfFromList').addEventListener('click', () => {
+  closeAllModals();
+  openProfModal();
+});
+
+// Multi-chip input do vídeo
+document.getElementById('vidCatInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ',') {
+    e.preventDefault();
+    addCatChipFromInput();
+  } else if (e.key === 'Backspace') {
+    const v = e.target.value;
+    if (!v && videoCatsAtual.length) {
+      videoCatsAtual.pop();
+      renderVideoChips();
+      renderVideoCatSuggestions();
+    }
+  }
+});
+document.getElementById('vidCatInput').addEventListener('input', e => {
+  if (e.target.value.includes(',')) {
+    const partes = e.target.value.split(',');
+    const resto = partes.pop();
+    partes.forEach(p => { e.target.value = p; addCatChipFromInput(); });
+    e.target.value = resto.trimStart();
+  }
+});
+document.getElementById('vidCatAdd').addEventListener('click', () => {
+  addCatChipFromInput();
+  document.getElementById('vidCatInput').focus();
+});
+document.getElementById('vidCatChips').addEventListener('click', e => {
+  if (e.target.classList.contains('chip-input-wrap') ||
+      e.target === document.getElementById('vidCatChips')) {
+    document.getElementById('vidCatInput').focus();
+  }
+});
+
+// Boot: render vazio, depois carrega do servidor
+loadOpen();
+renderProfSelect();
+renderTipoSelect();
+render();
+aposLogin();
+
+</script>
+</body>
+</html>

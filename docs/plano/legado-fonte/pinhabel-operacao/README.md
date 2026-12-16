@@ -1,6 +1,7 @@
 # Código de produção do Painel de Operação (Clínica Pinhabel): referência da cópia
 
 Copiado em 04/12/2026 de `operacaopinhabel.medsalesbr.com` (deploy de produção `dpl_G1Y34JjDJPjvPGRez63P7E4H2Eae`, de 02/12/2026): as 22 páginas, `shared/` e o `manifest.webmanifest`. Só GET em arquivos estáticos públicos, sem login e sem dados.
+Atualizado em 15/12/2026 para o deploy `dpl_8ku8GGUC4nh6ppsLZEGcTajFiqZ2`, de 14/12/2026: só o `index.html` mudou (saíram os cards POPs e Rotinas e Scripts, entrou Solicitação Cirúrgica), conferido trecho a trecho por hash.
 Fica aqui sem alteração de comportamento, para comparar com a cópia servida pelo SaaS (ADR 0015).
 
 Removidos de propósito (`<removido>`):

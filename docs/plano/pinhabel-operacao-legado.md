@@ -37,7 +37,7 @@ Permissão = `operacao_pinhabel.<tela>.view`; engrenagem = `operacao_pinhabel.co
 | `pagamentos` | pagamentos | `form-controle-pagamentos` (+ `form-resumo-financeiro`) | listarControlePagamentos(+Consultas), listarVendasProduto, listarVendasProtocolo, listarAplicacoesMounjaro, listarPedidosCirurgia, financeiroDaReferencia, buscarAgendamentoLigado, atualizar/cancelar Cirurgia, Consulta, VendaProduto, VendaProtocolo, AplicacaoMounjaro, listarOperadores; resumo: listarEntradas, listarSaidas | PB09 |
 | `guia` | guia | `form-guia` | (nenhuma; imagens em `img-guia/`) | PB10 |
 | (engrenagem) | configuracoes | modal do `index` + `form-auditoria` | listarCatalogo, catalogoAdicionarItem/Renomear/Remover/EditarProduto, cadastrar/removerCategoriaDespesa e Subcategoria, listarCatalogoDespesa, seedCatalogoDespesa, listar/salvar/removerEmailAgenda; auditoria: listarAcoes | PB02 (auditoria: PB10) |
-| links | comercial, poperotinas, scripts | cards do hub | (abrem outros sistemas da Pinhabel, que ficam na Vercel) | PB02 (endereço configurável) |
+| links | comercial | cards do hub | (abrem outros sistemas da Pinhabel, que ficam na Vercel) | PB02 (endereço configurável) |
 
 São 95 ações diferentes no total.
 
@@ -60,7 +60,7 @@ Comuns a quase todas as telas, via `shared/operacao.js`:
 
 ### Como ficou no PB01
 
-- POPs e Rotinas e Scripts continuam como links fixos para os sistemas da Pinhabel na Vercel, como em produção.
+- POPs e Rotinas e Scripts eram links fixos para os sistemas da Pinhabel na Vercel; saíram do hub no PB15, como em produção.
 - O card Gestão fica escondido até o PB02 (`urlGestao`).
 - O card Painel cirúrgico também fica escondido em produção (`display:none`, nada o liga), então a cópia fica igual.
 - No hub, a pré-carga de catálogos (`listarCatalogo`) recebe 422 e falha em silêncio até o PB02. Não aparece nada para a pessoa.
@@ -147,6 +147,12 @@ Comuns a quase todas as telas, via `shared/operacao.js`:
 - Diferença de produção (melhoria aceita pela PO): o envio que falha fica em `pin_google_fila` e é reenviado a cada 5 minutos; produção só avisava.
 - `sincronizarAgendasCalendar` (sincronização em lote) não foi copiada: nenhuma tela de produção a chama.
 - Comportamentos de produção mantidos: falha do Google não impede a cirurgia; sem evento, editar cria um com os e-mails ativos; editar pela agenda da consultora sem fechamento não mexe no evento.
+
+### Como ficou no PB16
+
+- `agenda-medicos` é a página de `agendacirurgica.clinicapinhabel.com.br`, com o `medico.js` dela. Saem o endereço e a chave da API e o código na URL; entra o botão Painel.
+- `listarAgendaMedicos` segue a visão `vw_agenda_medicos`: tudo menos status "Cancelada", sem valores. Não devolve `medico` nem `status`, que a tela não usa, nem cirurgia sem data.
+- Comportamento de produção mantido: mostra as cirurgias de todos os médicos da clínica, não só as de quem entrou.
 
 ## Tabelas do legado usadas pela Operação (Supabase `xgyv`)
 
