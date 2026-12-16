@@ -32,10 +32,10 @@ beforeEach(function () {
     });
 });
 
-it('a casca e as quatro telas saem limpas e só as telas abrem embutidas', function () {
+it('a casca e as cinco telas saem limpas e só as telas abrem embutidas', function () {
     $casca = $this->get($this->url($this->a, '/painel-controle'))->assertOk()->assertHeader('X-Frame-Options', 'DENY');
     expect((string) $casca->getContent())->toContain('Alfa')->not->toContain('%%')->not->toContain('Pinhabel');
-    foreach (['visao-geral', 'agendamentos', 'calendario', 'financeiro'] as $tela) {
+    foreach (['visao-geral', 'crm', 'agendamentos', 'calendario', 'financeiro'] as $tela) {
         $r = $this->get($this->url($this->a, "/painel-controle/tela/{$tela}"))->assertOk()->assertHeader('X-Frame-Options', 'SAMEORIGIN');
         expect((string) $r->getContent())->not->toContain('%%')->not->toContain('Rodrigo')->not->toContain('LOGIN_PASSWORD')->not->toContain('https://');
     }

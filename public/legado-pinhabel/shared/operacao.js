@@ -173,10 +173,11 @@
   var STORAGE_KEY_EXP     = 'pinhabel_op_exp';
 
   // Chaves dos cards (mantido em sincronia com CHAVES_PERMISSOES no index).
+  // SaaS: igual a Telas::chavesPrincipais(). Uma chave a mais aqui e ninguém é gestão (os botões .admin-only somem).
   var CHAVES_PRINCIPAIS_PERMISSOES = [
     'agendamento', 'cirurgica', 'agenda-cirurgica', 'venda-produto', 'venda-protocolo',
     'injetaveis', 'entradas', 'saidas', 'pagamentos', 'guia', 'comercial',
-    'poperotinas', 'scripts', 'painel-cirurgico', 'configuracoes',
+    'painel-cirurgico', 'configuracoes',
   ];
   // Sub-permissões (reloginho) que ficam embaixo de um card.
   var CHAVES_SUB_PERMISSOES = ['estoque-injetaveis', 'historico-entradas', 'historico-saidas'];

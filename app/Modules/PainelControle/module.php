@@ -1,7 +1,7 @@
 <?php
 
 // Painel de Controle (ADR 0021): cópia do Painel Central da Pinhabel. Só lê: junta as consultas, as cirurgias e o
-// financeiro que a Operação · linha Pinhabel já guarda. Tem o dinheiro da clínica inteira, por isso uma permissão só.
+// financeiro que a Operação · linha Pinhabel já guarda, e os leads do Kommo (ADR 0022). Tem o dinheiro da clínica inteira, por isso uma permissão só.
 return [
     'slug' => 'painelcontrole',
     'name' => 'Painel de Controle',

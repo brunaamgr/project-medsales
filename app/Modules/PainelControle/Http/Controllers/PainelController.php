@@ -8,17 +8,19 @@ use App\Modules\Operacao\Pinhabel\Models\Entrada;
 use App\Modules\Operacao\Pinhabel\Models\FechamentoCirurgia;
 use App\Modules\Operacao\Pinhabel\Models\Saida;
 use App\Modules\Operacao\Pinhabel\Models\VendaProduto;
+use App\Modules\PainelControle\Models\Lead;
+use App\Modules\PainelControle\Models\LeituraCrm;
 use App\Shared\Legado\PaginaCopiada;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 
 /**
  * Painel de Controle (ADR 0021). As contas são das telas, como em produção; aqui saem só os campos que elas usam,
- * lidos da Operação · linha Pinhabel. O nome do paciente sai apenas nas duas listas que o mostram.
+ * lidos da Operação · linha Pinhabel e, no CRM, dos leads do Kommo (ADR 0022). O nome do paciente sai apenas nas duas listas que o mostram.
  */
 final readonly class PainelController
 {
-    public const TELAS = ['visao-geral', 'agendamentos', 'calendario', 'financeiro'];
+    public const TELAS = ['visao-geral', 'crm', 'agendamentos', 'calendario', 'financeiro'];
 
     public function __construct(private PaginaCopiada $pagina, private PainelCentral $painel) {}
 
@@ -72,6 +74,26 @@ final readonly class PainelController
     public function agendamentos(): JsonResponse
     {
         return $this->responder(['agendamentos' => self::campos($this->listaDeConsultas(), ['data_agendamento', 'data', 'valor_pago'])]);
+    }
+
+    /** Leads do Kommo (ADR 0022), no formato do /api/crm do legado e só com o que as telas usam. */
+    public function crm(): JsonResponse
+    {
+        $leitura = LeituraCrm::query()->first();
+
+        return $this->responder([
+            'conectado' => $leitura?->lido_em !== null,
+            'falhou' => $leitura?->erro !== null,
+            'atualizado_em' => $leitura?->lido_em?->toIso8601ZuluString(),
+            'funis_etapas' => (object) ($leitura->funis_etapas ?? []),
+            'leads' => Lead::query()->orderByDesc('data_modificada')->orderBy('id')->get()->map(fn (Lead $l): array => [
+                'funil' => $l->funil,
+                'etapa' => $l->etapa,
+                'data_criada' => $l->data_criada?->toIso8601ZuluString(),
+                'data_modificada' => $l->data_modificada?->toIso8601ZuluString(),
+                'data_agendamento' => $l->data_agendamento?->toIso8601ZuluString(),
+            ])->all(),
+        ]);
     }
 
     public function calendario(): JsonResponse

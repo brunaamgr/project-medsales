@@ -200,3 +200,11 @@ it('ao atualizar, quem já tem o painel da Pinhabel recebe a funcionalidade nova
     $tem = fn ($tenant): bool => $this->context()->run($tenant, fn () => in_array($slug, app(SyncEntitlements::class)->snapshot()['features'], true));
     expect($tem($this->a))->toBeTrue()->and($tem($c))->toBeFalse();
 });
+
+it('a regra de gestão do navegador exige os mesmos cards que o servidor', function () {
+    // Sem isso os botões .admin-only somem para todos: Auditar inconsistências, Resumo Financeiro, Despesas fixas e Auditoria.
+    $js = (string) file_get_contents(public_path('legado-pinhabel/shared/operacao.js'));
+    expect(preg_match('/CHAVES_PRINCIPAIS_PERMISSOES = \[(.*?)\];/s', $js, $lista))->toBe(1);
+    preg_match_all("/'([a-z-]+)'/", $lista[1], $chaves);
+    expect($chaves[1])->toEqualCanonicalizing(Telas::chavesPrincipais());
+});

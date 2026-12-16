@@ -184,7 +184,7 @@ select option, select optgroup { background-color: #ffffff !important; color: #1
     </section>
 
     <div class="kpi-grid">
-      <div class="kpi accent"><div class="kpi-label">Leads de entrada</div><div class="kpi-value" id="kpiLeads">—</div><div class="kpi-sub" id="kpiLeadsSub">CRM ainda não conectado</div></div>
+      <div class="kpi accent"><div class="kpi-label">Leads de entrada</div><div class="kpi-value" id="kpiLeads">—</div><div class="kpi-sub" id="kpiLeadsSub">CRM · contatos no período</div></div>
       <div class="kpi"><div class="kpi-label">Consultas marcadas</div><div class="kpi-value" id="kpiConsultas">—</div><div class="kpi-sub" id="kpiConsultasSub">Agendadas no período</div></div>
       <div class="kpi info"><div class="kpi-label">Cirurgias realizadas</div><div class="kpi-value" id="kpiRealizadas">—</div><div class="kpi-sub">Calendário cirúrgico (operacional)</div></div>
       <div class="kpi"><div class="kpi-label">Faturamento</div><div class="kpi-value" id="kpiFaturamento">—</div><div class="kpi-sub" id="kpiFaturamentoSub">Entradas (operacional)</div></div>
@@ -195,7 +195,7 @@ select option, select optgroup { background-color: #ffffff !important; color: #1
     <div class="vg-charts-grid" id="vgChartsGrid">
       <div class="vg-chart-card">
         <h3>Leads de entrada</h3>
-        <div class="vg-chart-wrap" style="display:flex;align-items:center;justify-content:center;color:#64748b;font-size:13px">O CRM ainda não está conectado ao sistema.</div>
+        <div class="vg-chart-wrap" id="wrapLeads"><canvas id="chartLeads"></canvas></div>
       </div>
       <div class="vg-chart-card">
         <h3>Consultas marcadas</h3>
@@ -221,6 +221,13 @@ async function ler(caminho) {
   const r = await fetch(window.MS_CONTEXTO.dadosUrl + caminho, { headers: { 'Accept': 'application/json' }, cache: 'no-store' });
   if (!r.ok) throw new Error(r.status === 401 || r.status === 419 ? 'sua sessão terminou, entre de novo' : 'não foi possível ler os dados (' + r.status + ')');
   return r.json();
+}
+// Sem leitura do Kommo, "zero leads" seria mentira: a tela diz que falta conectar.
+function semCrm() {
+  document.getElementById('kpiLeadsSub').textContent = 'CRM ainda não conectado';
+  const caixa = document.getElementById('wrapLeads');
+  caixa.style.cssText = 'display:flex;align-items:center;justify-content:center;color:#64748b;font-size:13px';
+  caixa.textContent = 'O CRM ainda não está conectado ao sistema.';
 }
 function avisarErro(e) {
   console.error(e);
@@ -433,7 +440,7 @@ function renderKPIs() {
     }
     return true;
   });
-  document.getElementById('kpiLeads').textContent = '—';
+  document.getElementById('kpiLeads').textContent = DATA_CRM.conectado ? fmtBR(leads.length) : '—';
 
   const cirsAll = DATA_FECH.cirurgias || [];
   const matchCanal = c => !canal || getCanalDoPaciente(c.paciente_k) === canal;
@@ -827,12 +834,13 @@ function setupFilters() {
 
 async function loadData() {
   try {
-    const [fech, agd] = await Promise.all([ler('fechamentos'), ler('agendamentos')]);
-    DATA_FECH = fech; DATA_AGD = agd;
+    const [fech, crm, agd] = await Promise.all([ler('fechamentos'), ler('crm'), ler('agendamentos')]);
+    DATA_FECH = fech; DATA_CRM = crm; DATA_AGD = agd;
+    if (!DATA_CRM.conectado) semCrm();
     buildCanalMap();
     document.getElementById('lastDate').textContent = DATA_FECH.gerado_em || '—';
     document.getElementById('periodInfo').textContent =
-      `${(DATA_AGD.agendamentos || []).length} agend · ${(DATA_FECH.cirurgias || []).length} cirurgias`;
+      `${DATA_CRM.conectado ? DATA_CRM.leads.length + ' leads · ' : ''}${(DATA_AGD.agendamentos || []).length} agend · ${(DATA_FECH.cirurgias || []).length} cirurgias`;
     setupFilters();
     renderKPIs();
   } catch (e) {

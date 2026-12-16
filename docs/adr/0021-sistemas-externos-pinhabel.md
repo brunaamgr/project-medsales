@@ -11,7 +11,7 @@
 | `processos` | POPs e Rotinas | `processos.painel.view`, `.manage` | tabelas próprias |
 | `scripts` | Scripts | `scripts.painel.view`, `.manage` | tabelas próprias |
 | `bonificacoes` | Simulador de bonificação | `bonificacoes.painel.manage` | estado cifrado e cópias de segurança |
-| `painelcontrole` | Painel Central | `painelcontrole.painel.view` | nenhuma tabela: lê a Operação |
+| `painelcontrole` | Painel Central | `painelcontrole.painel.view` | nenhuma tabela: lê a Operação (os leads do CRM entraram depois, ADR 0022) |
 | `precificacao` | Precificação | `precificacao.painel.manage`, `precificacao.revisao.manage` | `precificacao_registros`, cifrada |
 
 - **Tela igual, servidor novo.** A página de produção é copiada e adaptada. Saem login, chaves, endereços de API e nomes de pessoas; entram a marca e a cor do cliente. Quem serve é `App\Shared\Legado\PaginaCopiada`, com fontes locais e CSP por nonce.
@@ -20,7 +20,7 @@
 - **Gráficos sem pacote novo.** O Painel Central usava o Chart.js de um endereço externo, que a nossa CSP bloqueia. `public/legado-painel/graficos.js` desenha só os gráficos de barras que as telas usam.
 
 **Diferenças em relação à produção.**
-- Painel de Controle: sem CRM, Tráfego e Instagram, que dependem de integrações ainda não feitas. Onde a Visão Geral mostra leads, aparece "CRM ainda não conectado". Atualiza a cada 15 minutos, e não a cada 45 segundos, para não pesar na hospedagem.
+- Painel de Controle: sem Tráfego e Instagram, que dependem de integrações ainda não feitas. O CRM entrou pelo ADR 0022; sem conexão com o Kommo, aparece "CRM ainda não conectado". Atualiza a cada 15 minutos, e não a cada 45 segundos, para não pesar na hospedagem.
 - Precificação: nada da clínica fica no navegador. Se a leitura falhar, a tela para e avisa, em vez de abrir vazia. A atualização em segundo plano não fecha mais o formulário aberto. Saíram as listas iniciais de outra clínica e o envio de protocolos e programas à Operação, que nenhuma tela lia (a tabela de programas nem existia em produção).
 - O selo "revisado" da Precificação vem de uma permissão, e não de um e-mail fixo no código.
 

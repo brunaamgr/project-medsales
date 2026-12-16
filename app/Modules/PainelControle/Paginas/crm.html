@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+%%CABECALHO%%
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Análise CRM · %%MARCA%%</title>
+<link rel="stylesheet" href="%%PUBLICO:legado-painel/periodo-filter.css%%">
+<script src="%%PUBLICO:legado-painel/graficos.js%%"></script>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --gold:#2563eb;--gold-light:#60a5fa;--gold-dark:#1e3a8a;
+    --dark:#ffffff;--darker:#f8fafc;--dark-2:#ffffff;--dark-3:#f1f5f9;--dark-4:#e2e8f0;
+    --white:#1e3a8a;--text:#475569;--muted:#94a3b8;
+    --card-bg:rgba(37,99,235,.05);--card-border:rgba(37,99,235,.18);
+    --success:#2ecc71;--danger:#e74c3c;--warning:#f39c12;--info:#3498db;
+  }
+  html,body{background:var(--darker);color:var(--white);font-family:'Poppins','Arial',sans-serif;font-size:14px;line-height:1.5;font-weight:400;color-scheme:light;overflow:hidden}
+  h1,h2,h3{font-family:'Poppins','Arial',sans-serif;font-weight:700;color:var(--white)}
+
+  .header{background:linear-gradient(180deg,var(--dark-2),var(--darker));border-bottom:1px solid var(--card-border);padding:24px 32px}
+  .header-row{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+  .header-meta{font-size:12px;color:#64748b;text-align:right;margin-left:auto}
+  .header-meta strong{color:var(--text);font-weight:500}
+
+  .container{max-width:1480px;margin:0 auto;padding:24px 32px 48px}
+  .aviso{margin:0 0 20px;padding:14px 18px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:13px}
+  .aviso.erro{background:#fef2f2;border-color:#fecaca;color:#b91c1c}
+  [hidden]{display:none !important}
+
+  .filters{background:var(--dark-2);border:1px solid var(--card-border);border-radius:12px;padding:18px;margin-bottom:24px;display:flex;gap:14px;align-items:end;flex-wrap:wrap}
+  .filter-group{display:flex;flex-direction:column;gap:8px;min-width:200px}
+  .filter-group .rotulo{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--gold);font-weight:600}
+  .pf-btn{border-color:var(--card-border);font-size:13px;min-width:250px}
+  .pf-btn:hover,.pf-btn[aria-expanded="true"]{border-color:var(--gold)}
+  .pf-presets{padding:10px 6px;background:var(--dark-3);border-radius:10px 0 0 10px}
+  .pf-presets button{display:block;width:100%;text-align:left;padding:8px 12px;background:none;border:0;border-radius:4px;color:var(--text);font-family:inherit;font-size:12px;cursor:pointer}
+  .pf-presets button:hover{background:rgba(37,99,235,.1);color:var(--gold)}
+  .pf-aplicar{background:var(--gold)}
+  .pf-btn:focus-visible,.pf-presets button:focus-visible,.pf-aplicar:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+  .kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:24px}
+  @media(max-width:1200px){.kpi-grid{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:700px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+  .kpi{background:linear-gradient(135deg,var(--card-bg),rgba(255,255,255,.01));border:1px solid var(--card-border);border-radius:12px;padding:16px 18px;position:relative;overflow:hidden}
+  .kpi::before{content:"";position:absolute;top:0;left:0;width:3px;height:100%;background:var(--gold)}
+  .kpi-label{font-size:10px;color:#64748b;text-transform:uppercase;letter-spacing:.12em;font-weight:600;margin-bottom:8px}
+  .kpi-value{font-size:24px;font-weight:700;color:var(--white);line-height:1.15;letter-spacing:-.01em}
+  .kpi-sub{font-size:11px;color:var(--text);margin-top:6px}
+  .kpi.success::before{background:var(--success)}
+  .kpi.success .kpi-value{color:#7be0a3}
+  .kpi.info::before{background:var(--info)}
+  .kpi.info .kpi-value{color:#8ec5e8}
+  .kpi.warning::before{background:var(--warning)}
+  .kpi.warning .kpi-value{color:#f5b75d}
+  .kpi.danger::before{background:var(--danger)}
+  .kpi.danger .kpi-value{color:#ec7565}
+
+  .card{background:var(--dark-2);border:1px solid var(--card-border);border-radius:12px;padding:20px;margin-bottom:20px}
+  .card-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+  .card h3{font-size:16px;color:var(--white)}
+  .card .sub{font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:.12em}
+  .chart-wrap{position:relative;height:280px}
+
+  .funnel{display:flex;flex-direction:column;gap:6px;padding:6px 0}
+  .funnel-row{display:flex;align-items:center;gap:14px}
+  .funnel-bar-wrap{flex:1;position:relative;height:42px;background:rgba(37,99,235,.05);border-radius:6px;overflow:hidden;border:1px solid var(--card-border)}
+  .funnel-bar{height:100%;border-radius:6px;display:flex;align-items:center;padding-left:14px;color:#ffffff;font-weight:700;font-size:14px;transition:width .4s}
+  .funnel-label{width:220px;font-size:12px;color:var(--text);font-weight:500}
+  .funnel-meta{min-width:140px;text-align:right;font-size:11px;color:#64748b}
+  .funnel-meta strong{color:var(--gold-light);font-weight:600}
+  .vazio{color:#64748b;font-size:13px;padding:12px 0}
+  @media(max-width:700px){.funnel-label{width:110px;font-size:11px}.funnel-meta{min-width:70px}}
+
+  .rosca{display:flex;align-items:center;justify-content:center;gap:48px;flex-wrap:wrap;min-height:280px}
+  .rosca svg{width:260px;height:260px}
+  .rosca text{fill:#fff;font-weight:700;font-size:13px;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+  .rosca ul{list-style:none;display:grid;gap:8px;font-size:11px;font-weight:500;color:var(--text)}
+  .rosca li{display:flex;align-items:center;gap:8px}
+  .rosca li span{width:10px;height:10px;flex:none}
+
+  .filter-select{background-color:#fff;color:#1e293b;border:1px solid rgba(37,99,235,.20);padding:10px 36px 10px 14px;border-radius:8px;font-family:inherit;font-size:14px;cursor:pointer;appearance:none;background-image:url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%231e293b' d='M0 0l6 8 6-8z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:10px;min-width:200px}
+  .filter-select:focus{outline:none;border-color:#1e293b;box-shadow:0 0 0 3px rgba(30,41,59,.12)}
+  @media(max-width:640px){.periodo-crm .pf-pop{width:100%}.header{padding:14px 16px}.container{padding:12px}.header-meta{margin-left:0;text-align:left}.filter-group,.pf-btn{min-width:0;width:100%}}
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="header-row">
+    <div class="header-meta">
+      <div>Atualizado em <strong id="lastDate">—</strong></div>
+      <div id="periodInfo" style="margin-top:4px"></div>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <p class="aviso" id="aviso" role="status" hidden></p>
+  <div id="conteudo" hidden>
+    <section class="filters">
+      <div class="filter-group">
+        <span class="rotulo" id="rotuloPeriodo">Período (Data de criação)</span>
+        <div class="pf-wrap periodo-crm" id="periodo">
+          <button type="button" class="pf-btn" id="rangeBtn" aria-expanded="false" aria-labelledby="rotuloPeriodo rangeText"><span id="rangeText">Selecione o período</span><span class="pf-caret">▾</span></button>
+          <div class="pf-pop" id="rangePop">
+            <div class="pf-presets" id="atalhos"></div>
+            <div class="pf-dates">
+              <div class="pf-field"><label for="de">De</label><input type="date" id="de"></div>
+              <div class="pf-field"><label for="ate">Até</label><input type="date" id="ate"></div>
+              <button type="button" class="pf-aplicar" id="aplicar">APLICAR</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="kpi-grid">
+      <div class="kpi success"><div class="kpi-label">Leads no período</div><div class="kpi-value" id="kpiTotal">—</div><div class="kpi-sub" id="kpiTotalSub">—</div></div>
+      <div class="kpi info"><div class="kpi-label">Consultas agendadas</div><div class="kpi-value" id="kpiAgend">—</div><div class="kpi-sub" id="kpiAgendSub">—</div></div>
+      <div class="kpi"><div class="kpi-label">Consultas realizadas</div><div class="kpi-value" id="kpiReal">—</div><div class="kpi-sub" id="kpiRealSub">—</div></div>
+      <div class="kpi warning"><div class="kpi-label">Em negociação</div><div class="kpi-value" id="kpiNeg">—</div><div class="kpi-sub" id="kpiNegSub">—</div></div>
+      <div class="kpi danger"><div class="kpi-label">Não cirúrgicos</div><div class="kpi-value" id="kpiPerd">—</div><div class="kpi-sub" id="kpiPerdSub">—</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head" style="gap:16px">
+        <h3>Funil de conversão</h3>
+        <div style="display:flex;align-items:center;gap:10px;margin-left:auto">
+          <label for="filterFunil" style="font-size:12px;color:#64748b;text-transform:uppercase;letter-spacing:.08em">Funil</label>
+          <select id="filterFunil" class="filter-select"></select>
+        </div>
+        <span class="sub" id="funilCount" style="width:100%;margin-top:4px">0 leads</span>
+      </div>
+      <div class="funnel" id="conversionFunnel"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>Evolução de consultas por mês</h3><span class="sub">Volume de entrada por mês</span></div>
+      <div class="chart-wrap"><canvas id="chartMonth"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>Por funil</h3><span class="sub">Distribuição</span></div>
+      <div class="rosca" id="chartFunil"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const porId = id => document.getElementById(id);
+const fmtBR = n => new Intl.NumberFormat('pt-BR').format(Math.round(n||0));
+const fmtPct = n => (Number(n)||0).toFixed(1).replace('.',',') + '%';
+
+// Agrupamento das etapas do Kommo em macroestágios (regra da produção, pelo nome da etapa).
+function categorize(etapa) {
+  if (!etapa) return 'outros';
+  const e = String(etapa).toLowerCase();
+  if (e.includes('robô') || e.includes('contato inicial')) return 'contato';
+  if (e.includes('sem retorno')) return 'sem_retorno';
+  if (e.includes('mandei valor') || e.includes('mandei data') || e.includes('passei valor') ||
+      e.includes('negociação') || e.includes('aguardando pagamento') || e.includes('verificar')) return 'em_negociacao';
+  if (e.includes('plano de saúde')) return 'plano_saude';
+  if (e.includes('reagendamento') || e.includes('agendamento confirmado') || e === 'consulta agendada') return 'agendada';
+  if (e.includes('consulta finalizada')) return 'realizada';
+  if (e.includes('acompanhamento') || e.includes('30 dias')) return 'pos_consulta';
+  if (e.includes('exames pré') || e.includes('cirurg')) return 'cirurgia';
+  if (e.includes('não cirúrgico') || e.includes('nao cirurgico')) return 'nao_cirurgico';
+  if (e.includes('interno')) return 'interno';
+  return 'outros';
+}
+const STAGE_LABELS = {
+  contato: 'Contato inicial', sem_retorno: 'Sem retorno', em_negociacao: 'Em negociação', plano_saude: 'Plano de saúde',
+  agendada: 'Consulta agendada', realizada: 'Consulta realizada', pos_consulta: 'Acompanhamento / Pós',
+  cirurgia: 'Pré-cirúrgico / Cirurgia', nao_cirurgico: 'Paciente não cirúrgico', interno: 'Interno', outros: 'Outros',
+};
+const STAGE_COLORS = {
+  contato: '#3498db', sem_retorno: '#7f8c8d', em_negociacao: '#f39c12', plano_saude: '#9b59b6', agendada: '#2ecc71',
+  realizada: '#27ae60', pos_consulta: '#16a085', cirurgia: '#2563eb', nao_cirurgico: '#e74c3c', interno: '#95a5a6', outros: '#5d6d7e',
+};
+const FUNNEL_ORDER = ['contato','sem_retorno','em_negociacao','plano_saude','agendada','realizada','cirurgia','pos_consulta','nao_cirurgico','interno'];
+
+let DATA = { leads: [], funis_etapas: {} };
+let dateStart = null, dateEnd = null, minDateGlobal, maxDateGlobal;
+let graficoMes = null;
+
+function el(tag, attrs, ...filhos) {
+  const n = document.createElement(tag);
+  for (const k in attrs || {}) n.setAttribute(k, attrs[k]);
+  n.append(...filhos);
+  return n;
+}
+function doFunil(l) { const f = porId('filterFunil').value; return !f || l.funil === f; }
+function _noPeriodo(iso) {
+  if (!iso) return false;
+  const d = new Date(iso);
+  return d >= dateStart && d <= dateEnd;
+}
+
+// Cada indicador usa a data que faz sentido para ele, e não só a de criação.
+function renderKPIs() {
+  const base = DATA.leads.filter(doFunil);
+  const conta = f => base.filter(f).length;
+  const total = conta(l => _noPeriodo(l.data_criada));
+  const funil = l => (l.funil || '').toUpperCase();
+  const set = (id, v, sub) => {
+    porId(id).textContent = fmtBR(v);
+    porId(id + 'Sub').textContent = sub || (total ? fmtPct(v/total*100) + ' do total' : '—');
+  };
+  set('kpiTotal', total, 'Total no período');
+  set('kpiAgend', conta(l => _noPeriodo(l.data_agendamento)));
+  set('kpiReal', conta(l => ['realizada','pos_consulta','cirurgia'].includes(l._cat) && _noPeriodo(l.data_modificada)));
+  set('kpiNeg', conta(l => funil(l).startsWith('NEGOCIA') && _noPeriodo(l.data_modificada)));
+  set('kpiPerd', conta(l => funil(l) === 'CONSULTAS' && _noPeriodo(l.data_modificada)));
+}
+
+function renderConversionFunnel(rows) {
+  const etapas = DATA.funis_etapas[porId('filterFunil').value];
+  const reais = etapas && etapas.length > 0;
+  // Com um funil escolhido, as etapas dele na ordem do Kommo; com todos, os macroestágios.
+  const contagem = new Map((reais ? etapas : FUNNEL_ORDER).map(c => [c, 0]));
+  rows.forEach(l => { const c = reais ? (l.etapa || '') : l._cat; if (contagem.has(c)) contagem.set(c, contagem.get(c) + 1); });
+  const max = Math.max(...contagem.values(), 1);
+  const linhas = [...contagem].filter(([, n]) => n > 0).map(([c, n]) => el('div', { class: 'funnel-row' },
+    el('div', { class: 'funnel-label' }, reais ? c : STAGE_LABELS[c]),
+    el('div', { class: 'funnel-bar-wrap' }, el('div', { class: 'funnel-bar', style: `width:${n/max*100}%;background:${STAGE_COLORS[reais ? categorize(c) : c]}` }, fmtBR(n))),
+    el('div', { class: 'funnel-meta' }, el('strong', null, fmtPct(n/rows.length*100)), ' do total')));
+  porId('conversionFunnel').replaceChildren(...(linhas.length ? linhas : [el('p', { class: 'vazio' }, 'Nenhum lead neste período.')]));
+  porId('funilCount').textContent = fmtBR(rows.length) + ' leads';
+}
+
+// Vem da Operação, não dos leads: só consulta paga, no mês em que ela acontece. Não muda com os filtros.
+function renderMonthly(agendamentos) {
+  const map = {};
+  agendamentos.forEach(a => {
+    if (!(Number(a.valor_pago) > 0) || !a.data) return;
+    const k = a.data.substring(0, 7);
+    map[k] = (map[k] || 0) + 1;
+  });
+  const meses = Object.keys(map).sort();
+  if (!meses.length) { porId('chartMonth').parentNode.replaceChildren(el('p', { class: 'vazio' }, 'Nenhuma consulta paga registrada na Operação.')); return; }
+  const NOMES = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+  if (graficoMes) graficoMes.destroy();
+  graficoMes = new Chart(porId('chartMonth'), {
+    type: 'bar',
+    data: { labels: meses.map(k => NOMES[+k.slice(5) - 1] + '/' + k.slice(2, 4)), datasets: [{ label: 'Consultas', data: meses.map(k => map[k]), backgroundColor: '#2563eb', borderRadius: 6 }] },
+    options: {
+      plugins: { legend: { display: false }, datalabels: { color: '#1e3a8a', font: { weight: '700', size: 12 }, formatter: v => fmtBR(v) } },
+      scales: { x: { ticks: { color: '#475569' } }, y: { ticks: { color: '#64748b' }, grid: { color: 'rgba(37,99,235,.07)' } } },
+    },
+  });
+}
+
+function renderRosca(rows) {
+  const map = new Map();
+  rows.forEach(l => map.set(l.funil || 'N/D', (map.get(l.funil || 'N/D') || 0) + 1));
+  const fatias = [...map].sort((a, b) => b[1] - a[1]);
+  const caixa = porId('chartFunil');
+  if (!fatias.length) { caixa.replaceChildren(el('p', { class: 'vazio' }, 'Nenhum lead neste período.')); return; }
+  const CORES = ['#2563eb','#3498db','#2ecc71','#e74c3c','#9b59b6','#f39c12','#16a085','#7f8c8d','#e67e22','#34495e'];
+  const svg = (tag, attrs, texto) => {
+    const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (texto) n.textContent = texto;
+    return n;
+  };
+  const RAIO = 105, volta = 2 * Math.PI * RAIO;
+  const desenho = svg('svg', { viewBox: '0 0 260 260', role: 'img', 'aria-label': fatias.map(([f, n]) => `${f}: ${n}`).join(', ') });
+  const numeros = [];
+  let antes = 0;
+  fatias.forEach(([funil, n], i) => {
+    const parte = n / rows.length;
+    const arco = svg('circle', { cx: 130, cy: 130, r: RAIO, fill: 'none', stroke: CORES[i % CORES.length], 'stroke-width': 50, 'stroke-dasharray': `${parte * volta} ${volta}`, 'stroke-dashoffset': -antes * volta, transform: 'rotate(-90 130 130)' });
+    arco.append(svg('title', {}, `${funil}: ${fmtBR(n)} (${fmtPct(parte*100)})`));
+    desenho.append(arco);
+    if (parte >= 0.05) {
+      const a = (antes + parte / 2) * 2 * Math.PI - Math.PI / 2;
+      numeros.push(svg('text', { x: 130 + RAIO * Math.cos(a), y: 130 + RAIO * Math.sin(a) }, fmtBR(n)));
+    }
+    antes += parte;
+  });
+  desenho.append(...numeros);
+  caixa.replaceChildren(desenho, el('ul', null, ...fatias.map(([funil, n], i) => el('li', null, el('span', { style: 'background:' + CORES[i % CORES.length] }), `${funil}: ${fmtBR(n)} (${fmtPct(n/rows.length*100)})`))));
+}
+
+function renderAll() {
+  const rows = DATA.leads.filter(l => doFunil(l) && _noPeriodo(l.data_criada));
+  renderKPIs();
+  renderConversionFunnel(rows);
+  renderRosca(rows);
+}
+
+function preencherFunis() {
+  const sel = porId('filterFunil');
+  const funis = [...new Set(DATA.leads.map(l => l.funil))].filter(Boolean).sort();
+  sel.append(new Option('Todos os funis', ''), ...funis.map(f => new Option(f, f)));
+  sel.value = funis.find(f => f.toLowerCase() === 'comercial') || '';
+  sel.addEventListener('change', renderAll);
+}
+
+// Os atalhos contam a partir da última mudança que veio do Kommo, e não de hoje (regra da produção).
+const mes = (soma, dia) => new Date(maxDateGlobal.getFullYear(), maxDateGlobal.getMonth() + soma, dia);
+function ultimosDias(n) {
+  const ini = new Date(maxDateGlobal);
+  ini.setDate(ini.getDate() - n + 1);
+  return [ini < minDateGlobal ? minDateGlobal : ini, maxDateGlobal];
+}
+const PRESETS = [
+  ['Últimos 7 dias', () => ultimosDias(7)],
+  ['Últimos 14 dias', () => ultimosDias(14)],
+  ['Últimos 30 dias', () => ultimosDias(30)],
+  ['Últimos 90 dias', () => ultimosDias(90)],
+  ['Este mês', () => [mes(0, 1), maxDateGlobal]],
+  ['Mês passado', () => [mes(-1, 1), mes(0, 0)]],
+  ['Este ano', () => [new Date(maxDateGlobal.getFullYear(), 0, 1), maxDateGlobal]],
+  ['Máximo', () => [minDateGlobal, maxDateGlobal]],
+];
+const isoDia = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function abrirPeriodo(aberto) {
+  porId('rangePop').classList.toggle('open', aberto);
+  porId('rangeBtn').setAttribute('aria-expanded', aberto);
+}
+function setRange(ini, fim) {
+  // O último dia conta inteiro.
+  dateStart = ini;
+  dateEnd = new Date(fim);
+  dateEnd.setHours(23, 59, 59, 999);
+  porId('rangeText').textContent = ini.toLocaleDateString('pt-BR') + ' → ' + fim.toLocaleDateString('pt-BR');
+  porId('de').value = isoDia(ini);
+  porId('ate').value = isoDia(fim);
+  abrirPeriodo(false);
+  renderAll();
+}
+function prepararPeriodo() {
+  PRESETS.forEach(([rotulo, faixa]) => {
+    const b = el('button', { type: 'button' }, rotulo);
+    b.addEventListener('click', () => setRange(...faixa()));
+    porId('atalhos').append(b);
+  });
+  porId('rangeBtn').addEventListener('click', () => abrirPeriodo(!porId('rangePop').classList.contains('open')));
+  porId('aplicar').addEventListener('click', () => {
+    let a = porId('de').value, b = porId('ate').value;
+    if (!a || !b) return;
+    if (a > b) [a, b] = [b, a];
+    setRange(new Date(a + 'T00:00:00'), new Date(b + 'T00:00:00'));
+  });
+  document.addEventListener('click', e => { if (!porId('periodo').contains(e.target)) abrirPeriodo(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') abrirPeriodo(false); });
+}
+
+async function ler(caminho) {
+  const r = await fetch(window.MS_CONTEXTO.dadosUrl + caminho, { headers: { 'Accept': 'application/json' }, cache: 'no-store' });
+  if (!r.ok) throw new Error(r.status === 401 || r.status === 419 ? 'sua sessão terminou, entre de novo' : 'não foi possível ler os dados (' + r.status + ')');
+  return r.json();
+}
+function avisar(texto, erro) {
+  porId('aviso').textContent = texto;
+  porId('aviso').classList.toggle('erro', !!erro);
+  porId('aviso').hidden = false;
+}
+
+async function loadData() {
+  try {
+    const [crm, agenda] = await Promise.all([ler('crm'), ler('agendamentos')]);
+    DATA = crm;
+    if (!DATA.conectado || !DATA.leads.length) { avisar('O CRM ainda não está conectado ao sistema. Assim que o Kommo for ligado, os leads aparecem aqui.'); return; }
+    const lido = new Date(DATA.atualizado_em).toLocaleString('pt-BR');
+    if (DATA.falhou) avisar('A última leitura do Kommo falhou. Os números abaixo são de ' + lido + '.');
+    DATA.leads.forEach(l => { l._cat = categorize(l.etapa); });
+    const datas = DATA.leads.map(l => new Date(l.data_modificada || l.data_criada || NaN)).filter(d => !isNaN(d)).sort((a, b) => a - b);
+    if (!datas.length) throw new Error('os leads vieram sem data');
+    minDateGlobal = datas[0];
+    maxDateGlobal = datas[datas.length - 1];
+    porId('conteudo').hidden = false;
+    porId('lastDate').textContent = lido;
+    porId('periodInfo').append(el('strong', null, fmtBR(DATA.leads.length) + ' leads'), ' · ' + minDateGlobal.toLocaleDateString('pt-BR') + ' → ' + maxDateGlobal.toLocaleDateString('pt-BR'));
+    preencherFunis();
+    prepararPeriodo();
+    setRange(minDateGlobal, maxDateGlobal);
+    renderMonthly(agenda.agendamentos || []);
+  } catch (e) {
+    console.error(e);
+    avisar('Erro ao carregar: ' + e.message + '.', true);
+  }
+}
+loadData();
+</script>
+</body>
+</html>
