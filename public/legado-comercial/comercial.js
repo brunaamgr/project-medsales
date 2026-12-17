@@ -1,5 +1,5 @@
 'use strict';
-/* Painel Comercial (GE3): o que as três telas usam em comum. */
+/* Painel Comercial (GE3 e GE4): o que as telas usam em comum. */
 var CM = (function () {
   var MESES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
   var ctx = window.MS_CONTEXTO;
@@ -46,11 +46,34 @@ var CM = (function () {
   function grupo(opcoes, atual, nome) {
     return '<div class="grupo" data-grupo="' + nome + '">' + opcoes.map(function (o) { return '<button type="button" data-valor="' + esc(o[0]) + '" aria-pressed="' + (o[0] === atual) + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>';
   }
+  /* linhas: [[chave, rótulo, valor, itens, nota]]; a categoria com itens abre a lista do que entrou. */
+  function parcelas(linhas, aberta) {
+    return '<ul>' + linhas.map(function (l) {
+      var abre = aberta === l[0] && l[3].length > 0;
+      var meio = '<span>' + esc(l[1]) + (l[3].length ? '<span class="seta" aria-hidden="true">▾</span>' : '') + (l[4] ? '<br><span class="nota">' + esc(l[4]) + '</span>' : '') + '</span><span class="num">' + brl(l[2]) + '</span>';
+      return '<li class="parcela">' + (l[3].length ? '<button type="button" data-parcela="' + l[0] + '" aria-expanded="' + abre + '">' + meio + '</button>' : '<div class="fixa">' + meio + '</div>') +
+        (abre ? '<ul class="itens">' + l[3].map(function (i) { return '<li><span class="dia num">' + dia(i.data) + '</span><span class="txt">' + esc(i.descricao || '—') + '</span>' + (i.produto ? '<span class="txt nota">' + esc(i.produto) + '</span>' : '') + '<span class="ouro num">' + brl(i.valor) + '</span></li>'; }).join('') + '</ul>' : '') + '</li>';
+    }).join('') + '</ul>';
+  }
+  function card(titulo, sub, corpo) { return '<section class="card"><header><h2>' + titulo + '</h2>' + (sub ? '<p class="rotulo">' + sub + '</p>' : '') + '</header>' + corpo + '</section>'; }
+  /* Envia JSON e devolve a resposta; o erro traz a frase do servidor. */
+  function enviar(url, corpo) {
+    return fetch(url, { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': ctx.csrf }, body: JSON.stringify(corpo) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.ok) throw new Error(j.erro || 'Não foi possível salvar. Atualize a página e tente de novo.'); return j; }); })
+      .catch(function (e) { throw e instanceof TypeError ? new Error('Sem conexão. Nada foi salvo.') : e; });
+  }
+  var relogio = 0;
+  function recado(texto, ruim) {
+    var r = document.getElementById('recado');
+    r.className = 'recado' + (ruim ? ' ruim' : ''); r.textContent = texto;
+    clearTimeout(relogio);
+    relogio = setTimeout(function () { r.className = ''; r.textContent = ''; }, ruim ? 9000 : 4000);
+  }
   /* Dentro da aba Bonificações do Painel de Controle não há para onde voltar. */
   if (window.self !== window.top) document.querySelectorAll('[data-fora]').forEach(function (e) { e.remove(); });
   document.querySelectorAll('[data-link]').forEach(function (a) {
     var url = ctx[a.dataset.link];
     if (url) a.href = url; else a.remove();
   });
-  return { ctx: ctx, esc: esc, brl: brl, compacto: compacto, pct: pct, dia: dia, mesTexto: mesTexto, mesCurto: mesCurto, mesDoEndereco: mesDoEndereco, pedir: pedir, falhou: falhou, seletor: seletor, colunas: colunas, grupo: grupo };
+  return { ctx: ctx, esc: esc, brl: brl, compacto: compacto, pct: pct, dia: dia, mesTexto: mesTexto, mesCurto: mesCurto, mesDoEndereco: mesDoEndereco, pedir: pedir, falhou: falhou, seletor: seletor, colunas: colunas, grupo: grupo, parcelas: parcelas, card: card, enviar: enviar, recado: recado };
 })();

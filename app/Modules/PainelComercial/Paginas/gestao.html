@@ -26,7 +26,7 @@
   <script src="%%PUBLICO:legado-comercial/comercial.js%%"></script>
   <script>
     'use strict';
-    var esc = CM.esc, brl = CM.brl, d = null, filtro = '', aberta = '', sim = null;
+    var esc = CM.esc, brl = CM.brl, card = CM.card, d = null, filtro = '', aberta = '', sim = null;
     var tela = document.getElementById('tela');
     var NOMES = { minima: 'Mínima', ideal: 'Ideal', superada: 'Superada' };
     var ORDEM = ['minima', 'ideal', 'superada'];
@@ -41,8 +41,6 @@
         desenhar();
       }).catch(function () { CM.falhou(tela, function () { carregar(mes); }); });
     }
-
-    function card(titulo, sub, corpo) { return '<section class="card"><header><h2>' + titulo + '</h2>' + (sub ? '<p class="rotulo">' + sub + '</p>' : '') + '</header>' + corpo + '</section>'; }
 
     function progresso() {
       var fat = d.totais.time.cirurgias.fat, tm = d.totais.tm;
@@ -76,12 +74,7 @@
       return card('Bonificação do time', 'Projeção real do mês',
         CM.grupo([['', 'Time']].concat(d.vendedoras.map(function (n) { return [n, n]; })), filtro, 'filtro') +
         '<div class="total"><strong class="num">' + brl(q.comissao) + '</strong><span class="rotulo">' + (v ? 'Individual: <span class="ouro">' + esc(v.nome) + '</span>' : 'Nível atual: <span class="ouro">' + (t.nivel ? 'Meta ' + NOMES[t.nivel] : 'Nenhuma meta atingida') + '</span>') + '</span></div>' +
-        '<p class="nota">Clique numa categoria para ver os itens que entraram.</p><ul>' + linhas.map(function (l) {
-          var abre = aberta === l[0] && l[3].length > 0;
-          var meio = '<span>' + esc(l[1]) + (l[3].length ? '<span class="seta" aria-hidden="true">▾</span>' : '') + '</span><span class="num">' + brl(l[2]) + '</span>';
-          return '<li class="parcela">' + (l[3].length ? '<button type="button" data-parcela="' + l[0] + '" aria-expanded="' + abre + '">' + meio + '</button>' : '<div class="fixa">' + meio + '</div>') +
-            (abre ? '<ul class="itens">' + l[3].map(function (i) { return '<li><span class="dia num">' + CM.dia(i.data) + '</span><span class="txt">' + esc(i.descricao || '—') + '</span>' + (i.produto ? '<span class="txt nota">' + esc(i.produto) + '</span>' : '') + '<span class="ouro num">' + brl(i.valor) + '</span></li>'; }).join('') + '</ul>' : '') + '</li>';
-        }).join('') + '</ul>' +
+        '<p class="nota">Clique numa categoria para ver os itens que entraram.</p>' + CM.parcelas(linhas, aberta) +
         (extras.length ? '<p class="rotulo" style="margin:20px 0 8px">Metas extras do mês</p><ul>' + extras.map(function (e) { return '<li><span class="' + (e.atingida ? 'ouro' : 'nota') + '">' + (e.atingida ? '✓' : '○') + '</span> ' + esc(e.descricao) + '</li>'; }).join('') + '</ul>' : ''));
     }
 

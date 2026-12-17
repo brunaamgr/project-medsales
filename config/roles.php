@@ -32,6 +32,9 @@ $painelAtendimento = ['operacao.agendamentos.view', 'operacao.orcamentos.view', 
 $processosConsulta = ['processos.painel.view', 'scripts.painel.view'];
 $processosEdicao = [...$processosConsulta, 'processos.painel.manage', 'scripts.painel.manage'];
 
+// Painel individual da vendedora (GE4): só abre para quem a gestão ligou a uma vendedora, e só com os dados dela.
+$vendedora = ['painelcomercial.individual.view'];
+
 $usuarios = [
     'core.usuario.view', 'core.usuario.create', 'core.usuario.update', 'core.usuario.suspend', 'core.usuario.reset_password',
     'core.audit.view',
@@ -44,15 +47,15 @@ return [
     // Super Adm do cliente: tudo que existir, limitado ao que foi contratado.
     'tenant_owner' => ['name' => 'Super Adm', 'level' => 90, 'grants_all_except' => ['core.tenant.manage', 'core.module.manage'], 'grants' => []],
 
-    'tenant_admin' => ['name' => 'Administração', 'level' => 80, 'grants' => ['tenant' => [...$usuarios, ...$painel, ...$painelPinhabel, ...$processosEdicao, 'bonificacoes.painel.manage', 'painelcomercial.painel.manage', 'painelcontrole.painel.view', 'precificacao.painel.manage', 'precificacao.revisao.manage']]],
+    'tenant_admin' => ['name' => 'Administração', 'level' => 80, 'grants' => ['tenant' => [...$usuarios, ...$painel, ...$painelPinhabel, ...$processosEdicao, 'bonificacoes.painel.manage', 'painelcomercial.painel.manage', 'painelcontrole.painel.view', 'precificacao.painel.manage', 'precificacao.revisao.manage'], 'own' => $vendedora]],
 
-    'manager' => ['name' => 'Gestão', 'level' => 60, 'grants' => ['tenant' => [...$painelAtendimento, 'operacao.painel_central.view', 'operacao.estoque.view', 'acompanhamento.configuracoes.manage', 'acompanhamento.atendimento.manage', 'preanamnese.respostas.view', ...$processosEdicao]]],
+    'manager' => ['name' => 'Gestão', 'level' => 60, 'grants' => ['tenant' => [...$painelAtendimento, 'operacao.painel_central.view', 'operacao.estoque.view', 'acompanhamento.configuracoes.manage', 'acompanhamento.atendimento.manage', 'preanamnese.respostas.view', ...$processosEdicao], 'own' => $vendedora]],
 
     'doctor' => ['name' => 'Médico(a)', 'level' => 50, 'grants' => ['tenant' => ['operacao.agendamentos.view', 'operacao.exames.view', 'operacao.manual.view', 'acompanhamento.painel.view', 'acompanhamento.pacientes.manage', 'acompanhamento.configuracoes.manage', 'acompanhamento.atendimento.manage', 'preanamnese.respostas.view', 'preanamnese.editor.manage', 'processos.painel.view']]],
 
     'nurse' => ['name' => 'Enfermagem', 'level' => 40, 'grants' => ['tenant' => ['operacao.agendamentos.view', 'operacao.exames.view', 'operacao.estoque.view', 'operacao.manual.view', 'acompanhamento.painel.view', 'preanamnese.respostas.view', 'processos.painel.view']]],
 
-    'reception' => ['name' => 'Recepção', 'level' => 30, 'grants' => ['tenant' => [...$painelAtendimento, ...$painelPinhabelAtendimento, ...$processosConsulta]]],
+    'reception' => ['name' => 'Recepção', 'level' => 30, 'grants' => ['tenant' => [...$painelAtendimento, ...$painelPinhabelAtendimento, ...$processosConsulta], 'own' => $vendedora]],
 
     // Telas financeiras do painel copiado (ADR 0012); o resto entra com o módulo Financeiro.
     'finance' => ['name' => 'Financeiro', 'level' => 30, 'grants' => ['tenant' => [

@@ -12,7 +12,7 @@
 | `scripts` | Scripts | `scripts.painel.view`, `.manage` | tabelas próprias |
 | `bonificacoes` | Simulador de bonificação | `bonificacoes.painel.manage` | estado cifrado e cópias de segurança |
 | `painelcontrole` | Painel Central | `painelcontrole.painel.view` | nenhuma tabela: lê a Operação (os leads do CRM entraram depois, ADR 0022) |
-| `painelcomercial` | Painel Comercial (GE3) | `painelcomercial.painel.manage` | `painelcomercial_metas` (uma linha por mês) e `painelcomercial_vendedoras`; as vendas vêm da Operação |
+| `painelcomercial` | Painel Comercial (GE3 e GE4) | `painelcomercial.painel.manage`, `painelcomercial.individual.view` | `painelcomercial_metas` (uma linha por mês), `painelcomercial_vendedoras` e `painelcomercial_pdis` (cifrada); as vendas vêm da Operação |
 | `precificacao` | Precificação | `precificacao.painel.manage`, `precificacao.revisao.manage` | `precificacao_registros`, cifrada |
 
 - **Tela igual, servidor novo.** A página de produção é copiada e adaptada. Saem login, chaves, endereços de API e nomes de pessoas; entram a marca e a cor do cliente. Quem serve é `App\Shared\Legado\PaginaCopiada`, com fontes locais e CSP por nonce.
@@ -26,11 +26,16 @@
 - O selo "revisado" da Precificação vem de uma permissão, e não de um e-mail fixo no código.
 - Painel Comercial: a conta é feita no servidor (`Comissao\Regras`) e a tela só mostra. Meses sem configuração herdam a do mês salvo antes, como em produção, inclusive as metas extras marcadas como atingidas. As metas começam em zero até a clínica preencher.
 - Painel Comercial, aplicações de Mounjaro: o valor fixo por mês de protocolo acaba em outubro de 2026, pelo mês da venda. Em produção a comparação usa o texto DD/MM/AAAA: paga nas vendas dos dias 1 a 20 e não paga nas dos dias 21 a 31, em qualquer mês. Os totais dos dois sistemas diferem nesses casos.
-- Painel Comercial: salvar confere a revisão, e uma aba antiga não apaga o que outra gravou. Senha e link da vendedora ficam para o GE4.
-- Card Gestão: os endereços antigos conhecidos viram a rota do módulo, se a pessoa tiver a permissão. O link individual da vendedora (`/v/…`) continua externo até o GE4.
+- Painel Comercial: salvar confere a revisão, e uma aba antiga não apaga o que outra gravou.
+- Card Gestão: os endereços antigos conhecidos viram a rota do módulo, se a pessoa tiver a permissão. O link individual antigo da vendedora (`/v/…`) abre `/painel-comercial/meu`.
+- Painel da vendedora (GE4): entra com o login do SaaS, sem código no endereço nem senha à parte. Em Configurações, a gestão liga cada vendedora a um usuário da Equipe, e os dados saem sempre do usuário logado, qualquer que seja o alcance do perfil. O perfil precisa ter `painelcomercial.individual.view`: nos clientes que já existem, o Super Adm marca essa permissão em Perfis, no Adm e no Comum.
+- Duas regras de bonificação, como em produção (decisão da PO): de outubro de 2026 em diante, o painel da vendedora usa a regra do simulador (`Comissao\Simulador`, que lê o módulo Bonificações do mesmo cliente) se o mês existir lá. A tela Gestão continua na regra das Configurações. A prévia, só da gestão, usa o simulador em qualquer mês que ele tenha. Sem o módulo Bonificações, vale a regra das Configurações.
+- O prêmio das metas gerais ganhou uma linha própria: em produção ele entra na comissão, mas nenhuma categoria o mostra. As aplicações de Mounjaro somem do painel da vendedora e do simulador dela a partir de outubro de 2026; em produção o simulador ainda as soma.
+- PDI: a gestão escreve em Configurações e a vendedora só marca e conta o resultado. O servidor ignora qualquer mudança de texto que venha dela. O mural ficou de fora, porque está desligado em produção.
 
 **Consequências.**
 - Cada módulo é ligado por cliente na plataforma. Depois do deploy: `migrate` e `access:sync`.
 - Os módulos nascem vazios. O que a clínica já cadastrou entra por `php artisan pinhabel:importar-sistemas {cliente} {arquivos...}`, com o CSV gerado por `docs/plano/pinhabel-sistemas-exportar.sql` (só leitura). Sem `--gravar` é simulação. É tudo ou nada. Se o módulo já tem dados, só roda com `--substituir`, que apaga e importa de novo só os sistemas escolhidos (`--so=processos`, por exemplo). Cada sistema precisa vir com todas as suas tabelas, para uma tabela esquecida não ser apagada. O erro na tela diz a tabela e o id, nunca os valores. O arquivo tem salários e pode ter nome de paciente: fica fora do repositório e é apagado depois.
 - Listar uma tabela da Precificação decifra todas as linhas dela. Serve para os milhares de registros de uma clínica; um volume muito maior pediria colunas próprias.
-- Faltam o painel da vendedora, o mural, o PDI e a prévia da bonificação (GE4), além de Devolutivas e Termos, cujo código ainda não foi lido.
+- O painel da vendedora encontra a pessoa no simulador pelo nome: ele precisa ser igual nos dois módulos. Tirar uma vendedora da lista apaga o PDI dela. O PDI escrito em produção precisa ser digitado de novo.
+- Faltam Devolutivas e Termos, cujo código ainda não foi lido.

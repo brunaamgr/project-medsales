@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+%%CABECALHO%%
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minha bonificação · %%MARCA%%</title>
+  <link rel="stylesheet" href="%%PUBLICO:legado-comercial/comercial.css%%">
+</head>
+<body>
+  <main class="estreito">
+    <a class="voltar" data-fora data-link="previaUrl" id="voltar">&larr; Voltar à prévia geral</a>
+    <a class="voltar" data-fora data-link="inicioUrl" id="inicio">&larr; Voltar ao início</a>
+    <div id="aviso"></div>
+    <div class="topo">
+      <div>
+        <h1 id="ola">Minha bonificação</h1>
+        <div class="topo-linha"><span class="marca">%%MARCA%%</span><span class="mes" id="mes"></span></div>
+      </div>
+      <p class="nota" id="hora"></p>
+    </div>
+    <div id="tela" aria-live="polite"><p class="vazio">Carregando…</p></div>
+    <div id="pdi"></div>
+  </main>
+  <div id="recado" role="status"></div>
+  <script src="%%PUBLICO:legado-comercial/comercial.js%%"></script>
+  <script>
+    'use strict';
+    var esc = CM.esc, brl = CM.brl, card = CM.card, d = null, aberta = '', sim = null;
+    var tela = document.getElementById('tela'), previa = !!CM.ctx.previaUrl;
+    var NOMES = { minima: 'Mínima', ideal: 'Ideal', superada: 'Superada' };
+    if (previa) { var inicio = document.getElementById('inicio'); if (inicio) inicio.remove(); }
+
+    function carregar(mes) {
+      fetch(CM.ctx.dadosUrl + (mes ? '?mes=' + mes : ''), { headers: { Accept: 'application/json' }, credentials: 'same-origin' }).then(function (r) {
+        return r.json().then(function (j) {
+          // Sem vendedora ligada ao usuário: a frase do servidor diz o que fazer.
+          if (r.status === 404 && j.erro) { tela.innerHTML = '<p class="aviso">' + esc(j.erro) + '</p>'; return; }
+          if (!r.ok) throw new Error(String(r.status));
+          if (mes && CM.mesDoEndereco() !== mes) return;
+          var primeira = d === null;
+          d = j; aberta = ''; sim = null;
+          document.getElementById('ola').textContent = 'Olá, ' + d.nome;
+          document.getElementById('hora').textContent = 'Atualizado às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+          CM.seletor(document.getElementById('mes'), d.mes, d.anos, function (m) { history.replaceState(null, '', '?mes=' + m); carregar(m); });
+          if (previa) {
+            document.getElementById('voltar').href = CM.ctx.previaUrl + '?mes=' + d.mes;
+            document.getElementById('aviso').innerHTML = '<div class="previa"><p><strong>Pré-visualização.</strong> ' + (d.simulador ? 'Painel individual de ' + esc(d.nome) + ' calculado pela regra do simulador.' : 'O simulador não tem ' + CM.mesTexto(d.mes) + ': o painel de ' + esc(d.nome) + ' está pela regra das Configurações.') + '</p></div>';
+          }
+          desenhar();
+          // O plano não muda com o mês: redesenhar apagaria um resultado que ela esteja escrevendo.
+          if (primeira) plano();
+        });
+      }).catch(function () { CM.falhou(tela, function () { carregar(mes); }); });
+    }
+
+    function resumo() {
+      return '<section class="card centro"><p class="rotulo">Bonificação prevista</p><strong class="num">' + brl(d.prevista) + '</strong><p class="nota">atingindo a Meta ' + NOMES[d.proximo] + '</p><p>Comissão atual: <strong class="ouro num">' + brl(d.quadro.comissao) + '</strong></p></section>';
+    }
+    function categorias() {
+      var q = d.quadro, linhas = [
+        ['consultas', 'Consultas', q.consultas.com, q.consultas.itens, q.consultas.qtd + ' consultas'],
+        ['cirurgias', 'Cirurgias', q.cirurgias.com, q.cirurgias.itens, q.cirurgias.qtd + ' cirurgias'],
+        ['produtos', 'Produtos', q.produtos.com, q.produtos.itens, q.produtos.qtd + ' produtos'],
+        ['protocolos', 'Protocolo de emagrecimento', q.protocolos.com, q.protocolos.itens, q.protocolos.qtd + ' vendas']
+      ];
+      if (d.paga_aplicacoes) linhas.push(['aplicacoes', 'Aplicações Mounjaro', q.aplicacoes.com, q.protocolos.itens, q.aplicacoes.meses + ' × ' + brl(d.percentuais.aplicacao)]);
+      if (q.premio > 0) linhas.push(['premio', 'Prêmio das metas gerais', q.premio, [], 'O mesmo valor para cada pessoa da equipe']);
+      return card('Sua bonificação por categoria', '', '<p class="nota">Toque numa categoria para ver o que entrou nela.</p>' + CM.parcelas(linhas, aberta) +
+        (d.nivel ? '' : '<p class="nota" style="margin-top:16px">* A comissão de cirurgia só entra quando o time atinge pelo menos a Meta Mínima. ' + (d.paga_aplicacoes ? 'Consulta, produto, protocolo e aplicação' : 'Consulta, produto e protocolo') + ' são sempre pagos.</p>'));
+    }
+
+    /* Simulador: só a cirurgia depende da meta do time (App\Modules\PainelComercial\Comissao\Regras). */
+    function inicial() {
+      var q = d.quadro;
+      return { nivel: d.nivel || '', consultas: q.consultas.fat, cirurgias: q.cirurgias.fat, qtd: q.cirurgias.qtd, produtos: q.produtos.fat, protocolo: q.protocolos.fat, meses: q.aplicacoes.meses };
+    }
+    function campo(chave, rotulo, passo) { return '<label class="campo"><span class="rotulo">' + rotulo + '</span><input type="number" min="0" step="' + passo + '" data-sim="' + chave + '" value="' + Math.round(sim[chave] * 100) / 100 + '"></label>'; }
+    function simulador() {
+      sim = sim || inicial();
+      return card('Simulador', 'Digite seus valores e veja a bonificação prevista', '<div class="campos"><label class="campo" style="grid-column:1/-1"><span class="rotulo">Meta que o time bateu</span><select data-nivel>' +
+        [['', 'Nenhuma meta atingida'], ['minima', 'Meta Mínima'], ['ideal', 'Meta Ideal'], ['superada', 'Meta Superada']].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === sim.nivel ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>' +
+        campo('consultas', 'Seu faturamento consultas (R$)', 'any') + '<div class="par">' + campo('cirurgias', 'Sua cirurgia (R$)', 'any') + campo('qtd', 'Qtd', 1) + '</div>' + campo('produtos', 'Produtos (R$)', 'any') +
+        (d.paga_aplicacoes ? '<div class="par">' + campo('protocolo', 'Fat. Protocolo (R$)', 'any') + campo('meses', 'Meses de protocolo', 1) + '</div>' : campo('protocolo', 'Fat. Protocolo (R$)', 'any')) +
+        '</div><p style="margin:-8px 0 20px"><button type="button" class="botao" id="restaurar">Voltar aos valores atuais</button></p><div class="resultado" id="resultado"></div>');
+    }
+    function resultado() {
+      var p = d.percentuais, pct = sim.nivel ? p['cirurgia_' + sim.nivel] : 0, extras = d.extras_atingidas * p.meta_extra;
+      var itens = [['Consultas (' + CM.pct(p.consulta) + '%)', sim.consultas * p.consulta / 100], ['Cirurgias (' + CM.pct(pct) + '%)', sim.cirurgias * pct / 100], ['Produtos (' + CM.pct(p.produto) + '%)', sim.produtos * p.produto / 100], ['Protocolo de emagrecimento (' + CM.pct(p.protocolo) + '%)', sim.protocolo * p.protocolo / 100]];
+      if (d.paga_aplicacoes) itens.push(['Aplicações Mounjaro (' + sim.meses + ' × ' + brl(p.aplicacao) + ')', sim.meses * p.aplicacao]);
+      if (extras > 0) itens.push(['Metas extras (' + d.extras_atingidas + ' × ' + brl(p.meta_extra) + ')', extras]);
+      var total = itens.reduce(function (s, i) { return s + i[1]; }, 0);
+      document.getElementById('resultado').innerHTML = '<p class="rotulo ouro">Sua bonificação prevista</p><div class="grade g2" style="margin:16px 0 24px"><div><p class="nota">Total previsto</p><p class="grande ouro num" id="simTotal">' + brl(total) + '</p></div><div><p class="nota">Meta do time (simulada)</p><p class="grande">' + (sim.nivel ? 'Meta ' + NOMES[sim.nivel] : 'Nenhuma meta atingida') + '</p><p class="nota">Cirurgia paga ' + CM.pct(pct) + '% neste nível</p></div></div>' +
+        '<ul class="chips" style="margin-bottom:0">' + itens.map(function (i) { return '<li><span>' + esc(i[0]) + '</span><strong class="ouro num">' + brl(i[1]) + '</strong></li>'; }).join('') + '</ul>' +
+        (sim.nivel ? '' : '<p class="nota" style="margin-top:12px">* Sem meta batida, a cirurgia paga 0%. O restante é pago normalmente.</p>');
+    }
+    function desenhar() {
+      tela.innerHTML = resumo() + '<div id="categorias">' + categorias() + '</div>' + simulador();
+      resultado();
+    }
+    tela.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.parcela) {
+        aberta = aberta === b.dataset.parcela ? '' : b.dataset.parcela;
+        document.getElementById('categorias').innerHTML = categorias();
+        document.querySelector('[data-parcela="' + b.dataset.parcela + '"]').focus();
+      } else if (b.id === 'restaurar') {
+        sim = inicial();
+        document.querySelectorAll('[data-sim]').forEach(function (i) { i.value = Math.round(sim[i.dataset.sim] * 100) / 100; });
+        document.querySelector('[data-nivel]').value = sim.nivel;
+        resultado();
+      }
+    });
+    tela.addEventListener('input', function (e) {
+      if (e.target.dataset.sim) sim[e.target.dataset.sim] = Math.max(0, Number(e.target.value) || 0);
+      else if ('nivel' in e.target.dataset) sim.nivel = e.target.value;
+      else return;
+      resultado();
+    });
+
+    /* Plano de Desenvolvimento: a gestão escreve; ela marca e conta o resultado. Na prévia, só leitura. */
+    var alvoPdi = document.getElementById('pdi'), fila = Promise.resolve(), pendente = false;
+    function plano() {
+      var trava = previa ? ' disabled' : '';
+      alvoPdi.innerHTML = card('Plano de Desenvolvimento', 'Pontos a desenvolver definidos pela gestão', d.pdi.map(function (p) {
+        return '<div class="ponto"><div><p class="rotulo ouro">Ponto a desenvolver</p><h3>' + esc(p.titulo) + '</h3></div><div><p class="rotulo">Tarefas</p>' + (p.tarefas.length ? '' : '<p class="nota">Nenhuma tarefa atribuída.</p>') + '<ul>' + p.tarefas.map(function (t) {
+          return '<li class="tarefa' + (t.feito ? ' feita' : '') + '" data-tarefa="' + esc(t.id) + '"><label><input type="checkbox"' + (t.feito ? ' checked' : '') + trava + '><span>' + esc(t.descricao) + '</span></label><textarea rows="2" maxlength="2000" aria-label="Resultado da tarefa" placeholder="Qual foi o resultado desta tarefa?"' + (t.feito ? '' : ' hidden') + trava + '>' + esc(t.resultado) + '</textarea></li>';
+        }).join('') + '</ul></div></div>';
+      }).join('') || '<p class="vazio">Nenhum ponto de desenvolvimento definido pela gestão ainda.</p>');
+    }
+    alvoPdi.addEventListener('input', function (e) { if (e.target.matches('textarea')) pendente = true; });
+    alvoPdi.addEventListener('change', function (e) {
+      var li = e.target.closest('[data-tarefa]'), caixa = li.querySelector('input'), texto = li.querySelector('textarea'), marcou = e.target === caixa;
+      var corpo = { tarefa: li.dataset.tarefa, feito: caixa.checked, resultado: texto.value };
+      li.classList.toggle('feita', caixa.checked); texto.hidden = !caixa.checked;
+      // Uma gravação por vez: marcar logo depois de escrever não pode chegar antes do texto.
+      fila = fila.then(function () { return CM.enviar(CM.ctx.pdiUrl, corpo); }).then(function () {
+        if (texto.value === corpo.resultado) pendente = false;
+        CM.recado(marcou ? (corpo.feito ? '✓ Tarefa concluída' : '✓ Tarefa reaberta') : '✓ Resultado salvo');
+      }).catch(function (erro) {
+        if (marcou) { caixa.checked = !corpo.feito; li.classList.toggle('feita', caixa.checked); texto.hidden = !caixa.checked; } else pendente = true;
+        CM.recado(erro.message, true);
+      });
+    });
+    window.addEventListener('beforeunload', function (e) { if (pendente) e.preventDefault(); });
+    carregar(CM.mesDoEndereco());
+  </script>
+</body>
+</html>

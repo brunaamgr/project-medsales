@@ -12,15 +12,16 @@
     <a class="voltar" data-link="gestaoUrl" id="voltar">&larr; Voltar ao painel</a>
     <div class="topo">
       <div><h1>Configurações</h1><p class="marca" style="margin-top:8px">Metas · Percentuais · Vendedoras</p></div>
-      <div class="acoes"><a class="botao destaque" data-link="bonificacoesUrl" target="_blank" rel="noopener">Simulador de Bonificação</a></div>
+      <div class="acoes"><a class="botao" data-link="previaUrl" id="previa">Prévia da bonificação</a><a class="botao destaque" data-link="bonificacoesUrl" target="_blank" rel="noopener">Simulador de Bonificação</a></div>
     </div>
     <div id="tela"><p class="vazio">Carregando…</p></div>
+    <div id="pdi"></div>
   </main>
   <div id="recado" role="status"></div>
   <script src="%%PUBLICO:legado-comercial/comercial.js%%"></script>
   <script>
     'use strict';
-    var esc = CM.esc, d = null, tela = document.getElementById('tela'), relogio = 0;
+    var esc = CM.esc, d = null, tela = document.getElementById('tela'), recado = CM.recado, sujo = false;
     var NOMES = { minima: 'Mínima', ideal: 'Ideal', superada: 'Superada' };
     // O Painel de Controle recarrega as abas sozinho: com isto ligado, ele espera.
     window.MS_EDITANDO = false;
@@ -29,19 +30,14 @@
       var v = caminho.split('.').reduce(function (o, k) { return o[k]; }, d.metas);
       return '<label class="campo"><span class="rotulo">' + rotulo + ' (' + sufixo + ')</span><input type="number" min="0"' + (max ? ' max="' + max + '"' : '') + ' step="' + passo + '" data-num="' + caminho + '" value="' + v + '"></label>';
     }
-    function recado(texto, ruim) {
-      var r = document.getElementById('recado');
-      r.className = 'recado' + (ruim ? ' ruim' : ''); r.textContent = texto;
-      clearTimeout(relogio);
-      relogio = setTimeout(function () { r.className = ''; r.textContent = ''; }, ruim ? 9000 : 4000);
-    }
-    function mudou() { window.MS_EDITANDO = true; }
+    function editando() { window.MS_EDITANDO = sujo || pdi.sujo; }
+    function mudou() { sujo = true; editando(); }
 
     function desenhar() {
       tela.innerHTML =
         '<section class="card"><div class="linha-titulo" style="margin:0"><h2>Configuração do mês</h2><span class="mes" id="mes"></span></div>' +
         (d.herdada_de ? '<p class="nota" style="margin:8px 0 0">' + CM.mesTexto(d.mes) + ' ainda não tem configuração própria. Os números abaixo são os de ' + CM.mesTexto(d.herdada_de) + '.</p>' : '') + '</section>' +
-        '<section class="card"><h2>Vendedoras ativas</h2><p class="nota">O nome precisa ser igual ao da consultora nas vendas da Operação. A lista vale para todos os meses: quem sai dela some também dos meses anteriores.</p><div id="vendedoras"></div><datalist id="consultoras">' + d.consultoras.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist><button type="button" class="ligacao" data-acao="mais-vendedora">+ Adicionar vendedora</button></section>' +
+        '<section class="card"><h2>Vendedoras ativas</h2><p class="nota">O nome precisa ser igual ao da consultora nas vendas da Operação. A lista vale para todos os meses: quem sai dela some também dos meses anteriores e perde o plano de desenvolvimento. O usuário é a pessoa da Equipe que abre o painel individual: ela vê só os números dela.</p><div id="vendedoras"></div><datalist id="consultoras">' + d.consultoras.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist><button type="button" class="ligacao" data-acao="mais-vendedora">+ Adicionar vendedora</button></section>' +
         '<section class="card"><h2>Metas de Cirurgia</h2><p class="nota">O nível sai do valor total das cirurgias marcadas no mês. O ticket médio é só uma referência na tela. Deixe 0 no nível que não será usado.</p><div class="grade g3" style="margin:0">' + ['minima', 'ideal', 'superada'].map(function (n) {
           return '<div class="bloco"><h3>Meta ' + NOMES[n] + '</h3>' + numero(n + '.faturamento', 'Cirurgias marcadas', 'R$', 'any') + numero(n + '.tm', 'Ticket médio de referência', 'R$', 'any') + '</div>';
         }).join('') + '</div></section>' +
@@ -55,14 +51,17 @@
       var anos = [], a = Number(d.mes.slice(0, 4));
       for (var i = a - 3; i <= a + 2; i++) anos.push(i);
       CM.seletor(document.getElementById('mes'), d.mes, anos, function (m) {
-        if (window.MS_EDITANDO && !confirm('Há alterações não salvas em ' + CM.mesTexto(d.mes) + '. Trocar de mês e descartar?')) { desenhar(); return; }
+        if (sujo && !confirm('Há alterações não salvas em ' + CM.mesTexto(d.mes) + '. Trocar de mês e descartar?')) { desenhar(); return; }
         history.replaceState(null, '', '?mes=' + m); carregar(m);
       });
       vendedoras(); extras();
     }
     function vendedoras() {
-      document.getElementById('vendedoras').innerHTML = d.vendedoras.map(function (n, i) {
-        return '<div class="linha-item"><label class="campo"><span class="rotulo">Nome</span><input type="text" maxlength="120" list="consultoras" data-vendedora="' + i + '" value="' + esc(n) + '"></label><button type="button" class="ligacao remover" data-acao="menos-vendedora" data-i="' + i + '">Remover</button></div>';
+      document.getElementById('vendedoras').innerHTML = d.vendedoras.map(function (v, i) {
+        var u = d.usuarios.find(function (x) { return x.id === v.usuario; });
+        return '<div class="linha-item"><label class="campo"><span class="rotulo">Nome</span><input type="text" maxlength="120" list="consultoras" data-vendedora="' + i + '" value="' + esc(v.nome) + '"></label><label class="campo"><span class="rotulo">Usuário da Equipe</span><select data-usuario="' + i + '"><option value="">Nenhum: sem painel individual</option>' +
+          d.usuarios.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === v.usuario ? ' selected' : '') + '>' + esc(x.nome) + '</option>'; }).join('') + '</select></label><button type="button" class="ligacao remover" data-acao="menos-vendedora" data-i="' + i + '">Remover</button></div>' +
+          (u && !u.acesso ? '<p class="aviso" style="margin:0 0 12px">O perfil de ' + esc(u.nome) + ' não permite abrir o painel individual. Libere em Perfis.</p>' : '');
       }).join('') || '<p class="nota">Nenhuma vendedora cadastrada ainda.</p>';
     }
     function extras() {
@@ -73,7 +72,8 @@
     tela.addEventListener('input', function (e) {
       var s = e.target.dataset;
       if (s.num) { var c = s.num.split('.'); d.metas[c[0]][c[1]] = e.target.value; }
-      else if (s.vendedora) d.vendedoras[s.vendedora] = e.target.value;
+      else if (s.vendedora) d.vendedoras[s.vendedora].nome = e.target.value;
+      else if (s.usuario) { d.vendedoras[s.usuario].usuario = e.target.value || null; vendedoras(); document.querySelector('[data-usuario="' + s.usuario + '"]').focus(); }
       else if (s.extra) d.metas.extras[s.extra].descricao = e.target.value;
       else if (s.atingida) d.metas.extras[s.atingida].atingida = e.target.checked;
       else return;
@@ -84,8 +84,8 @@
       if (!b) return;
       if (b.id === 'salvar') return salvar(b);
       var acao = b.dataset.acao;
-      if (acao === 'mais-vendedora') { d.vendedoras.push(''); vendedoras(); document.querySelector('[data-vendedora="' + (d.vendedoras.length - 1) + '"]').focus(); }
-      else if (acao === 'menos-vendedora') { d.vendedoras.splice(b.dataset.i, 1); vendedoras(); }
+      if (acao === 'mais-vendedora') { d.vendedoras.push({ id: null, nome: '', usuario: null }); vendedoras(); document.querySelector('[data-vendedora="' + (d.vendedoras.length - 1) + '"]').focus(); }
+      else if (acao === 'menos-vendedora') { if (d.vendedoras[b.dataset.i].id && !confirm('Remover ' + d.vendedoras[b.dataset.i].nome + '? Ao salvar, ela sai de todos os meses e o plano de desenvolvimento dela é apagado.')) return; d.vendedoras.splice(b.dataset.i, 1); vendedoras(); }
       else if (acao === 'mais-extra') { d.metas.extras.push({ descricao: '', atingida: false }); extras(); document.querySelector('[data-extra="' + (d.metas.extras.length - 1) + '"]').focus(); }
       else if (acao === 'menos-extra') { d.metas.extras.splice(b.dataset.i, 1); extras(); }
       else return;
@@ -93,20 +93,75 @@
     });
     function salvar(b) {
       b.disabled = true;
-      fetch(CM.ctx.dadosUrl, {
-        method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': CM.ctx.csrf },
-        body: JSON.stringify({ mes: d.mes, revisao: d.revisao, metas: d.metas, vendedoras: d.vendedoras.filter(function (n) { return n.trim(); }) })
-      }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.ok) throw new Error(j.erro || 'Não foi possível salvar. Atualize a página e tente de novo.'); return j; }); })
-        .then(function () { window.MS_EDITANDO = false; recado('✓ Configuração de ' + CM.mesTexto(d.mes) + ' salva'); carregar(d.mes); })
-        .catch(function (e) { b.disabled = false; recado(e instanceof TypeError ? 'Sem conexão. Nada foi salvo.' : e.message, true); });
+      CM.enviar(CM.ctx.dadosUrl, { mes: d.mes, revisao: d.revisao, metas: d.metas, vendedoras: d.vendedoras.filter(function (v) { return v.nome.trim(); }) })
+        .then(function () { sujo = false; editando(); recado('✓ Configuração de ' + CM.mesTexto(d.mes) + ' salva'); carregar(d.mes); })
+        .catch(function (e) { b.disabled = false; recado(e.message, true); });
     }
+
+    /* Plano de desenvolvimento: salvo à parte da configuração do mês. */
+    var alvoPdi = document.getElementById('pdi'), pdi = { id: '', revisao: 0, pontos: [], sujo: false };
+    function plano() {
+      var salvas = d.vendedoras.filter(function (v) { return v.id; });
+      if (!salvas.some(function (v) { return String(v.id) === pdi.id; })) pdi = { id: '', revisao: 0, pontos: [], sujo: false };
+      alvoPdi.innerHTML = '<section class="card" style="margin-top:32px"><h2>Plano de Desenvolvimento (PDI)</h2><p class="nota">Escreva os pontos e as tarefas de cada vendedora. Ela marca o que fez e conta o resultado no painel individual. Só ela e a gestão veem.</p><label class="campo" style="max-width:360px;margin-bottom:16px"><span class="rotulo">Vendedora</span><select id="pdiDe"><option value="">Escolha a vendedora</option>' +
+        salvas.map(function (v) { return '<option value="' + v.id + '"' + (String(v.id) === pdi.id ? ' selected' : '') + '>' + esc(v.nome) + '</option>'; }).join('') + '</select></label>' + (pdi.id ? pontos() : '') + '</section>';
+    }
+    function pontos() {
+      return (pdi.pontos.length ? '' : '<p class="nota">Nenhum ponto definido. Adicione o primeiro abaixo.</p>') + pdi.pontos.map(function (p, i) {
+        return '<div class="bloco pdi"><div class="linha-item"><label class="campo"><span class="rotulo ouro">Ponto a desenvolver</span><input type="text" maxlength="200" placeholder="Ex.: Melhorar abordagem inicial do paciente" data-ponto="' + i + '" value="' + esc(p.titulo) + '"></label><button type="button" class="ligacao remover" data-pdi="menos-ponto" data-i="' + i + '">Remover ponto</button></div>' +
+          p.tarefas.map(function (t, k) {
+            return '<div class="linha-item"><label class="campo"><span class="rotulo">Tarefa ' + (k + 1) + (t.feito ? ' · ✓ concluída' : '') + '</span><input type="text" maxlength="300" placeholder="Descreva a tarefa" data-ponto="' + i + '" data-tarefa="' + k + '" value="' + esc(t.descricao) + '"></label><button type="button" class="ligacao remover" data-pdi="menos-tarefa" data-i="' + i + '" data-k="' + k + '">Remover</button></div>' + (t.resultado ? '<p class="feito"><b>Resultado:</b> ' + esc(t.resultado) + '</p>' : '');
+          }).join('') + '<button type="button" class="ligacao" data-pdi="mais-tarefa" data-i="' + i + '">+ Adicionar tarefa</button></div>';
+      }).join('') + '<div class="linha-titulo" style="margin:16px 0 0"><button type="button" class="ligacao" data-pdi="mais-ponto">+ Adicionar ponto a desenvolver</button><button type="button" class="botao cheio" data-pdi="salvar">Salvar PDI</button></div>';
+    }
+    function abrirPlano(id) {
+      pdi = { id: id, revisao: 0, pontos: [], sujo: false }; editando();
+      if (!id) return plano();
+      fetch(CM.ctx.pdiUrl + '/' + id, { headers: { Accept: 'application/json' }, credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error(); return r.json(); }).then(function (r) {
+        if (pdi.id !== id) return;
+        pdi.pontos = r.pontos; pdi.revisao = r.revisao; plano();
+      }).catch(function () { if (pdi.id !== id) return; pdi.id = ''; plano(); recado('Não foi possível abrir o plano. Tente de novo.', true); });
+    }
+    alvoPdi.addEventListener('input', function (e) {
+      var s = e.target.dataset;
+      if (!s.ponto) return;
+      if (s.tarefa) pdi.pontos[s.ponto].tarefas[s.tarefa].descricao = e.target.value; else pdi.pontos[s.ponto].titulo = e.target.value;
+      pdi.sujo = true; editando();
+    });
+    alvoPdi.addEventListener('change', function (e) {
+      if (e.target.id !== 'pdiDe') return;
+      if (pdi.sujo && !confirm('O plano aberto tem alterações não salvas. Descartar?')) { e.target.value = pdi.id; return; }
+      abrirPlano(e.target.value);
+    });
+    alvoPdi.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-pdi]');
+      if (!b) return;
+      var acao = b.dataset.pdi, i = b.dataset.i, foco = '';
+      if (acao === 'salvar') {
+        b.disabled = true;
+        var id = pdi.id;
+        CM.enviar(CM.ctx.pdiUrl + '/' + id, { revisao: pdi.revisao, pontos: pdi.pontos }).then(function (r) {
+          recado('✓ PDI salvo');
+          if (pdi.id !== id) return;
+          pdi.pontos = r.pontos; pdi.revisao = r.revisao; pdi.sujo = false; editando(); plano();
+        }).catch(function (erro) { b.disabled = false; recado(erro.message, true); });
+        return;
+      }
+      if (acao === 'mais-ponto') { pdi.pontos.push({ titulo: '', tarefas: [] }); foco = '[data-ponto="' + (pdi.pontos.length - 1) + '"]'; }
+      else if (acao === 'menos-ponto') pdi.pontos.splice(i, 1);
+      else if (acao === 'mais-tarefa') { pdi.pontos[i].tarefas.push({ descricao: '', feito: false, resultado: '' }); foco = '[data-ponto="' + i + '"][data-tarefa="' + (pdi.pontos[i].tarefas.length - 1) + '"]'; }
+      else pdi.pontos[i].tarefas.splice(b.dataset.k, 1);
+      pdi.sujo = true; editando(); plano();
+      if (foco) alvoPdi.querySelector(foco).focus();
+    });
     window.addEventListener('beforeunload', function (e) { if (window.MS_EDITANDO) e.preventDefault(); });
     function carregar(mes) {
       CM.pedir(mes).then(function (r) {
         if (mes && CM.mesDoEndereco() && CM.mesDoEndereco() !== mes) return;
-        d = r; window.MS_EDITANDO = false;
+        d = r; sujo = false; editando();
+        document.getElementById('previa').href = CM.ctx.previaUrl + '?mes=' + d.mes;
         document.getElementById('voltar').href = CM.ctx.gestaoUrl + '?mes=' + d.mes;
-        desenhar();
+        desenhar(); plano();
       }).catch(function () { CM.falhou(tela, function () { carregar(mes); }); });
     }
     carregar(CM.mesDoEndereco());

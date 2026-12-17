@@ -253,13 +253,16 @@ final readonly class PaginaLegado
 
     /**
      * Para onde vai o card Gestão: o módulo daqui no lugar do site antigo que a pessoa usava. Sem endereço no cadastro,
-     * o Painel Comercial. O painel individual da vendedora (/v/…) ainda é o antigo, até o GE4.
+     * o Painel Comercial. O link individual antigo da vendedora (/v/…) abre o painel dela, pelo login.
      */
     private function gestao(User $user, ?string $url): ?string
     {
         $url = $url !== null && Pessoas::urlGestaoValida($url) ? $url : null;
         $partes = parse_url($url ?? 'https://painelcomercial.clinicapinhabel.com.br/');
-        $modulo = is_array($partes) && ! str_starts_with($partes['path'] ?? '/', '/v/') ? (self::GESTAO_LEGADO[mb_strtolower($partes['host'] ?? '')] ?? null) : null;
+        $modulo = is_array($partes) ? (self::GESTAO_LEGADO[mb_strtolower($partes['host'] ?? '')] ?? null) : null;
+        if ($modulo !== null && $modulo[1] === 'painelcomercial.pagina' && str_starts_with($partes['path'] ?? '/', '/v/')) {
+            $modulo = ['painelcomercial.individual.view', 'painelcomercial.meu'];
+        }
 
         return $modulo !== null && $this->access->allows($user, $modulo[0]) ? route($modulo[1], absolute: false) : $url;
     }

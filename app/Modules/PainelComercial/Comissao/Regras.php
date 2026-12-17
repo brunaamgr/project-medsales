@@ -100,7 +100,7 @@ final class Regras
      * @param  list<Venda>  $vendas
      * @return list<Venda>
      */
-    private static function dela(array $vendas, string $nome): array
+    public static function dela(array $vendas, string $nome): array
     {
         $chave = Vendas::normalizar($nome);
 
@@ -145,7 +145,7 @@ final class Regras
      * @param  list<Venda>  $vendas
      * @return Soma
      */
-    private static function somar(array $vendas, float $pct): array
+    public static function somar(array $vendas, float $pct): array
     {
         $fat = (float) array_sum(array_column($vendas, 'valor'));
 

@@ -72,3 +72,35 @@ Metas, objetivos, fotos e PDI ficam no Vercel Blob, fora do banco: a consulta do
 
 - A senha do Painel de Controle está escrita no código que qualquer visitante baixa, e a página traz também um link de entrada automática no Painel Comercial com a senha.
 - A rota que devolve os leads do Kommo (nome e celular) não pede login.
+
+## GE4: plano (aceito em 17/12/2026, implementado no local)
+
+Lido inteiro, só leitura, no deploy que está em produção (`dpl_4VJSyFpgkCpYTh2S1Dyr3Vzi975s`).
+
+### O que a produção faz hoje
+- **Painel da vendedora:** mês, bonificação prevista, comissão atual, cinco categorias que abrem a lista de itens, simulador próprio e PDI.
+- **Duas regras de bonificação.** Até setembro de 2026, a regra do GE3. De outubro em diante, se o mês existir no simulador (módulo Bonificações), o painel da vendedora usa a regra do simulador: faturamento × % da fonte × peso da pessoa × multiplicador da faixa, mais o prêmio das metas gerais cumpridas. A tela Gestão continua na regra antiga em todos os meses.
+- **Bonificação prevista mistura as regras** de outubro em diante: categorias pelo simulador e cirurgia pelo percentual antigo da Meta Superada.
+- **Metas gerais:** o prêmio entra na comissão atual, mas nenhuma categoria o mostra.
+- **Mural de Objetivos:** desligado no código. Não aparece para ninguém.
+- **PDI:** a vendedora marca a tarefa e escreve o resultado. O componente em que a gestão define os pontos existe, mas nenhuma tela lida o abre.
+- **Prévia da bonificação:** telas da gestão, geral e por vendedora, com a regra do simulador. Sem o mês no simulador, avisa e usa a regra antiga.
+
+### Entrega
+| Parte | No SaaS |
+|---|---|
+| Painel da vendedora | `/painel-comercial/meu`, com o login do SaaS, sem código na URL nem senha à parte |
+| Prévia | `/painel-comercial/previa` e a de cada vendedora, para a gestão; lê o módulo Bonificações do mesmo cliente |
+| PDI | A gestão define em Configurações; a vendedora só marca e escreve o resultado do próprio PDI |
+| Vínculo | Em Configurações, cada vendedora é ligada a um usuário da equipe |
+| Card Gestão | O link individual antigo passa a abrir `/painel-comercial/meu` |
+| Mural | Fora, como em produção |
+
+- **Arquivos:** regra do simulador em `Comissao/`, controller e páginas novas no módulo, migration com `user_id` em `painelcomercial_vendedoras` e a tabela `painelcomercial_pdis`, `PaginaLegado::gestao()`, `module.php`, `config/roles.php`, testes, ADR 0021 e CHANGELOG.
+- **Tenant e acesso:** tabela nova com `tenant_id` e FK. Permissão nova `painelcomercial.individual.view`, sem `AccessResolver::restrict()`: a consulta já é só do registro do usuário logado. A vendedora nunca escolhe de quem são os dados: vêm do login.
+- **Testes:** conta do simulador com dados inventados; corte em outubro de 2026; mês sem simulador; vendedora não vê outra nem as telas da gestão; vendedora não altera o texto do PDI; outro cliente não aparece; sem vínculo, aviso.
+- **Aceite:** para o mesmo mês e os mesmos dados, o painel de uma vendedora bate com o de produção.
+- **Riscos:** o nome no simulador precisa ser o mesmo da vendedora; o PDI já escrito está no Vercel Blob e precisa ser digitado de novo.
+
+### Decisão da PO
+Igual à produção: de outubro de 2026 em diante, a tela Gestão continua na regra das Configurações e o painel da vendedora usa a do simulador.

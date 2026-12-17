@@ -46,6 +46,36 @@ class MetasDoMes extends Model
         return $anterior ?? self::query()->orderByDesc('mes')->first();
     }
 
+    /** @return Metas as metas que valem para o mês; sem mês, as mais recentes */
+    public static function valores(?string $mes): array
+    {
+        return self::completar(self::doMes($mes)->metas ?? []);
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $metas
+     * @return Metas só os campos conhecidos, como número, com o padrão no que faltar
+     */
+    public static function completar(array $metas): array
+    {
+        $limpas = self::PADRAO;
+        foreach ($limpas as $grupo => $campos) {
+            foreach (array_keys($campos) as $campo) {
+                $valor = is_array($metas[$grupo] ?? null) ? ($metas[$grupo][$campo] ?? null) : null;
+                if (is_numeric($valor)) {
+                    $limpas[$grupo][$campo] = (float) $valor;
+                }
+            }
+        }
+        $extras = [];
+        foreach (is_array($metas['extras'] ?? null) ? $metas['extras'] : [] as $extra) {
+            $extras[] = ['descricao' => trim((string) ($extra['descricao'] ?? '')), 'atingida' => (bool) ($extra['atingida'] ?? false)];
+        }
+
+        /** @var Metas */
+        return $limpas + ['extras' => $extras];
+    }
+
     /** @return array<string, string> */
     protected function casts(): array
     {

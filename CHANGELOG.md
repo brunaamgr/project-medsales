@@ -79,4 +79,5 @@
 - GE1: aba Análise CRM e leads da Visão Geral no Painel de Controle (ADR 0022). O sistema lê os leads do Kommo de hora em hora (`painelcontrole:crm-ler`), só leitura, sem guardar nome nem celular. Conta e token por cliente na plataforma, com o token cifrado.
 - GE2: abas Análise de Tráfego e Análise Instagram no Painel de Controle. A plataforma conecta a planilha do Google Ads de cada cliente, e `painelcontrole:ads-ler` a lê de hora em hora (só leitura).
 - GE3: módulo **Painel Comercial** (Gestão, Configurações e Previsibilidade), com metas por mês, comissão por categoria e vendedora, e simulador. O card Gestão da Operação e a aba Bonificações do Painel de Controle abrem dentro do SaaS.
+- GE4: painel individual da vendedora (`/painel-comercial/meu`, com o login dela), plano de desenvolvimento (PDI) e prévia da bonificação pela regra do simulador. Em Configurações, cada vendedora é ligada a um usuário da Equipe. O link individual antigo do card Gestão abre o painel novo. Permissão nova: `painelcomercial.individual.view`.
 - Correção: o token do Kommo não fica mais guardado na sessão quando o formulário da plataforma volta com erro.

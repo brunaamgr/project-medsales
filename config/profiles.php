@@ -27,6 +27,8 @@ return [
                 'operacao.agendamentos.view', 'operacao.orcamentos.view', 'operacao.orcamentos_abertos.view', 'operacao.exames.view', 'operacao.manual.view',
                 // Operação da Pinhabel (ADR 0015): agenda e guia, como o perfil "só agenda + guia" do legado.
                 'operacao.pinhabel_agendamento.view', 'operacao.pinhabel_guia.view',
+                // Painel individual (GE4): só abre para quem a gestão ligou a uma vendedora, e só com os dados dela.
+                'painelcomercial.individual.view',
             ],
         ],
     ],

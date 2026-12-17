@@ -26,7 +26,7 @@ beforeEach(function () {
     $this->metas = fn (array $mais = []): array => array_replace_recursive(MetasDoMes::PADRAO, [
         'minima' => ['faturamento' => 20000, 'tm' => 10000], 'ideal' => ['faturamento' => 50000, 'tm' => 15000], 'superada' => ['faturamento' => 100000, 'tm' => 20000], 'extras' => [],
     ], $mais);
-    $this->salvar = fn (string $mes, array $metas, array $vendedoras = ['Ana', 'Bia'], int $revisao = 0) => $this->putJson($this->url($this->a, '/painel-comercial/dados/configuracoes'), compact('mes', 'metas', 'vendedoras', 'revisao'));
+    $this->salvar = fn (string $mes, array $metas, array $vendedoras = ['Ana', 'Bia'], int $revisao = 0) => $this->putJson($this->url($this->a, '/painel-comercial/dados/configuracoes'), ['mes' => $mes, 'metas' => $metas, 'revisao' => $revisao, 'vendedoras' => array_map(fn (string|array $v): array => is_array($v) ? $v : ['nome' => $v], $vendedoras)]);
     $this->n = 0;
     $this->cirurgia = fn (string $quem, string $data, float $valor, string $status = 'Ativa') => FechamentoCirurgia::query()->create(['codigo' => 'C'.++$this->n, 'paciente' => 'Paciente '.$this->n, 'consultora' => $quem, 'data_cirurgia' => $data, 'valor' => $valor, 'valor_reserva' => 0, 'status' => $status]);
     $this->consulta = fn (string $quem, string $data, float $valor, array $mais = []) => Consulta::query()->create($mais + ['codigo' => 'CS'.++$this->n, 'paciente' => 'Paciente '.$this->n, 'consultora' => $quem, 'medico' => 'Médico Teste', 'data_consulta' => $data, 'valor_consulta' => $valor, 'status' => 'Ativa']);
@@ -34,8 +34,8 @@ beforeEach(function () {
     $this->produto = fn (string $quem, string $data, float $valor, array $mais = []) => VendaProduto::query()->create($mais + ['codigo' => 'PR'.++$this->n, 'data' => $data, 'paciente' => 'Paciente '.$this->n, 'consultora' => $quem, 'produto' => 'Creme', 'valor' => $valor, 'status' => 'Ativa']);
 });
 
-it('as três telas saem limpas, com a marca do cliente', function () {
-    foreach (['', '/previsibilidade', '/configuracoes'] as $caminho) {
+it('as telas da gestão saem limpas, com a marca do cliente', function () {
+    foreach (['', '/previsibilidade', '/configuracoes', '/previa', '/meu'] as $caminho) {
         $r = $this->get($this->url($this->a, '/painel-comercial'.$caminho))->assertOk()->assertHeader('X-Frame-Options', 'SAMEORIGIN');
         expect((string) $r->getContent())->toContain('Alfa')->not->toContain('%%')->not->toContain('Pinhabel')->not->toContain('https://')->not->toContain('LOGIN_PASSWORD');
     }
@@ -152,7 +152,7 @@ it('recusa valores inválidos e vendedora repetida, e mantém o registro de quem
     ($this->salvar)('2026-13', ($this->metas)())->assertStatus(422);
     ($this->salvar)('2026-11', ($this->metas)(), ['Carla', 'Aná'], 1)->assertOk();
     expect($id('Aná'))->toBe($ana)->and($id('Bia'))->toBeNull();
-    ($this->dados)('configuracoes')->assertJsonPath('vendedoras', ['Carla', 'Aná']);
+    expect(array_column(($this->dados)('configuracoes')->json('vendedoras'), 'nome'))->toBe(['Carla', 'Aná']);
 });
 
 it('um cliente não vê os números do outro e só a Administração abre', function () {
@@ -175,7 +175,7 @@ it('um cliente não vê os números do outro e só a Administração abre', func
     ($this->dados)('gestao')->assertOk();
 });
 
-it('o card Gestão e a aba Bonificações abrem o módulo, e o painel da vendedora continua no endereço dela', function () {
+it('o card Gestão e a aba Bonificações abrem o módulo, e o link antigo da vendedora abre o painel dela', function () {
     $contexto = function (string $caminho, string $nome): array {
         $html = (string) $this->get($this->url($this->a, $caminho))->assertOk()->getContent();
         preg_match('/window\.'.$nome.' = (\{.*?\});<\/script>/', $html, $m);
@@ -190,7 +190,7 @@ it('o card Gestão e a aba Bonificações abrem o módulo, e o painel da vendedo
     expect($gestao(null))->toBe('/painel-comercial')
         ->and($gestao('https://painelcomercial.clinicapinhabel.com.br/'))->toBe('/painel-comercial')
         ->and($gestao('https://painelcentral.clinicapinhabel.com.br/'))->toBe('/painel-controle')
-        ->and($gestao('https://painelcomercial.clinicapinhabel.com.br/v/exemplo'))->toBe('https://painelcomercial.clinicapinhabel.com.br/v/exemplo')
+        ->and($gestao('https://painelcomercial.clinicapinhabel.com.br/v/exemplo'))->toBe('/painel-comercial/meu')
         ->and($contexto('/painel-controle', 'MS_CONTEXTO')['comercialUrl'])->toBe('/painel-comercial');
 
     // Sem o módulo, a aba some e o card fica com o endereço do cadastro.

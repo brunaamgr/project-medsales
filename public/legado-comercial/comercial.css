@@ -8,7 +8,7 @@ h1 { font-size: 34px; font-weight: 600; line-height: 1.15; }
 h2 { font-size: 20px; font-weight: 600; line-height: 1.3; }
 h3 { font-size: 16px; font-weight: 600; }
 a { color: inherit; }
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--gold-light); outline-offset: 2px; }
 .rotulo { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); }
@@ -29,8 +29,8 @@ button { cursor: pointer; }
 .botao:disabled { opacity: .5; cursor: default; }
 .ligacao { background: none; border: 0; color: var(--gold); padding: 6px 0; font-size: 14px; }
 .ligacao.remover { color: var(--erro); padding: 6px 10px; font-size: 13px; }
-select, input[type=text], input[type=number] { width: 100%; min-height: 38px; padding: 7px 12px; border: 1px solid var(--linha); border-radius: 8px; background: #fff; }
-select:focus, input:focus { border-color: var(--gold); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 15%, transparent); }
+select, textarea, input[type=text], input[type=number] { width: 100%; min-height: 38px; padding: 7px 12px; border: 1px solid var(--linha); border-radius: 8px; background: #fff; }
+select:focus, textarea:focus, input:focus { border-color: var(--gold); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 15%, transparent); }
 .mes { display: flex; gap: 8px; }
 .mes select { width: auto; min-height: 34px; padding: 4px 10px; font-size: 13px; color: var(--gold); }
 .card { background: var(--sup); border: 1px solid var(--borda); border-radius: 16px; padding: 24px; box-shadow: 0 4px 24px -8px rgba(30,58,107,.18); min-width: 0; }
@@ -148,7 +148,28 @@ section.card > .nota { margin: 4px 0 16px; }
 .recado.ruim { background: var(--erro); }
 .fim { display: flex; justify-content: flex-end; }
 
+/* Painel individual, prévia e PDI */
+.centro { text-align: center; }
+.centro > strong { display: block; font-size: 44px; font-weight: 600; line-height: 1.25; color: var(--gold); margin-top: 8px; }
+.centro > p + p { margin-top: 10px; }
+.previa { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border: 1px solid var(--gold-light); background: var(--tinta); border-radius: 12px; padding: 14px 18px; margin-bottom: 24px; }
+.fonte + .fonte { margin-top: 32px; }
+.fonte .nivel .sit { text-transform: none; letter-spacing: 0; }
+.links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+textarea { resize: vertical; }
+.ponto { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; border: 1px solid var(--borda); border-radius: 16px; background: #fff; padding: 20px; }
+.ponto + .ponto, .bloco + .bloco.pdi { margin-top: 16px; }
+.ponto h3 { margin-top: 6px; overflow-wrap: anywhere; }
+.tarefa { margin-top: 12px; }
+.tarefa label { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; overflow-wrap: anywhere; }
+.tarefa label > span { min-width: 0; }
+.tarefa input[type=checkbox] { flex: none; width: 22px; height: 22px; accent-color: #16a34a; }
+.tarefa.feita label span { text-decoration: line-through; color: var(--suave); }
+.tarefa textarea { margin: 8px 0 0 34px; width: calc(100% - 34px); }
+.feito { border: 1px solid rgba(22,163,74,.25); background: #f0fdf4; border-radius: 8px; padding: 8px 12px; font-size: 12px; margin: -4px 0 12px; white-space: pre-line; overflow-wrap: anywhere; }
+.feito b { color: var(--ok); }
+
 @media (max-width: 1180px) { .progresso { grid-template-columns: 1fr; } .progresso .tm { border-left: 0; padding-left: 0; } }
-@media (max-width: 860px) { .g2, .g21, .g3, .g4, .campos, .chips, .detalhes { grid-template-columns: 1fr; } .g4 { gap: 12px; } }
+@media (max-width: 860px) { .g2, .g21, .g3, .g4, .campos, .chips, .detalhes, .ponto { grid-template-columns: 1fr; } .g4 { gap: 12px; } }
 @media (max-width: 560px) { main { padding: 24px 14px; } h1 { font-size: 26px; } .card { padding: 18px 16px; } .niveis { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

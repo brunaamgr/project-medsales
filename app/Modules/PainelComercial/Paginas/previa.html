@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+%%CABECALHO%%
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prévia da bonificação · %%MARCA%%</title>
+  <link rel="stylesheet" href="%%PUBLICO:legado-comercial/comercial.css%%">
+</head>
+<body>
+  <main>
+    <div class="previa"><p><strong>Pré-visualização.</strong> Painel calculado pela regra do simulador. A bonificação oficial continua inalterada até sua aprovação.</p><a class="botao" data-link="gestaoUrl" id="oficial">Ver painel oficial &rarr;</a></div>
+    <div class="topo">
+      <div>
+        <h1>Prévia da bonificação</h1>
+        <div class="topo-linha"><span class="marca">%%MARCA%%</span><span class="mes" id="mes"></span></div>
+      </div>
+    </div>
+    <div id="tela" aria-live="polite"><p class="vazio">Carregando…</p></div>
+  </main>
+  <script src="%%PUBLICO:legado-comercial/comercial.js%%"></script>
+  <script>
+    'use strict';
+    var esc = CM.esc, brl = CM.brl, card = CM.card, d = null, filtro = '', aberta = '', tela = document.getElementById('tela');
+    var NOMES = { minima: 'Mínima', ideal: 'Ideal', superada: 'Superada' };
+
+    function carregar(mes) {
+      CM.pedir(mes).then(function (r) {
+        if (mes && CM.mesDoEndereco() !== mes) return;
+        d = r; filtro = ''; aberta = '';
+        CM.seletor(document.getElementById('mes'), d.mes, d.anos, function (m) { history.replaceState(null, '', '?mes=' + m); carregar(m); });
+        document.getElementById('oficial').href = CM.ctx.gestaoUrl + '?mes=' + d.mes;
+        desenhar();
+      }).catch(function () { CM.falhou(tela, function () { carregar(mes); }); });
+    }
+
+    /* niveis: [{nome, alvo, linha, batido}]; o destaque é a Ideal, que é a meta a bater. */
+    function escada(nome, atual, niveis) {
+      return '<div class="fonte"><div class="linha-titulo"><h3>' + esc(nome) + '</h3><span>atual <strong class="ouro num">' + brl(atual) + '</strong></span></div><div class="niveis">' + niveis.map(function (n) {
+        var batido = n.alvo > 0 && atual >= n.alvo;
+        return '<div class="nivel' + (batido ? ' batido' : n.nome === 'Ideal' ? ' proximo' : '') + '"><p class="nome">' + n.nome + '</p><p class="alvo num">' + (n.alvo > 0 ? CM.compacto(n.alvo) : '—') + '</p>' + (n.qtd ? '<p class="nota">' + n.qtd + ' no mês</p>' : '') + '<p class="pct">' + n.linha + '</p><p class="sit">' + (batido ? '✓ Conquistada' : n.alvo > 0 ? 'Faltam ' + CM.compacto(n.alvo - atual) : 'Sem meta') + '</p></div>';
+      }).join('') + '</div></div>';
+    }
+    function progresso() {
+      var corpo = d.simulador ? d.fontes.map(function (f) {
+        // 80, 100 e 120%: as três faixas fixas da tela de produção.
+        return escada(f.nome, f.atual, [['Mínima', .8], ['Ideal', 1], ['Superada', 1.2]].map(function (x) {
+          var alvo = f.meta * x[1], pct = f.pct * x[1];
+          return { nome: x[0], alvo: alvo, qtd: f.qtd_meta ? Math.round(f.qtd_meta * x[1]) : 0, linha: 'Comissão: ' + CM.pct(pct) + '% | ' + brl(alvo * pct / 100) };
+        }));
+      }).join('') : escada('Cirurgias marcadas', d.totais.time.cirurgias.fat, ['minima', 'ideal', 'superada'].map(function (n) {
+        return { nome: NOMES[n], alvo: d.metas[n].faturamento, linha: CM.pct(d.metas.percentuais['cirurgia_' + n]) + '% comissão' };
+      }));
+      return card('Progresso metas', d.simulador ? 'Faturamento atual × meta por fonte' : '', corpo || '<p class="vazio">O simulador não tem fontes neste mês.</p>');
+    }
+    function bonificacao() {
+      var t = d.totais, v = filtro ? t.vendedoras.find(function (x) { return x.nome === filtro; }) : null, q = v || t.time, p = d.metas.percentuais;
+      var velha = { consultas: p.consulta, cirurgias: t.pct_cirurgia, produtos: p.produto, protocolos: p.protocolo };
+      function pct(c) { var f = d.simulador ? d.fontes.filter(function (x) { return x.categoria === c; }).pop() : null; return CM.pct(d.simulador ? (f ? f.pct : 0) : velha[c]); }
+      var linhas = [['consultas', 'Consultas'], ['cirurgias', 'Cirurgias'], ['produtos', 'Produtos'], ['protocolos', 'Protocolos']]
+        .filter(function (c) { return !v || !d.simulador || v.pesos[c[0]] > 0; })
+        .map(function (c) { return [c[0], c[1] + ' (' + pct(c[0]) + '%)', q[c[0]].com, q[c[0]].itens]; });
+      if (d.paga_aplicacoes) linhas.push(['aplicacoes', 'Aplicações Mounjaro (' + q.aplicacoes.meses + ' × ' + brl(p.aplicacao) + ')', q.aplicacoes.com, q.protocolos.itens]);
+      if (q.extras > 0) linhas.push(['extras', 'Metas extras', q.extras, []]);
+      var premio = d.simulador ? (v ? v.premio : t.vendedoras.reduce(function (s, x) { return s + x.premio; }, 0)) : 0;
+      if (premio > 0) linhas.push(['premio', 'Prêmio das metas gerais', premio, []]);
+      return card('Bonificação do time', 'Projeção real do mês', CM.grupo([['', 'Time']].concat(d.vendedoras.map(function (x) { return [x.nome, x.nome]; })), filtro, 'filtro') +
+        '<div class="total"><strong class="num">' + brl(q.comissao) + '</strong><span class="rotulo">' + (v ? 'Individual: <span class="ouro">' + esc(v.nome) + (d.simulador ? ' · ' + esc(v.faixa) : '') + '</span>' : d.simulador ? 'Soma do que a equipe recebe hoje' : 'Nível atual: <span class="ouro">' + (t.nivel ? 'Meta ' + NOMES[t.nivel] : 'Nenhuma meta atingida') + '</span>') + '</span>' +
+        (v && d.simulador ? '<p class="nota">Metas pessoais: ' + CM.pct(v.atingimento) + '% atingidas</p>' : '') + '</div><p class="nota">Clique numa categoria para ver os itens que entraram.</p>' + CM.parcelas(linhas, aberta));
+    }
+    function categorias() {
+      var t = d.totais.time;
+      return card('Vendas por categoria', '', '<ul>' + [['Consultas', 'consultas', t.consultas], ['Cirurgias', 'cirurgias', t.cirurgias], ['Produtos', 'produtos', t.produtos], ['Protocolo de emagrecimento', 'vendas', t.protocolos]].map(function (c) {
+        return '<li class="categoria"><span><strong>' + c[0] + '</strong><br><span class="nota">' + c[2].qtd + ' ' + c[1] + '</span></span><span class="num">' + brl(c[2].fat) + '</span></li>';
+      }).join('') + '</ul>') + card('Prévia individual', 'Como cada vendedora veria', '<div class="links">' + d.vendedoras.map(function (v) {
+        return '<a class="botao" href="' + esc(location.pathname.replace(/\/$/, '') + '/' + v.id + '?mes=' + d.mes) + '">' + esc(v.nome) + '</a>';
+      }).join('') + '</div>' + (d.vendedoras.length ? '' : '<p class="nota">Nenhuma vendedora cadastrada.</p>'));
+    }
+    function desenhar() {
+      tela.innerHTML = (d.simulador ? '' : '<p class="aviso">O simulador de bonificação não tem ' + CM.mesTexto(d.mes) + '. Os valores abaixo são os da regra das Configurações.</p>') +
+        progresso() + '<div id="bonificacao">' + bonificacao() + '</div>' + categorias();
+    }
+    tela.addEventListener('click', function (e) {
+      var b = e.target.closest('button'), foco;
+      if (!b) return;
+      if (b.dataset.parcela) { aberta = aberta === b.dataset.parcela ? '' : b.dataset.parcela; foco = '[data-parcela="' + b.dataset.parcela + '"]'; }
+      else if (b.closest('[data-grupo=filtro]')) { filtro = b.dataset.valor; foco = '[aria-pressed=true]'; }
+      else return;
+      document.getElementById('bonificacao').innerHTML = bonificacao();
+      document.querySelector('#bonificacao ' + foco).focus();
+    });
+    carregar(CM.mesDoEndereco());
+  </script>
+</body>
+</html>
