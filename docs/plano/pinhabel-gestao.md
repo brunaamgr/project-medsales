@@ -11,12 +11,12 @@ O card "Gestão" abre, por padrão, o **Painel Comercial** (`painelcomercial.` e
 | Aba em produção | No SaaS | De onde vêm os dados | Situação em produção |
 |---|---|---|---|
 | Visão Geral | Pronta | Operação e Kommo | Funciona |
-| Análise de Tráfego | Falta | Google Ads (planilha lida por conta de serviço) e Kommo | Google Ads funciona. Meta Ads mostra "não configurado" |
-| Análise Instagram | Falta | Nenhum | Mostra "em construção": nunca foi conectada |
+| Análise de Tráfego | Pronta (GE2) | Google Ads (planilha lida por conta de serviço) e Kommo | Google Ads funciona. Meta Ads mostra "não configurado" |
+| Análise Instagram | Pronta (GE2), com o mesmo aviso | Nenhum | Mostra "em construção": nunca foi conectada |
 | Análise CRM | Pronta (GE1) | `leads_crm`, sincronizada do Kommo de hora em hora | Funciona: 3.155 leads, 6 funis, 33 etapas |
 | Agendamentos | Pronta | Operação | Funciona |
 | Cirurgias | Pronta | Operação | Funciona |
-| Bonificações | Falta | Abre o Painel Comercial dentro da aba | Funciona |
+| Bonificações | Pronta (GE3) | Abre o Painel Comercial dentro da aba | Funciona |
 | Financeiro | Pronta | Operação | Funciona |
 
 ### Regras da Análise CRM
@@ -51,8 +51,8 @@ Metas, objetivos, fotos e PDI ficam no Vercel Blob, fora do banco: a consulta do
 | Card | Entrega | Depende de |
 |---|---|---|
 | GE1 | Análise CRM e os leads da Visão Geral. **Pronto.** Leads por cliente, sem nome nem celular, que nenhuma tela mostra; leitura do Kommo de hora em hora. Não precisa importar a tabela antiga | Token do Kommo, digitado pela PO no SaaS |
-| GE2 | Análise de Tráfego e tela do Instagram, com os mesmos avisos da produção | GE1; conta de serviço e planilha do Google Ads |
-| GE3 | Painel Comercial: Gestão, Configurações e Previsibilidade. Card Gestão e aba Bonificações passam a abrir dentro do SaaS | Ler as regras de comissão inteiras |
+| GE2 | **Pronto no ambiente local.** Análise de Tráfego, com a leitura da planilha do Google Ads, e Instagram, com os mesmos avisos da produção | GE1; conta de serviço e planilha do Google Ads |
+| GE3 | **Pronto no ambiente local.** Painel Comercial: Gestão, Configurações e Previsibilidade. Card Gestão e aba Bonificações passam a abrir dentro do SaaS | Ler as regras de comissão inteiras |
 | GE4 | Painel da vendedora, mural, PDI e prévia da bonificação | GE3; como trazer o que está no Vercel Blob |
 | GE5 | Consulta marcada na Operação atualiza o lead no Kommo, como em produção | GE1; ligar só na virada, porque grava no CRM real |
 

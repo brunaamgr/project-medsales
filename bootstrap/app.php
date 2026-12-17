@@ -31,6 +31,8 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Quando a validação falha, o formulário volta preenchido pela sessão: chaves de integração ficam fora disso.
+        $exceptions->dontFlash(['token', 'conta_google']);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

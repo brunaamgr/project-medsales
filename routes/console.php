@@ -9,11 +9,14 @@ use App\Modules\Operacao\Models\Legado\GoogleFila;
 use App\Modules\Operacao\Pinhabel\Legado\GoogleAgenda as GoogleAgendaPinhabel;
 use App\Modules\Operacao\Pinhabel\Models\GoogleFila as GoogleFilaPinhabel;
 use App\Modules\PainelControle\Crm\Conexao;
-use App\Modules\PainelControle\Crm\FalhaKommo;
 use App\Modules\PainelControle\Crm\Kommo;
+use App\Modules\PainelControle\FalhaLeitura;
+use App\Modules\PainelControle\Trafego\ContaGoogle;
+use App\Modules\PainelControle\Trafego\GoogleAds;
 use App\Modules\PreAnamnese\Anexos;
 use App\Modules\PreAnamnese\Models\Versao;
 use App\Modules\PreAnamnese\Perguntas;
+use Illuminate\Console\Command;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -60,31 +63,39 @@ Artisan::command('operacao-pinhabel:google-reenviar', function (TenantContext $c
 
 Schedule::command('operacao-pinhabel:google-reenviar')->everyFiveMinutes()->withoutOverlapping();
 
-// GE1 (ADR 0022): lê os leads do Kommo de cada cliente conectado. Só leitura no Kommo. Roda e termina (sem worker).
-Artisan::command('painelcontrole:crm-ler {cliente? : slug do cliente; sem ele, todos}', function (TenantContext $context, Entitlements $entitlements, Kommo $kommo) {
+// GE1 e GE2 (ADR 0022): leem o Kommo e a planilha do Google Ads de cada cliente conectado. Só leitura lá fora. Rodam e terminam (sem worker).
+$lerPainel = function (Command $comando, Closure $ler): int {
     $falhas = 0;
-    $slug = $this->argument('cliente');
+    $slug = $comando->argument('cliente');
     foreach (Tenant::query()->when($slug !== null, fn ($q) => $q->where('slug', $slug))->get() as $tenant) {
-        $conexao = Conexao::de($tenant);
-        if ($conexao === null) {
-            continue;
-        }
-        $context->run($tenant, function () use ($tenant, $conexao, $entitlements, $kommo, &$falhas): void {
-            if (! $entitlements->feature('painelcontrole.painel')) {
+        app(TenantContext::class)->run($tenant, function () use ($comando, $ler, $tenant, &$falhas): void {
+            if (! app(Entitlements::class)->feature('painelcontrole.painel')) {
                 return;
             }
             try {
-                $this->info("{$tenant->slug}: {$kommo->sincronizar($conexao)} lead(s).");
-            } catch (FalhaKommo $e) {
+                $lido = $ler($tenant);
+                if ($lido !== null) {
+                    $comando->info("{$tenant->slug}: {$lido}.");
+                }
+            } catch (FalhaLeitura $e) {
                 $falhas++;
-                $this->error("{$tenant->slug}: {$e->getMessage()}");
+                $comando->error("{$tenant->slug}: {$e->getMessage()}");
             }
         });
     }
 
     return $falhas > 0 ? 1 : 0;
+};
+
+Artisan::command('painelcontrole:crm-ler {cliente? : slug do cliente; sem ele, todos}', function (Kommo $kommo) use ($lerPainel) {
+    return $lerPainel($this, fn (Tenant $t): ?string => ($c = Conexao::de($t)) === null ? null : $kommo->sincronizar($c).' lead(s)');
 })->purpose('Lê os leads do Kommo para a Análise CRM');
 
+Artisan::command('painelcontrole:ads-ler {cliente? : slug do cliente; sem ele, todos}', function (GoogleAds $google) use ($lerPainel) {
+    return $lerPainel($this, fn (Tenant $t): ?string => ($c = ContaGoogle::de($t)) === null ? null : $google->sincronizar($c).' mês(es)');
+})->purpose('Lê a planilha do Google Ads para a Análise de Tráfego');
+
+Schedule::command('painelcontrole:ads-ler')->hourlyAt(17)->withoutOverlapping();
 Schedule::command('painelcontrole:crm-ler')->hourlyAt(7)->withoutOverlapping();
 
 // PN01 (ADR 0014): apaga anexos da pré-anamnese que subiram e não entraram em nenhuma resposta. Roda e termina.

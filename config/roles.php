@@ -27,7 +27,7 @@ $painelPinhabel = [
 $painelPinhabelAtendimento = ['operacao.pinhabel_agendamento.view', 'operacao.pinhabel_guia.view'];
 $painelAtendimento = ['operacao.agendamentos.view', 'operacao.orcamentos.view', 'operacao.orcamentos_abertos.view', 'operacao.exames.view', 'operacao.manual.view', 'acompanhamento.painel.view', 'acompanhamento.pacientes.manage'];
 
-// Sistemas externos que viraram módulos (ADR 0021). Bonificações, Painel de Controle e Precificação têm ganho de pessoas,
+// Sistemas externos que viraram módulos (ADR 0021). Bonificações, Painel Comercial, Painel de Controle e Precificação têm ganho de pessoas,
 // faturamento e custos da clínica: só a Administração.
 $processosConsulta = ['processos.painel.view', 'scripts.painel.view'];
 $processosEdicao = [...$processosConsulta, 'processos.painel.manage', 'scripts.painel.manage'];
@@ -44,7 +44,7 @@ return [
     // Super Adm do cliente: tudo que existir, limitado ao que foi contratado.
     'tenant_owner' => ['name' => 'Super Adm', 'level' => 90, 'grants_all_except' => ['core.tenant.manage', 'core.module.manage'], 'grants' => []],
 
-    'tenant_admin' => ['name' => 'Administração', 'level' => 80, 'grants' => ['tenant' => [...$usuarios, ...$painel, ...$painelPinhabel, ...$processosEdicao, 'bonificacoes.painel.manage', 'painelcontrole.painel.view', 'precificacao.painel.manage', 'precificacao.revisao.manage']]],
+    'tenant_admin' => ['name' => 'Administração', 'level' => 80, 'grants' => ['tenant' => [...$usuarios, ...$painel, ...$painelPinhabel, ...$processosEdicao, 'bonificacoes.painel.manage', 'painelcomercial.painel.manage', 'painelcontrole.painel.view', 'precificacao.painel.manage', 'precificacao.revisao.manage']]],
 
     'manager' => ['name' => 'Gestão', 'level' => 60, 'grants' => ['tenant' => [...$painelAtendimento, 'operacao.painel_central.view', 'operacao.estoque.view', 'acompanhamento.configuracoes.manage', 'acompanhamento.atendimento.manage', 'preanamnese.respostas.view', ...$processosEdicao]]],
 

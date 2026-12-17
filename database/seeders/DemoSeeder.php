@@ -52,7 +52,7 @@ class DemoSeeder extends Seeder
     }
 
     /** Sistemas externos da Pinhabel que viraram módulos (ADR 0021). */
-    private const EXTERNOS = ['processos', 'scripts', 'bonificacoes', 'painelcontrole', 'precificacao'];
+    private const EXTERNOS = ['processos', 'scripts', 'bonificacoes', 'painelcomercial', 'painelcontrole', 'precificacao'];
 
     /** @return array<string, array{name: string, modules: list<string>, features: list<string>}> */
     private static function clients(): array

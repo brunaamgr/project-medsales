@@ -4,6 +4,7 @@ use App\Core\Platform\Models\PlatformAdmin;
 use App\Core\Users\Models\User;
 use App\Modules\PainelControle\Crm\Conexao;
 use App\Modules\PainelControle\Models\Lead;
+use App\Modules\PainelControle\Models\LeituraAds;
 use App\Modules\PainelControle\Models\LeituraCrm;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request as Pedido;
@@ -123,6 +124,33 @@ it('a tela recebe só o que usa, avisa quando não há conexão e não mistura c
     $this->flushSession();
     $this->login($this->a, $this->member($this->a, 'reception'));
     $dados($this->a)->assertForbidden();
+});
+
+it('o tráfego junta o Google Ads com os leads do site, só do próprio cliente', function () {
+    $this->login($this->a, $this->member($this->a, 'tenant_owner'));
+    $url = fn ($t) => $this->url($t, '/painel-controle/dados/trafego');
+    $this->getJson($url($this->a))->assertOk()->assertJsonPath('conectado', false)->assertJsonPath('crm_conectado', false)->assertJsonCount(0, 'meses');
+
+    ($this->conectar)($this->a);
+    ($this->kommo)([[
+        ($this->lead)(1, ['custom_fields_values' => [['field_id' => 11, 'values' => [['value' => 'Sim']]]], '_embedded' => ['tags' => [['name' => 'Mounjaro']]]]),
+        ($this->lead)(2, ['custom_fields_values' => [['field_id' => 11, 'values' => [['value' => 'Não']]]]]),
+        ($this->lead)(3),
+    ]]);
+    Artisan::call('painelcontrole:crm-ler');
+    $mes = ['mes' => '2026-12', 'nome' => 'Dezembro/2026', 'investimento' => 1500.5, 'impressoes' => 1349, 'cliques' => 229];
+    ($this->em)($this->a, fn () => LeituraAds::query()->create(['meses' => [$mes], 'termos' => [['termo' => 'médico de coluna', 'cliques' => 3, 'impressoes' => 10, 'ctr' => 0.3]], 'lido_em' => now()]));
+
+    $r = $this->getJson($url($this->a))->assertOk()->assertJsonPath('conectado', true)->assertJsonPath('crm_conectado', true)
+        ->assertJsonPath('meses.0', $mes)->assertJsonPath('termos_pesquisa.0.cliques', 3)->assertJsonCount(1, 'leads')->assertJsonPath('leads.0.tags', ['Mounjaro']);
+    expect((string) $r->getContent())->not->toContain('Inventado');
+
+    $this->flushSession();
+    $this->login($this->b, $this->member($this->b, 'tenant_owner'));
+    $this->getJson($url($this->b))->assertOk()->assertJsonPath('conectado', false)->assertJsonCount(0, 'leads')->assertJsonCount(0, 'meses');
+    $this->flushSession();
+    $this->login($this->a, $this->member($this->a, 'reception'));
+    $this->getJson($url($this->a))->assertForbidden();
 });
 
 it('a plataforma conecta, guarda o token cifrado, não o mostra e só aceita o que o Kommo confirma', function () {

@@ -101,9 +101,12 @@
       </div>
       <nav class="sidebar-nav" aria-label="Telas do painel">
         <button type="button" class="nav-item active" data-section="visaoGeral">Visão Geral</button>
+        <button type="button" class="nav-item" data-section="trafego">Análise de Tráfego</button>
+        <button type="button" class="nav-item" data-section="organico">Análise Instagram</button>
         <button type="button" class="nav-item" data-section="crm">Análise CRM</button>
         <button type="button" class="nav-item" data-section="agendamentos">Agendamentos</button>
         <button type="button" class="nav-item" data-section="calendario">Cirurgias</button>
+        <button type="button" class="nav-item" data-section="bonificacoes">Bonificações</button>
         <button type="button" class="nav-item" data-section="financeiro">Financeiro</button>
       </nav>
       <div class="sidebar-footer">
@@ -124,9 +127,12 @@
       </div>
       <div class="content">
         <section id="secVisaoGeral" class="dash-section active"><iframe class="dash-iframe" title="Visão Geral" data-tela="visao-geral"></iframe></section>
+        <section id="secTrafego" class="dash-section"><iframe class="dash-iframe" title="Análise de Tráfego" data-tela="trafego"></iframe></section>
+        <section id="secOrganico" class="dash-section"><iframe class="dash-iframe" title="Análise Instagram" data-tela="organico"></iframe></section>
         <section id="secCrm" class="dash-section"><iframe class="dash-iframe" title="Análise CRM" data-tela="crm"></iframe></section>
         <section id="secAgendamentos" class="dash-section"><iframe class="dash-iframe" title="Agendamentos" data-tela="agendamentos"></iframe></section>
         <section id="secCalendario" class="dash-section"><iframe class="dash-iframe" title="Cirurgias" data-tela="calendario"></iframe></section>
+        <section id="secBonificacoes" class="dash-section"><iframe class="dash-iframe" title="Bonificações" data-tela="bonificacoes"></iframe></section>
         <section id="secFinanceiro" class="dash-section"><iframe class="dash-iframe" title="Financeiro" data-tela="financeiro"></iframe></section>
       </div>
     </div>
@@ -187,13 +193,16 @@
       });
       menu(false);
       var iframe = secao(s).querySelector('iframe');
-      if (!iframe.src) { iframe.src = window.MS_CONTEXTO.telasUrl + iframe.dataset.tela; marcarHora(); }
+      // Bonificações é o módulo Painel Comercial, aberto dentro da aba.
+      if (!iframe.src) { iframe.src = s === 'bonificacoes' ? window.MS_CONTEXTO.comercialUrl : window.MS_CONTEXTO.telasUrl + iframe.dataset.tela; marcarHora(); }
       attachIframeAutoResize(iframe);
     }
+    // Configurações do Painel Comercial com alteração não salva: recarregar apagaria o que foi digitado.
+    function editando(f) { try { return f.contentWindow.MS_EDITANDO === true; } catch (e) { return false; } }
     // A tela aberta relê agora; as outras, quando forem abertas de novo.
     function atualizar() {
       document.querySelectorAll('iframe.dash-iframe').forEach(function (f) {
-        if (!f.src) return;
+        if (!f.src || editando(f)) return;
         if (f.closest('.dash-section') === secao(atual)) f.contentWindow.location.reload(); else f.removeAttribute('src');
       });
       marcarHora();
@@ -206,6 +215,7 @@
     document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - lidoEm > INTERVALO) atualizar(); });
     function doEndereco() { var h = location.hash.slice(1); return document.querySelector('.nav-item[data-section="' + CSS.escape(h) + '"]') ? h : 'visaoGeral'; }
     window.addEventListener('hashchange', function () { if (doEndereco() !== atual) switchSection(doEndereco()); });
+    if (!window.MS_CONTEXTO.comercialUrl) document.querySelectorAll('[data-section="bonificacoes"], #secBonificacoes').forEach(function (x) { x.remove(); });
     switchSection(doEndereco());
   </script>
 </body>

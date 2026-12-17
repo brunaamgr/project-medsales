@@ -65,7 +65,7 @@ it('lista os módulos com situação e uso', function () {
 });
 
 it('o catálogo real tem a Operação (linhas Mychelle e Pinhabel) e o Acompanhamento e a Pré-anamnese (ADR 0018 a 0020) e os módulos vindos dos sistemas externos (ADR 0021)', function () {
-    expect(array_keys(($this->real)()->business()))->toBe(['acompanhamento', 'bonificacoes', 'operacao', 'painelcontrole', 'preanamnese', 'precificacao', 'processos', 'scripts']);
+    expect(array_keys(($this->real)()->business()))->toBe(['acompanhamento', 'bonificacoes', 'operacao', 'painelcomercial', 'painelcontrole', 'preanamnese', 'precificacao', 'processos', 'scripts']);
 });
 
 it('mostra funcionalidades, permissões, situação, configurações e clientes', function () {
@@ -227,7 +227,7 @@ it('audita na plataforma e no cliente alterado', function () {
 
 it('a Operação tem as duas linhas prontas e o Acompanhamento, os cinco submódulos e a Pré-anamnese, os três; os vindos dos sistemas externos têm um painel cada', function () {
     $ready = array_map(fn ($m) => count(array_filter($m->features, fn ($f) => $f['available'])), ($this->real)()->business());
-    expect($ready)->toEqual(['acompanhamento' => 5, 'bonificacoes' => 1, 'operacao' => 30, 'painelcontrole' => 1, 'preanamnese' => 3, 'precificacao' => 1, 'processos' => 1, 'scripts' => 1]);
+    expect($ready)->toEqual(['acompanhamento' => 5, 'bonificacoes' => 1, 'operacao' => 30, 'painelcomercial' => 1, 'painelcontrole' => 1, 'preanamnese' => 3, 'precificacao' => 1, 'processos' => 1, 'scripts' => 1]);
 });
 
 it('não muda funcionalidades prontas de outro módulo', function () {

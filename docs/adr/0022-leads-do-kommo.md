@@ -21,6 +21,8 @@
 - "Consultas realizadas" considera todos os leads desde a abertura. Em produção o agrupamento só era calculado para os leads que já tinham aparecido na tela.
 - Saíram os filtros e gráficos de responsável e local, que em produção já ficam escondidos.
 
+**Tráfego (GE2).** `painelcontrole_ads` guarda, por cliente, os totais por mês e os termos de pesquisa do Google Ads, sem dado de pessoa. A tela junta esses totais com os leads do Kommo marcados "Site? = Sim"; o servidor manda só esses leads. Leads e agendamentos usam as regras da produção. Sem o Kommo ligado, aparecem com traço, e não zero. Os filtros e gráficos do Meta Ads, que em produção ficam vazios por falta de conexão, não foram copiados: fica o aviso. Como em produção, uma conta de serviço do Google lê a planilha que um script do Google Ads preenche todo dia (abas `meses` e `termos_pesquisa`). O comando `painelcontrole:ads-ler` roda de hora em hora e pede só acesso de leitura. A plataforma configura por cliente, na mesma tela do Kommo: endereço da planilha e arquivo JSON da conta, com a chave cifrada. O pedido de acesso é assinado com o OpenSSL do PHP, sem pacote novo.
+
 **Consequências.**
 - Depois do deploy: `migrate`. O agendador do servidor (`schedule:run` a cada minuto) precisa estar ligado.
 - Não é preciso importar a tabela antiga: a primeira leitura traz a conta inteira.

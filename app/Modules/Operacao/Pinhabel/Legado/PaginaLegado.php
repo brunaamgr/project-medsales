@@ -36,6 +36,14 @@ final readonly class PaginaLegado
     /** Site antigo dos POPs, citado no Guia. */
     private const POPS_LEGADO = 'https://poperotinas.clinicapinhabel.com.br/';
 
+    /** Endereços antigos do card Gestão que já são módulo daqui (GE3) => [permissão, rota]. */
+    private const GESTAO_LEGADO = [
+        'painelcomercial.clinicapinhabel.com.br' => ['painelcomercial.painel.manage', 'painelcomercial.pagina'],
+        'gestao.clinicapinhabel.com.br' => ['painelcomercial.painel.manage', 'painelcomercial.pagina'],
+        'painelcentral.clinicapinhabel.com.br' => ['painelcontrole.painel.view', 'painelcontrole.pagina'],
+        'gestaopinhabel.medsalesbr.com' => ['painelcontrole.painel.view', 'painelcontrole.pagina'],
+    ];
+
     public function __construct(
         private AccessResolver $access,
         private Entitlements $entitlements,
@@ -134,14 +142,13 @@ final readonly class PaginaLegado
         [$r, $g, $b] = Color::rgb($cor);
 
         $pessoa = Pessoa::query()->where('user_id', $user->id)->first();
-        $urlGestao = $pessoa?->url_gestao;
 
         $contexto = [
             'nome' => $user->name,
             'permissoes' => $this->chaves($user),
             // Consultora: o legado guarda o próprio nome dela; vazio = não é.
             'consultora' => $pessoa?->consultora === true ? $user->name : '',
-            'urlGestao' => $urlGestao !== null && Pessoas::urlGestaoValida($urlGestao) ? $urlGestao : null,
+            'urlGestao' => $this->gestao($user, $pessoa?->url_gestao),
             // Tela Operadoras: o login e os acessos ficam na Equipe e nos Perfis.
             'equipeUrl' => $this->access->allows($user, 'core.usuario.view') ? route('employees.index', absolute: false) : null,
             'apiUrl' => route('operacao_pinhabel.legado.api', absolute: false),
@@ -242,6 +249,19 @@ final readonly class PaginaLegado
             fn (string $codigo): string => "'sha256-".base64_encode(hash('sha256', html_entity_decode($codigo, ENT_QUOTES | ENT_HTML5), true))."'",
             $m[1],
         )));
+    }
+
+    /**
+     * Para onde vai o card Gestão: o módulo daqui no lugar do site antigo que a pessoa usava. Sem endereço no cadastro,
+     * o Painel Comercial. O painel individual da vendedora (/v/…) ainda é o antigo, até o GE4.
+     */
+    private function gestao(User $user, ?string $url): ?string
+    {
+        $url = $url !== null && Pessoas::urlGestaoValida($url) ? $url : null;
+        $partes = parse_url($url ?? 'https://painelcomercial.clinicapinhabel.com.br/');
+        $modulo = is_array($partes) && ! str_starts_with($partes['path'] ?? '/', '/v/') ? (self::GESTAO_LEGADO[mb_strtolower($partes['host'] ?? '')] ?? null) : null;
+
+        return $modulo !== null && $this->access->allows($user, $modulo[0]) ? route($modulo[1], absolute: false) : $url;
     }
 
     private function ler(string $arquivo): string

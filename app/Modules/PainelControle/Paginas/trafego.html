@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+%%CABECALHO%%
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Análise de Tráfego · %%MARCA%%</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --gold:#2563eb;--gold-light:#60a5fa;--gold-dark:#1e3a8a;
+    --white:#1e3a8a;--text:#475569;
+    --card-bg:rgba(37,99,235,.05);--card-border:rgba(37,99,235,.18);
+  }
+  html,body{background:#f8fafc;color:var(--white);font-family:'Poppins','Arial',sans-serif;font-size:14px;line-height:1.5;color-scheme:light;overflow:hidden}
+  h2,h3{font-family:'Poppins','Arial',sans-serif}
+  [hidden]{display:none !important}
+  .container{max-width:1480px;margin:0 auto;padding:14px 32px 32px}
+  .card{background:#fff;border:1px solid var(--card-border);border-radius:12px;padding:20px;margin-bottom:24px}
+  .card-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+  .card-head h2{font-size:22px;color:var(--gold);letter-spacing:-.01em}
+  .sub{font-size:12px;color:#64748b;margin-top:4px}
+  .mes label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:#64748b;font-weight:600;margin-bottom:4px}
+  .mes select{background-color:#fff;color:#1e293b;border:1px solid rgba(37,99,235,.20);padding:10px 36px 10px 14px;border-radius:8px;font-family:inherit;font-size:14px;cursor:pointer;appearance:none;background-image:url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%231e293b' d='M0 0l6 8 6-8z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:10px;min-width:200px}
+  .mes select:focus{outline:none;border-color:#1e293b;box-shadow:0 0 0 3px rgba(30,41,59,.12)}
+  .kpi-grid{display:grid;gap:14px}
+  .tres{grid-template-columns:repeat(3,1fr)}
+  .dois{grid-template-columns:repeat(2,1fr)}
+  .kpi{background:linear-gradient(135deg,var(--card-bg),rgba(255,255,255,.01));border:1px solid var(--card-border);border-radius:12px;padding:16px 18px;position:relative;overflow:hidden}
+  .kpi::before{content:"";position:absolute;top:0;left:0;width:3px;height:100%;background:var(--faixa,var(--gold))}
+  .kpi-label{font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:.14em;font-weight:600;margin-bottom:6px}
+  .kpi-value{font-size:22px;font-weight:700;color:var(--white);line-height:1.15;letter-spacing:-.01em}
+  .kpi.crm{--faixa:#2ecc71}
+  .kpi.crm .kpi-value{color:var(--gold-light)}
+  .kpi-sub{font-size:11px;color:var(--text);margin-top:6px}
+  .bloco{margin-top:24px;padding-top:20px;border-top:1px solid rgba(37,99,235,.15)}
+  .bloco h3{font-size:15px;font-weight:600;color:#1e293b}
+  .bloco .kpi-grid,.tabela{margin-top:14px}
+  .tabela{overflow-x:auto;border:1px solid rgba(37,99,235,.15);border-radius:8px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:right;padding:12px 14px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--gold);font-weight:600;background:rgba(37,99,235,.05);border-bottom:1px solid rgba(37,99,235,.15);white-space:nowrap}
+  td{padding:11px 14px;text-align:right;color:var(--text);white-space:nowrap;border-bottom:1px solid rgba(37,99,235,.06)}
+  th:first-child,td:first-child{text-align:left}
+  td:first-child{color:#1e293b;white-space:normal}
+  td:nth-child(2){font-weight:600;color:var(--gold-light)}
+  tbody tr:nth-child(even){background:rgba(37,99,235,.02)}
+  .mais{display:block;margin:10px auto 0;background:none;border:0;color:var(--gold);font-size:12px;font-family:inherit;font-weight:600;cursor:pointer;padding:6px 10px;letter-spacing:.04em}
+  .mais:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .aviso{margin-bottom:20px;padding:14px 18px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:13px}
+  .aviso.erro{background:#fef2f2;border-color:#fecaca;color:#b91c1c}
+  .meta{background:var(--card-bg);border:1px solid var(--card-border);border-radius:10px;padding:14px 16px;color:#475569;font-size:13px;text-align:center}
+  @media(max-width:900px){.tres{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:640px){.container{padding:12px}.card{padding:14px}.mes,.mes select{width:100%}}
+  @media(max-width:420px){.tres,.dois{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+  <p class="aviso" id="aviso" role="status" hidden></p>
+  <section class="card" id="google" hidden>
+    <div class="card-head">
+      <div>
+        <h2>Google Ads</h2>
+        <div class="sub">Campanhas de busca · investimento e conversões</div>
+      </div>
+      <div class="mes"><label for="mes">Mês</label><select id="mes"></select></div>
+    </div>
+    <div class="kpi-grid tres" id="kpis"></div>
+    <div class="bloco">
+      <h3>Tráfego por tipo</h3>
+      <div class="kpi-grid dois" id="tipos"></div>
+    </div>
+    <div class="bloco">
+      <h3>Termos de pesquisa</h3>
+      <div class="sub">O que as pessoas digitaram no Google que gerou cliques nos anúncios · ordenado por cliques</div>
+      <div class="tabela">
+        <table>
+          <thead><tr><th>Termo de pesquisa</th><th>Cliques</th><th>Impressões</th><th>CTR</th></tr></thead>
+          <tbody id="termos"></tbody>
+        </table>
+      </div>
+      <button type="button" class="mais" id="mais" aria-expanded="false"></button>
+    </div>
+  </section>
+  <p class="meta" id="meta" hidden></p>
+</div>
+
+<script>
+const porId = id => document.getElementById(id);
+const fmtMoeda = v => 'R$ ' + new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v || 0);
+const fmtNum = v => new Intl.NumberFormat('pt-BR').format(v || 0);
+const fmtPct = v => (v * 100).toFixed(2).replace('.', ',') + '%';
+const LIMITE_TERMOS = 10;
+let DATA = {};
+
+function el(tag, classe, ...filhos) {
+  const n = document.createElement(tag);
+  if (classe) n.className = classe;
+  n.append(...filhos);
+  return n;
+}
+function kpi(label, valor, sub, classe) {
+  const c = el('div', 'kpi' + (classe ? ' ' + classe : ''), el('div', 'kpi-label', label), el('div', 'kpi-value', valor));
+  if (sub) c.append(el('div', 'kpi-sub', sub));
+  return c;
+}
+
+// Os leads já chegam só com os que vieram do site ("Site?" = Sim no Kommo).
+// Ainda não é agendamento: está na triagem. Cancelada e perdida contam, porque chegaram a ser agendadas.
+const ETAPAS_NAO_AGENDADO = ['contato inicial', 'verificar', 'sem retorno', 'interno'];
+function foiAgendado(l) {
+  const e = String(l.etapa || '').toLowerCase().trim();
+  return !!e && !ETAPAS_NAO_AGENDADO.some(x => e.includes(x));
+}
+const noMes = (data, mes) => (data || '').startsWith(mes);
+const temTag = (l, parte) => (l.tags || []).some(t => String(t || '').toLowerCase().includes(parte));
+const funil = l => String(l.funil || '').toUpperCase();
+// Um lead pode entrar em mais de um tipo.
+const TIPOS = [
+  ['Consultas', '#2563eb', 'Funil CONSULTAS', l => funil(l) === 'CONSULTAS'],
+  ['Acompanhamentos', '#3498db', 'Tag Acompanhamento (clínico/cirúrgico)', l => temTag(l, 'acompanh')],
+  ['Cirúrgicos', '#2ecc71', 'Funil CIRÚRGICOS ou tag Cirúrgico', l => ['CIRÚRGICOS', 'CIRURGICOS'].includes(funil(l)) || temTag(l, 'cirúrgico') || temTag(l, 'cirurgico')],
+  ['Mounjaro', '#f39c12', 'Tag Mounjaro', l => temTag(l, 'mounjaro')],
+];
+
+function renderMes() {
+  const mes = DATA.meses.find(m => m.mes === porId('mes').value) || DATA.meses[0];
+  const doMes = DATA.leads.filter(l => noMes(l.data_criada, mes.mes));
+  const agendados = DATA.leads.filter(l => foiAgendado(l) && noMes(l.data_agendamento || l.data_criada, mes.mes)).length;
+  const crm = texto => DATA.crm_conectado ? texto : '—';
+  porId('kpis').replaceChildren(
+    kpi('Investimento', fmtMoeda(mes.investimento)),
+    kpi('Impressões', fmtNum(mes.impressoes)),
+    kpi('Cliques', fmtNum(mes.cliques)),
+    kpi('Leads', crm(fmtNum(doMes.length)), '', 'crm'),
+    kpi('Agendamentos', crm(fmtNum(agendados)), '', 'crm'),
+    kpi('CPA', crm(fmtMoeda(doMes.length ? mes.investimento / doMes.length : 0))),
+  );
+  porId('tipos').replaceChildren(...TIPOS.map(([nome, cor, dica, vale]) => {
+    const n = doMes.filter(vale).length;
+    const c = kpi(nome, crm(fmtNum(n)), doMes.length ? `${dica} · ${fmtPct(n / doMes.length)} dos leads do site` : dica);
+    c.style.setProperty('--faixa', cor);
+    return c;
+  }));
+}
+
+function renderTermos(todos) {
+  const lista = DATA.termos_pesquisa;
+  porId('termos').replaceChildren(...lista.slice(0, todos ? undefined : LIMITE_TERMOS).map(t =>
+    el('tr', '', el('td', '', t.termo), el('td', '', fmtNum(t.cliques)), el('td', '', fmtNum(t.impressoes)), el('td', '', fmtPct(t.ctr)))));
+  porId('mais').hidden = lista.length <= LIMITE_TERMOS;
+  porId('mais').setAttribute('aria-expanded', todos);
+  porId('mais').textContent = todos ? 'Ver menos ↑' : `Ver mais ↓ (+${lista.length - LIMITE_TERMOS})`;
+}
+
+function avisar(texto, erro) {
+  porId('aviso').textContent = texto;
+  porId('aviso').classList.toggle('erro', !!erro);
+  porId('aviso').hidden = false;
+}
+
+(async function () {
+  try {
+    const r = await fetch(window.MS_CONTEXTO.dadosUrl + 'trafego', { headers: { 'Accept': 'application/json' }, cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status === 401 || r.status === 419 ? 'sua sessão terminou, entre de novo' : 'não foi possível ler os dados (' + r.status + ')');
+    DATA = await r.json();
+    const ativo = DATA.conectado && DATA.meses.length > 0;
+    porId('meta').textContent = 'Meta Ads não configurado.' + (ativo ? ' Google Ads (acima) está ativo.' : '');
+    porId('meta').hidden = false;
+    if (!ativo) { avisar('O Google Ads ainda não está conectado ao sistema. Assim que for ligado, o investimento e os termos de pesquisa aparecem aqui.'); return; }
+    if (DATA.falhou) avisar('A última leitura do Google Ads falhou. Os números abaixo são de ' + new Date(DATA.atualizado_em).toLocaleString('pt-BR') + '.');
+    else if (!DATA.crm_conectado) avisar('O CRM ainda não está conectado ao sistema: leads, agendamentos e CPA aparecem quando o Kommo for ligado.');
+
+    DATA.meses.sort((a, b) => b.mes.localeCompare(a.mes));
+    const hoje = new Date();
+    const atual = hoje.getFullYear() + '-' + String(hoje.getMonth() + 1).padStart(2, '0');
+    porId('mes').append(...DATA.meses.map(m => new Option(m.nome, m.mes)));
+    porId('mes').value = DATA.meses.some(m => m.mes === atual) ? atual : DATA.meses[0].mes;
+    porId('mes').addEventListener('change', () => { renderMes(); renderTermos(false); });
+    porId('mais').addEventListener('click', () => renderTermos(porId('mais').getAttribute('aria-expanded') !== 'true'));
+    porId('google').hidden = false;
+    renderMes();
+    renderTermos(false);
+  } catch (e) {
+    console.error(e);
+    avisar('Erro ao carregar: ' + e.message + '.', true);
+  }
+})();
+</script>
+</body>
+</html>

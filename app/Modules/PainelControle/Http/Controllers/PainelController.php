@@ -2,6 +2,8 @@
 
 namespace App\Modules\PainelControle\Http\Controllers;
 
+use App\Core\Permissions\AccessResolver;
+use App\Core\Users\Models\User;
 use App\Modules\Operacao\Pinhabel\Legado\Acoes\PainelCentral;
 use App\Modules\Operacao\Pinhabel\Models\AgendaCirurgica;
 use App\Modules\Operacao\Pinhabel\Models\Entrada;
@@ -9,10 +11,12 @@ use App\Modules\Operacao\Pinhabel\Models\FechamentoCirurgia;
 use App\Modules\Operacao\Pinhabel\Models\Saida;
 use App\Modules\Operacao\Pinhabel\Models\VendaProduto;
 use App\Modules\PainelControle\Models\Lead;
+use App\Modules\PainelControle\Models\LeituraAds;
 use App\Modules\PainelControle\Models\LeituraCrm;
 use App\Shared\Legado\PaginaCopiada;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * Painel de Controle (ADR 0021). As contas são das telas, como em produção; aqui saem só os campos que elas usam,
@@ -20,14 +24,18 @@ use Illuminate\Http\Response;
  */
 final readonly class PainelController
 {
-    public const TELAS = ['visao-geral', 'crm', 'agendamentos', 'calendario', 'financeiro'];
+    public const TELAS = ['visao-geral', 'trafego', 'organico', 'crm', 'agendamentos', 'calendario', 'financeiro'];
 
-    public function __construct(private PaginaCopiada $pagina, private PainelCentral $painel) {}
+    public function __construct(private PaginaCopiada $pagina, private PainelCentral $painel, private AccessResolver $access) {}
 
     public function pagina(): Response
     {
+        $user = Auth::user();
+
         return $this->pagina->servir(__DIR__.'/../../Paginas/painel.html', [
             'telasUrl' => route('painelcontrole.pagina', absolute: false).'/tela/',
+            // Aba Bonificações: é o Painel Comercial, para quem pode abri-lo.
+            'comercialUrl' => $user instanceof User && $this->access->allows($user, 'painelcomercial.painel.manage') ? route('painelcomercial.pagina', absolute: false) : null,
         ], ['--gold' => 'cor', '--gold-light' => 'clara', '--gold-dark' => 'escura', '--white' => 'escura', '--card-border' => 'borda', '--card-bg' => 'suave']);
     }
 
@@ -91,6 +99,28 @@ final readonly class PainelController
                 'etapa' => $l->etapa,
                 'data_criada' => $l->data_criada?->toIso8601ZuluString(),
                 'data_modificada' => $l->data_modificada?->toIso8601ZuluString(),
+                'data_agendamento' => $l->data_agendamento?->toIso8601ZuluString(),
+            ])->all(),
+        ]);
+    }
+
+    /** Google Ads por mês e, do Kommo, só os leads que vieram do site (GE2, ADR 0022). */
+    public function trafego(): JsonResponse
+    {
+        $ads = LeituraAds::query()->first();
+
+        return $this->responder([
+            'conectado' => $ads?->lido_em !== null,
+            'falhou' => $ads?->erro !== null,
+            'atualizado_em' => $ads?->lido_em?->toIso8601ZuluString(),
+            'crm_conectado' => LeituraCrm::query()->whereNotNull('lido_em')->exists(),
+            'meses' => $ads->meses ?? [],
+            'termos_pesquisa' => $ads->termos ?? [],
+            'leads' => Lead::query()->where('site_sim', true)->orderBy('id')->get()->map(fn (Lead $l): array => [
+                'funil' => $l->funil,
+                'etapa' => $l->etapa,
+                'tags' => $l->tags,
+                'data_criada' => $l->data_criada?->toIso8601ZuluString(),
                 'data_agendamento' => $l->data_agendamento?->toIso8601ZuluString(),
             ])->all(),
         ]);

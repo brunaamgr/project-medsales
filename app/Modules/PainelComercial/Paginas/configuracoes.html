@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+%%CABECALHO%%
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Configurações do Painel Comercial · %%MARCA%%</title>
+  <link rel="stylesheet" href="%%PUBLICO:legado-comercial/comercial.css%%">
+</head>
+<body>
+  <main class="estreito">
+    <a class="voltar" data-link="gestaoUrl" id="voltar">&larr; Voltar ao painel</a>
+    <div class="topo">
+      <div><h1>Configurações</h1><p class="marca" style="margin-top:8px">Metas · Percentuais · Vendedoras</p></div>
+      <div class="acoes"><a class="botao destaque" data-link="bonificacoesUrl" target="_blank" rel="noopener">Simulador de Bonificação</a></div>
+    </div>
+    <div id="tela"><p class="vazio">Carregando…</p></div>
+  </main>
+  <div id="recado" role="status"></div>
+  <script src="%%PUBLICO:legado-comercial/comercial.js%%"></script>
+  <script>
+    'use strict';
+    var esc = CM.esc, d = null, tela = document.getElementById('tela'), relogio = 0;
+    var NOMES = { minima: 'Mínima', ideal: 'Ideal', superada: 'Superada' };
+    // O Painel de Controle recarrega as abas sozinho: com isto ligado, ele espera.
+    window.MS_EDITANDO = false;
+
+    function numero(caminho, rotulo, sufixo, passo, max) {
+      var v = caminho.split('.').reduce(function (o, k) { return o[k]; }, d.metas);
+      return '<label class="campo"><span class="rotulo">' + rotulo + ' (' + sufixo + ')</span><input type="number" min="0"' + (max ? ' max="' + max + '"' : '') + ' step="' + passo + '" data-num="' + caminho + '" value="' + v + '"></label>';
+    }
+    function recado(texto, ruim) {
+      var r = document.getElementById('recado');
+      r.className = 'recado' + (ruim ? ' ruim' : ''); r.textContent = texto;
+      clearTimeout(relogio);
+      relogio = setTimeout(function () { r.className = ''; r.textContent = ''; }, ruim ? 9000 : 4000);
+    }
+    function mudou() { window.MS_EDITANDO = true; }
+
+    function desenhar() {
+      tela.innerHTML =
+        '<section class="card"><div class="linha-titulo" style="margin:0"><h2>Configuração do mês</h2><span class="mes" id="mes"></span></div>' +
+        (d.herdada_de ? '<p class="nota" style="margin:8px 0 0">' + CM.mesTexto(d.mes) + ' ainda não tem configuração própria. Os números abaixo são os de ' + CM.mesTexto(d.herdada_de) + '.</p>' : '') + '</section>' +
+        '<section class="card"><h2>Vendedoras ativas</h2><p class="nota">O nome precisa ser igual ao da consultora nas vendas da Operação. A lista vale para todos os meses: quem sai dela some também dos meses anteriores.</p><div id="vendedoras"></div><datalist id="consultoras">' + d.consultoras.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist><button type="button" class="ligacao" data-acao="mais-vendedora">+ Adicionar vendedora</button></section>' +
+        '<section class="card"><h2>Metas de Cirurgia</h2><p class="nota">O nível sai do valor total das cirurgias marcadas no mês. O ticket médio é só uma referência na tela. Deixe 0 no nível que não será usado.</p><div class="grade g3" style="margin:0">' + ['minima', 'ideal', 'superada'].map(function (n) {
+          return '<div class="bloco"><h3>Meta ' + NOMES[n] + '</h3>' + numero(n + '.faturamento', 'Cirurgias marcadas', 'R$', 'any') + numero(n + '.tm', 'Ticket médio de referência', 'R$', 'any') + '</div>';
+        }).join('') + '</div></section>' +
+        '<section class="card"><h2>Percentuais de bonificação</h2><p class="nota">Valores aplicados nas vendas deste mês. Nos campos em %, 5 quer dizer 5%.</p><div class="grade g2" style="margin:0"><div class="pilha"><p class="rotulo ouro" style="margin-bottom:8px">Cirurgia por nível</p>' +
+          numero('percentuais.cirurgia_minima', 'Mínima', '%', 'any', 100) + numero('percentuais.cirurgia_ideal', 'Ideal', '%', 'any', 100) + numero('percentuais.cirurgia_superada', 'Superada', '%', 'any', 100) +
+          '</div><div class="pilha"><p class="rotulo ouro" style="margin-bottom:8px">Demais categorias</p>' +
+          numero('percentuais.consulta', 'Consulta', '%', 'any', 100) + numero('percentuais.produto', 'Produto', '%', 'any', 100) + numero('percentuais.protocolo', 'Protocolo, sobre o valor da venda', '%', 'any', 100) +
+          (d.paga_aplicacoes ? numero('percentuais.aplicacao', 'Aplicação Mounjaro, por mês de protocolo', 'R$', 'any') : '') + numero('percentuais.meta_extra', 'Meta extra, por vendedora', 'R$', 'any') + '</div></div></section>' +
+        '<section class="card"><h2>Metas extras do mês</h2><p class="nota">Cada meta atingida paga o valor da meta extra a cada vendedora.</p><div id="extras"></div><button type="button" class="ligacao" data-acao="mais-extra">+ Adicionar meta extra</button></section>' +
+        '<div class="fim"><button type="button" class="botao cheio" id="salvar">Salvar configuração de ' + CM.mesTexto(d.mes) + '</button></div>';
+      var anos = [], a = Number(d.mes.slice(0, 4));
+      for (var i = a - 3; i <= a + 2; i++) anos.push(i);
+      CM.seletor(document.getElementById('mes'), d.mes, anos, function (m) {
+        if (window.MS_EDITANDO && !confirm('Há alterações não salvas em ' + CM.mesTexto(d.mes) + '. Trocar de mês e descartar?')) { desenhar(); return; }
+        history.replaceState(null, '', '?mes=' + m); carregar(m);
+      });
+      vendedoras(); extras();
+    }
+    function vendedoras() {
+      document.getElementById('vendedoras').innerHTML = d.vendedoras.map(function (n, i) {
+        return '<div class="linha-item"><label class="campo"><span class="rotulo">Nome</span><input type="text" maxlength="120" list="consultoras" data-vendedora="' + i + '" value="' + esc(n) + '"></label><button type="button" class="ligacao remover" data-acao="menos-vendedora" data-i="' + i + '">Remover</button></div>';
+      }).join('') || '<p class="nota">Nenhuma vendedora cadastrada ainda.</p>';
+    }
+    function extras() {
+      document.getElementById('extras').innerHTML = d.metas.extras.map(function (e, i) {
+        return '<div class="linha-item"><label class="campo"><span class="rotulo">Meta extra ' + (i + 1) + '</span><input type="text" maxlength="200" placeholder="Descreva a meta" data-extra="' + i + '" value="' + esc(e.descricao) + '"></label><label class="marcar"><input type="checkbox" data-atingida="' + i + '"' + (e.atingida ? ' checked' : '') + '> Atingida</label><button type="button" class="ligacao remover" data-acao="menos-extra" data-i="' + i + '">Remover</button></div>';
+      }).join('') || '<p class="nota">Nenhuma meta extra cadastrada para este mês ainda.</p>';
+    }
+    tela.addEventListener('input', function (e) {
+      var s = e.target.dataset;
+      if (s.num) { var c = s.num.split('.'); d.metas[c[0]][c[1]] = e.target.value; }
+      else if (s.vendedora) d.vendedoras[s.vendedora] = e.target.value;
+      else if (s.extra) d.metas.extras[s.extra].descricao = e.target.value;
+      else if (s.atingida) d.metas.extras[s.atingida].atingida = e.target.checked;
+      else return;
+      mudou();
+    });
+    tela.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      if (b.id === 'salvar') return salvar(b);
+      var acao = b.dataset.acao;
+      if (acao === 'mais-vendedora') { d.vendedoras.push(''); vendedoras(); document.querySelector('[data-vendedora="' + (d.vendedoras.length - 1) + '"]').focus(); }
+      else if (acao === 'menos-vendedora') { d.vendedoras.splice(b.dataset.i, 1); vendedoras(); }
+      else if (acao === 'mais-extra') { d.metas.extras.push({ descricao: '', atingida: false }); extras(); document.querySelector('[data-extra="' + (d.metas.extras.length - 1) + '"]').focus(); }
+      else if (acao === 'menos-extra') { d.metas.extras.splice(b.dataset.i, 1); extras(); }
+      else return;
+      mudou();
+    });
+    function salvar(b) {
+      b.disabled = true;
+      fetch(CM.ctx.dadosUrl, {
+        method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': CM.ctx.csrf },
+        body: JSON.stringify({ mes: d.mes, revisao: d.revisao, metas: d.metas, vendedoras: d.vendedoras.filter(function (n) { return n.trim(); }) })
+      }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.ok) throw new Error(j.erro || 'Não foi possível salvar. Atualize a página e tente de novo.'); return j; }); })
+        .then(function () { window.MS_EDITANDO = false; recado('✓ Configuração de ' + CM.mesTexto(d.mes) + ' salva'); carregar(d.mes); })
+        .catch(function (e) { b.disabled = false; recado(e instanceof TypeError ? 'Sem conexão. Nada foi salvo.' : e.message, true); });
+    }
+    window.addEventListener('beforeunload', function (e) { if (window.MS_EDITANDO) e.preventDefault(); });
+    function carregar(mes) {
+      CM.pedir(mes).then(function (r) {
+        if (mes && CM.mesDoEndereco() && CM.mesDoEndereco() !== mes) return;
+        d = r; window.MS_EDITANDO = false;
+        document.getElementById('voltar').href = CM.ctx.gestaoUrl + '?mes=' + d.mes;
+        desenhar();
+      }).catch(function () { CM.falhou(tela, function () { carregar(mes); }); });
+    }
+    carregar(CM.mesDoEndereco());
+  </script>
+</body>
+</html>

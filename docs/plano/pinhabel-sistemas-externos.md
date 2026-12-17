@@ -27,11 +27,11 @@ Ficam fora: o site e a política de privacidade (não são sistema da clínica).
 |---|---|
 | Agenda dos médicos | Pronta (PB16), aguardando aceite |
 | Bonificações, Painel Central, POPs, Scripts, Precificação | Prontos no ambiente local (ADR 0021), aguardando aceite |
-| Gestão / Painel Comercial | Mapeado em 16/12/2026, cards GE3 e GE4: [`pinhabel-gestao.md`](pinhabel-gestao.md) |
+| Gestão / Painel Comercial | GE3 (Gestão, Configurações e Previsibilidade) pronto no ambiente local; falta o GE4: [`pinhabel-gestao.md`](pinhabel-gestao.md) |
 | Devolutivas | Não iniciado: falta o login da PO para ler; depende do Kommo |
 | Termos / Contratos | Não iniciado: falta o login da PO para ler; depende da ZapSign |
 | Aba CRM do Painel Central | Pronta no ambiente local (GE1, ADR 0022), aguardando aceite; falta o token do Kommo |
-| Abas Tráfego e Instagram do Painel Central | Mapeadas em [`pinhabel-gestao.md`](pinhabel-gestao.md) (GE2) |
+| Abas Tráfego e Instagram do Painel Central | Prontas no ambiente local (GE2, [`pinhabel-gestao.md`](pinhabel-gestao.md)); o Instagram só tem o aviso, como em produção |
 | Importar o que já está cadastrado nesses sistemas | Comando `pinhabel:importar-sistemas` pronto e testado com dados fictícios (16/12/2026); falta a PO rodar `pinhabel-sistemas-exportar.sql` e importar |
 
 ## Como cada um entra

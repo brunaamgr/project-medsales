@@ -2,6 +2,7 @@
 
 namespace App\Modules\PainelControle\Crm;
 
+use App\Modules\PainelControle\FalhaLeitura;
 use App\Modules\PainelControle\Models\Lead;
 use App\Modules\PainelControle\Models\LeituraCrm;
 use App\Shared\Support\Transaction;
@@ -39,14 +40,14 @@ final readonly class Kommo
             [$funis, $etapas, $ordem] = $this->funis($conexao);
             $leads = $this->leads($conexao, $funis, $etapas);
             if ($leads === []) {
-                throw new FalhaKommo('O Kommo não devolveu nenhum lead; os que já estavam no sistema foram mantidos.');
+                throw new FalhaLeitura('O Kommo não devolveu nenhum lead; os que já estavam no sistema foram mantidos.');
             }
             $agendados = $this->agendamentosPelaEtapa($conexao);
             foreach ($leads as $id => $lead) {
                 $leads[$id]['data_agendamento'] = $lead['data_agendamento'] ?? $agendados[$id] ?? null;
             }
             Transaction::run(fn () => $this->gravar($leads, $ordem));
-        } catch (FalhaKommo $e) {
+        } catch (FalhaLeitura $e) {
             LeituraCrm::query()->firstOrNew()->forceFill(['erro' => $e->getMessage()])->save();
 
             throw $e;
@@ -180,7 +181,7 @@ final readonly class Kommo
                 ->retry([1000, 3000], when: $deNovo, throw: false)
                 ->get("https://{$conexao->conta}.kommo.com/api/v4/{$caminho}", $parametros);
         } catch (ConnectionException) {
-            throw new FalhaKommo('O Kommo não respondeu.');
+            throw new FalhaLeitura('O Kommo não respondeu.');
         }
         // 204: a lista acabou.
         if ($r->status() === 204) {
@@ -188,7 +189,7 @@ final readonly class Kommo
         }
         $dados = $r->status() === 200 ? $r->json() : null;
         if (! is_array($dados)) {
-            throw new FalhaKommo(match ($r->status()) {
+            throw new FalhaLeitura(match ($r->status()) {
                 401, 403 => 'O Kommo recusou o token.',
                 404 => 'O Kommo não encontrou essa conta.',
                 429 => 'O Kommo pediu para esperar (muitas leituras seguidas).',

@@ -739,7 +739,8 @@ function mostrarApp(op) {
   if (cardGestao && setPerm['comercial']) {
     var url = String(op.urlGestao || '').trim();
     // Guarda: só abre https de domínios da clínica/agência (evita link malicioso).
-    if (url && _urlGestaoSegura(url)) { cardGestao.href = url; cardGestao.style.display = ''; }
+    // No SaaS o servidor manda o caminho do módulo (GE3): começa com uma barra só.
+    if (url && (/^\/[^\/\\]/.test(url) || _urlGestaoSegura(url))) { cardGestao.href = url; cardGestao.style.display = ''; }
     else { cardGestao.style.display = 'none'; }
   }
 }

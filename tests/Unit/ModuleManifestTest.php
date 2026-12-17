@@ -35,5 +35,5 @@ it('recusa dependência ausente e módulo duplicado', function () {
 
 it('registra os módulos do produto', function () {
     expect(array_keys(app(ModuleRegistry::class)->business()))
-        ->toBe(['acompanhamento', 'bonificacoes', 'operacao', 'painelcontrole', 'preanamnese', 'precificacao', 'processos', 'scripts']);
+        ->toBe(['acompanhamento', 'bonificacoes', 'operacao', 'painelcomercial', 'painelcontrole', 'preanamnese', 'precificacao', 'processos', 'scripts']);
 });

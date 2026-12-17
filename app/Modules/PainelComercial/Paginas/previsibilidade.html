@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+%%CABECALHO%%
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Previsibilidade de Receita · %%MARCA%%</title>
+  <link rel="stylesheet" href="%%PUBLICO:legado-comercial/comercial.css%%">
+</head>
+<body>
+  <main>
+    <a class="voltar" data-link="gestaoUrl">&larr; Voltar ao painel</a>
+    <div class="topo"><div><h1>Previsibilidade de Receita</h1><p class="marca" style="margin-top:8px">Consultas e cirurgias marcadas a partir de hoje</p></div></div>
+    <div id="tela" aria-live="polite"><p class="vazio">Carregando…</p></div>
+  </main>
+  <script src="%%PUBLICO:legado-comercial/comercial.js%%"></script>
+  <script>
+    'use strict';
+    var esc = CM.esc, brl = CM.brl, d = null, quem = '', tipo = 'cirurgias', abertos = {};
+    var tela = document.getElementById('tela');
+    function soma(lista, f) { return lista.reduce(function (a, x) { return a + f(x); }, 0); }
+    function card(titulo, sub, corpo, id) { return '<section class="card"><header><h2>' + titulo + '</h2><p class="rotulo">' + sub + '</p></header><div' + (id ? ' id="' + id + '"' : '') + '>' + corpo + '</div></section>'; }
+    function kpi(nome, valor, sub, classe) { return '<div class="kpi ' + (classe || '') + '"><span class="rotulo">' + nome + '</span><strong class="num">' + valor + '</strong><span class="nota">' + sub + '</span></div>'; }
+
+    function porVendedora() {
+      var sufixo = tipo === 'cirurgias' ? ' cir.' : ' cons.';
+      return '<div class="filtros">' + CM.grupo([['', 'Todas']].concat(d.vendedoras.map(function (n) { return [n, n]; })), quem, 'quem') + CM.grupo([['cirurgias', 'Cirurgias'], ['consultas', 'Consultas']], tipo, 'tipo') + '</div>' +
+        CM.colunas(d.meses.map(function (m) {
+          var itens = m[tipo].filter(function (i) { return !quem || i.vendedora === quem; }), fat = soma(itens, function (i) { return i.valor; });
+          return { rotulo: CM.mesCurto(m.mes), valor: fat, texto: CM.compacto(fat), legenda: itens.length + sufixo };
+        }), 220, 'Sem ' + tipo + ' para ' + (quem || 'o time'));
+    }
+    function cirurgia(i) { return '<li><span><span class="nota">' + esc(i.codigo) + '</span> ' + esc(i.paciente) + '</span><span class="nota num">' + CM.dia(i.data) + '</span><span class="num">' + brl(i.valor) + '</span></li>'; }
+    function tabela() {
+      function botao(chave, nome, abre) { return abre ? '<button type="button" class="abrir" data-mes="' + chave + '" aria-expanded="' + !!abertos[chave] + '"><span aria-hidden="true">▸</span>' + nome + '</button>' : nome; }
+      var html = d.meses.map(function (m) {
+        return '<tr><td>' + botao(m.mes, CM.mesCurto(m.mes), true) + '</td><td>' + m.consultas.length + '</td><td class="num">' + brl(m.consultas_fat) + '</td><td>' + m.cirurgias.length + '</td><td class="num">' + brl(m.cirurgias_fat) + '</td><td class="num ouro">' + brl(m.comissao) + '</td><td class="num ouro">' + brl(m.comissao / d.divisor) + '</td></tr>' +
+          (abertos[m.mes] ? '<tr><td colspan="7" class="detalhe"><div class="detalhes">' +
+            (m.cirurgias.length ? '<div><p class="rotulo">Cirurgias (' + m.cirurgias.length + ')</p><ul>' + m.cirurgias.map(cirurgia).join('') + '</ul></div>' : '') +
+            (m.consultas.length ? '<div><p class="rotulo">Consultas (' + m.consultas.length + ')</p><ul>' + m.consultas.map(function (i) { return '<li><span>' + esc(i.paciente) + '</span><span class="nota">' + esc(i.vendedora) + '</span><span class="nota num">' + CM.dia(i.data) + '</span></li>'; }).join('') + '</ul></div>' : '') + '</div></td></tr>' : '');
+      }).join('');
+      if (d.sem_data.length) {
+        html += '<tr class="semdata"><td>' + botao('sem', 'Sem data marcada', true) + '</td><td>—</td><td>—</td><td>' + d.sem_data.length + '</td><td class="num">' + brl(soma(d.sem_data, function (i) { return i.valor; })) + '</td><td>—</td><td>—</td></tr>' +
+          (abertos.sem ? '<tr><td colspan="7" class="detalhe"><p class="rotulo">Cirurgias aguardando data (' + d.sem_data.length + ')</p><div class="detalhes"><ul style="grid-column:1/-1">' + d.sem_data.map(cirurgia).join('') + '</ul></div></td></tr>' : '');
+      }
+      return '<div class="rolagem"><table><thead><tr><th>Mês</th><th>Consultas</th><th>Fat. Consultas</th><th>Cirurgias</th><th>Fat. Cirurgias</th><th>Bonificação</th><th>Por vendedora</th></tr></thead><tbody>' + html + '</tbody></table></div>';
+    }
+    function desenhar() {
+      var bon = soma(d.meses, function (m) { return m.comissao; }), semFat = soma(d.sem_data, function (i) { return i.valor; });
+      tela.innerHTML = '<div class="grade g4">' +
+        kpi('Consultas futuras', soma(d.meses, function (m) { return m.consultas.length; }), brl(soma(d.meses, function (m) { return m.consultas_fat; })) + ' previsto') +
+        kpi('Cirurgias futuras', soma(d.meses, function (m) { return m.cirurgias.length; }), brl(soma(d.meses, function (m) { return m.cirurgias_fat; }))) +
+        kpi('Bonificação total projetada', brl(bon), brl(bon / d.divisor) + ' por vendedora', 'destaque') +
+        kpi('Cirurgias sem data', d.sem_data.length, brl(semFat), d.sem_data.length ? 'alerta' : '') + '</div>' +
+        '<div class="grade">' + card('Cirurgias por mês', 'Faturamento de cirurgias marcadas', CM.colunas(d.meses.map(function (m) { return { rotulo: CM.mesCurto(m.mes), valor: m.cirurgias_fat, texto: CM.compacto(m.cirurgias_fat), legenda: m.cirurgias.length + ' cir.' }; }), 240, 'Nenhuma cirurgia marcada para o futuro')) + '</div>' +
+        '<div class="grade g2">' + card('Consultas por mês', 'Quantidade marcada', CM.colunas(d.meses.map(function (m) { return { rotulo: CM.mesCurto(m.mes), valor: m.consultas.length, texto: m.consultas.length + ' consultas', legenda: CM.compacto(m.consultas_fat) }; }), 220, 'Nenhuma consulta marcada')) +
+        card('Por vendedora', 'Filtre por vendedora e tipo de venda', porVendedora(), 'porVendedora') + '</div>' +
+        (d.meses.length || d.sem_data.length ? card('Detalhamento mês a mês', 'Clique em uma linha para ver pacientes e datas', tabela(), 'tabela') : '');
+    }
+    tela.addEventListener('click', function (e) {
+      var linha = e.target.closest('#tabela tr'), b = e.target.closest('button') || (linha && linha.querySelector('.abrir'));
+      if (!b) return;
+      if (b.dataset.mes) {
+        abertos[b.dataset.mes] = !abertos[b.dataset.mes];
+        document.getElementById('tabela').innerHTML = tabela();
+        document.querySelector('[data-mes="' + b.dataset.mes + '"]').focus();
+      } else if (b.closest('[data-grupo]')) {
+        if (b.closest('[data-grupo]').dataset.grupo === 'quem') quem = b.dataset.valor; else tipo = b.dataset.valor;
+        document.getElementById('porVendedora').innerHTML = porVendedora();
+      }
+    });
+    function carregar() { CM.pedir('').then(function (r) { d = r; desenhar(); }).catch(function () { CM.falhou(tela, carregar); }); }
+    carregar();
+  </script>
+</body>
+</html>
